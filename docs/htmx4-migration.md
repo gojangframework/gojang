@@ -1,6 +1,6 @@
 # HTMX 4 migration
 
-Gojang uses the core HTMX 4.0.2 distribution, served locally from
+Gojang v0.5.0 bundles the core HTMX 4.0.2 distribution, served locally from
 `/static/vendor/htmx/4.0.2/htmx.min.js`. The adjacent README records its source
 and SHA-256 checksum; preserve the upstream license when upgrading.
 

@@ -1,6 +1,6 @@
 # Gojang Documentation
 
-Welcome to the Gojang framework documentation! This guide will help you build modern web applications with Go and HTMX.
+Welcome to the Gojang v0.5.0 documentation. This guide covers building web applications with Go and HTMX 4.
 
 ## Core Concepts
 

@@ -1,6 +1,6 @@
-## Unreleased
+## v0.5.0
 
-- Bundle HTMX 4.0.2 in the public and admin layouts and serve it from embedded assets. Both layouts use the same CSRF request handler.
+- Bundle HTMX 4.0.2 in the public and admin layouts and serve it from embedded assets. Both layouts use the same CSRF request handler. [#39](https://github.com/gojangframework/gojang/pull/39)
 - Refresh the post list and admin grid with HTMX partials and morphing. Post and admin validation return HTTP 422 and preserve submitted values. CSRF and rate-limit errors appear in a shared alert without replacing the editor.
 - Keep the current editor and grid selection when earlier requests finish late. Drawer saves refresh the latest grid selection, and deleting the last row on a page returns to a populated page.
 - Add a Playwright suite for Chromium, Firefox, and WebKit. See the [HTMX 4 migration guide](docs/htmx4-migration.md) for rollout and extension compatibility.

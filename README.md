@@ -1,12 +1,12 @@
 # Gojang Framework
 
-A modern, batteries-included web framework for Go with HTMX. Build dynamic web applications with minimal JavaScript and maximum productivity.
+**Gojang v0.5.0** is a Go web framework that bundles **HTMX 4** (version 4.0.2) for dynamic, server-rendered interfaces. See the [v0.5.0 release notes](CHANGELOG.md#v050).
 
 ## 🌟 Why Gojang?
 
 - **AI Skills:** Start AI development from strong boilerplate, save time and tokens - Claude and Codex compatible
 - **Batteries Included:** Authentication, admin panel, ORM, security - ready to go
-- **HTMX First:** Modern interactions without heavy JavaScript frameworks
+- **HTMX 4:** Modern interactions without heavy JavaScript frameworks
 - **Developer Joy:** Minimal boilerplate, maximum productivity
 - **Type Safe:** Ent ORM catches errors at compile time
 - **Production Ready:** Security, logging, and best practices built-in
@@ -19,7 +19,7 @@ A modern, batteries-included web framework for Go with HTMX. Build dynamic web a
 - 🎛️ **Auto-Generated Admin Panel** - Automatic CRUD interface for any model
 - 📊 **Type-Safe ORM** - Powered by Ent with reflection-based queries
 - 🎨 **HTML Templates** - Go templates with layouts and partials
-- ⚡ **HTMX Integration** - Dynamic interactions without heavy JavaScript
+- ⚡ **HTMX 4 Integration** - Dynamic interactions without heavy JavaScript
 - � **Security First** - CSRF protection, rate limiting, password hashing
 - 🎯 **Simple & Clean** - Minimal boilerplate, maximum productivity
 - 🚀 **Production Ready** - Audit logging, middleware, error handling
