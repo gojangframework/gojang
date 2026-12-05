@@ -48,7 +48,16 @@ func TestPostgresEntGridQueries(t *testing.T) {
 	query := address.Query()
 	query.Set("search_path", schema)
 	address.RawQuery = query.Encode()
-	testEntGridQueries(t, address.String())
+	t.Run("pagination and explicit ordering", func(t *testing.T) {
+		testEntGridQueries(t, address.String())
+	})
+	var encoding string
+	if err := pool.QueryRowContext(t.Context(), "SHOW server_encoding").Scan(&encoding); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("case and whitespace", func(t *testing.T) {
+		testGridTextMatching(t, address.String(), encoding == "UTF8")
+	})
 }
 
 func testEntGridQueries(t *testing.T, databaseURL string) {
@@ -82,7 +91,7 @@ func testEntGridQueries(t *testing.T, databaseURL string) {
 		ModelType:    &models.Post{},
 		SearchFields: []string{"Subject", "Body"},
 		QueryModifier: func(_ context.Context, query interface{}) interface{} {
-			return query.(*models.PostQuery).Where(post.SubjectNEQ("Hidden item")).WithAuthor()
+			return query.(*models.PostQuery).Where(post.SubjectNEQ("Hidden item")).WithAuthor().Order(post.BySubject()).Unique(true)
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -103,7 +112,7 @@ func testEntGridQueries(t *testing.T, databaseURL string) {
 	}
 	var sawCount, sawPage bool
 	for _, query := range queries {
-		if !strings.Contains(query, "LIKE") {
+		if !strings.Contains(query, "INSTR(") && !strings.Contains(query, "STRPOS(") {
 			continue
 		}
 		sawCount = sawCount || strings.Contains(query, "COUNT(")
@@ -111,6 +120,119 @@ func testEntGridQueries(t *testing.T, databaseURL string) {
 	}
 	if !sawCount || !sawPage {
 		t.Fatalf("expected filtered SQL count and paginated SQL query, got %v", queries)
+	}
+
+	const paddedSubject = "\tpadded\u00a0"
+	client.Post.Create().SetSubject(paddedSubject).SetBody("Whitespace fixture").SetAuthor(user).SaveX(ctx)
+	req = httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?filter_field=Subject&filter_op=equals&filter_value=padded", nil)
+	grid, err = handler.resourcePageData(req, "Post")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if grid.TotalCount != 1 || len(grid.Records) != 1 || grid.Records[0].(*models.Post).Subject != paddedSubject {
+		t.Fatalf("expected only the padded subject, got %d matches and %v", grid.TotalCount, grid.Records)
+	}
+
+	// The projection contains duplicate values but each record has a unique ID.
+	client.Post.Create().SetSubject("Item 00").SetBody("Another record").SetAuthor(user).SaveX(ctx)
+	if err := registry.RegisterModel(ModelRegistration{
+		ModelType: &models.Post{},
+		QueryModifier: func(_ context.Context, query interface{}) interface{} {
+			return query.(*models.PostQuery).Unique(true).Select(post.FieldSubject)
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	req = httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?sort_field=CreatedAt&sort_dir=desc", nil)
+	grid, err = handler.resourcePageData(req, "Post")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if grid.TotalCount != 26 || len(grid.Records) != 26 {
+		t.Fatalf("expected 26 projected records, got %d total and %d on the page", grid.TotalCount, len(grid.Records))
+	}
+}
+
+func TestSQLiteGridTextMatching(t *testing.T) {
+	testGridTextMatching(t, "sqlite://"+filepath.ToSlash(filepath.Join(t.TempDir(), "text.db")), true)
+}
+
+func testGridTextMatching(t *testing.T, databaseURL string, supportsKelvinSign bool) {
+	t.Helper()
+	client, err := db.NewClient(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	ctx := t.Context()
+	if err := db.AutoMigrate(ctx, client); err != nil {
+		t.Fatal(err)
+	}
+	user := client.User.Create().SetEmail("unicode@example.com").SetPasswordHash("fixture").SaveX(ctx)
+	client.Post.Create().SetSubject("Éclair").SetBody("Fruit").SetAuthor(user).SaveX(ctx)
+	client.Post.Create().SetSubject("\ttrimmed\u00a0").SetBody("Spaced").SetAuthor(user).SaveX(ctx)
+
+	registry := NewRegistry(client)
+	if err := registry.RegisterModel(ModelRegistration{
+		ModelType: &models.Post{}, SearchFields: []string{"Subject"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(registry, nil, client)
+	type textMatchCase struct {
+		name  string
+		query url.Values
+		want  string
+	}
+	cases := []textMatchCase{
+		{"contains ignores Unicode case", url.Values{"filter_field": {"Subject"}, "filter_op": {"contains"}, "filter_value": {"écl"}}, "Éclair"},
+		{"equals ignores Unicode case", url.Values{"filter_field": {"Subject"}, "filter_op": {"equals"}, "filter_value": {"éclair"}}, "Éclair"},
+		{"equals trims whitespace", url.Values{"filter_field": {"Subject"}, "filter_op": {"equals"}, "filter_value": {"trimmed"}}, "\ttrimmed\u00a0"},
+		{"search ignores Unicode case", url.Values{"q": {"écl"}}, "Éclair"},
+	}
+	if supportsKelvinSign {
+		client.Post.Create().SetSubject("Kettle").SetBody("Kitchen").SetAuthor(user).SaveX(ctx)
+		cases = append(cases, textMatchCase{"ASCII query matches a Unicode uppercase letter", url.Values{"q": {"kett"}}, "Kettle"})
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?"+tc.query.Encode(), nil)
+			grid, err := handler.resourcePageData(req, "Post")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if grid.TotalCount != 1 || len(grid.Records) != 1 {
+				t.Fatalf("expected one match, got %d total and %d on the page", grid.TotalCount, len(grid.Records))
+			}
+			if got := grid.Records[0].(*models.Post).Subject; got != tc.want {
+				t.Fatalf("matched %q, want %q", got, tc.want)
+			}
+		})
+	}
+
+	t.Run("sort uses lowercase ordering", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?sort_field=Subject&sort_dir=desc", nil)
+		grid, err := handler.resourcePageData(req, "Post")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(grid.Records) == 0 || grid.Records[0].(*models.Post).Subject != "Éclair" {
+			t.Fatalf("expected Éclair first, got %v", grid.Records)
+		}
+	})
+}
+
+func TestGridColumnsIgnoreJSONFieldNames(t *testing.T) {
+	type Post struct {
+		Subject string `json:"title"`
+		Custom  string `json:"subject"`
+	}
+	fields := extractFields(Post{}, AdminOverrides{})
+	if got := fields[0].Column; got != post.FieldSubject {
+		t.Errorf("Subject column = %q, want %q", got, post.FieldSubject)
+	}
+	if got := fields[1].Column; got != "" {
+		t.Errorf("Custom field without Ent storage metadata got column %q", got)
 	}
 }
 

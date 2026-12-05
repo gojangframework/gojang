@@ -410,9 +410,11 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 	allFields := allWorkspaceFields(config)
 	defaultFields := workspaceFields(config)
 	selectedFields := parseSelectedGridFields(r.URL.Query()["fields"], allFields, defaultFields)
+	idField, _ := findField(config, "ID")
 	criteria := gridCriteria{
-		filter: parseGridFilter(r, allFields),
-		sort:   parseGridSort(r, allFields),
+		idColumn: idField.Column,
+		filter:   parseGridFilter(r, allFields),
+		sort:     parseGridSort(r, allFields),
 	}
 	if len(config.searchFields) > 0 {
 		criteria.search = strings.TrimSpace(r.URL.Query().Get("q"))

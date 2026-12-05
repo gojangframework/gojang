@@ -8,11 +8,13 @@ import (
 	"strings"
 	"time"
 
+	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 )
 
 type gridCriteria struct {
+	idColumn     string
 	filter       GridFilter
 	sort         GridSort
 	search       string
@@ -25,7 +27,7 @@ func queryGridPage(ctx context.Context, name string, newQuery func() (interface{
 		return nil, 0, err
 	}
 	sortField := criteria.sort.Field
-	sqlSort := criteria.sort.Valid && (sortField.Column != "" || related) && !sortField.Relation &&
+	sqlSort := criteria.sort.Valid && sortField.Column != "" && !sortField.Relation &&
 		!sortField.Virtual && (sortField.orderableColumn || related)
 	makeQuery := func() (interface{}, error) {
 		query, err := newQuery()
@@ -42,7 +44,7 @@ func queryGridPage(ctx context.Context, name string, newQuery func() (interface{
 			query, err = callQueryWhere(query, func(s *entsql.Selector) {
 				predicates := make([]*entsql.Predicate, 0, len(criteria.searchFields))
 				for _, field := range criteria.searchFields {
-					predicates = append(predicates, entsql.ContainsFold(s.C(field.Column), criteria.search))
+					predicates = append(predicates, gridTextMatch(s, field.Column, criteria.search, false))
 				}
 				s.Where(entsql.Or(predicates...))
 			}, name)
@@ -57,7 +59,7 @@ func queryGridPage(ctx context.Context, name string, newQuery func() (interface{
 	if sqlSort || criteria.search != "" {
 		sortState := criteria.sort
 		sortState.Valid = sqlSort
-		pageQuery, err = callQueryOrder(pageQuery, gridOrder(sortState, related), name)
+		pageQuery, err = callQueryOrder(pageQuery, gridOrder(sortState, criteria.idColumn, related), name)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -99,33 +101,53 @@ func queryGridPage(ctx context.Context, name string, newQuery func() (interface{
 	return records, count, err
 }
 
-func gridOrder(sort GridSort, related bool) func(*entsql.Selector) {
+func gridOrder(sort GridSort, idColumn string, related bool) func(*entsql.Selector) {
 	return func(s *entsql.Selector) {
-		if !sort.Valid {
-			s.OrderBy(s.C("id"))
-			return
-		}
-		column := gridColumn(sort.Field, related)
-		dir := " ASC"
-		if sort.Dir == "desc" {
-			dir = " DESC"
-		}
-		s.OrderExprFunc(func(b *entsql.Builder) {
-			if sort.Field.textColumn && !related {
-				b.WriteString("LOWER(").Ident(s.C(column)).WriteString(")")
-			} else {
-				b.Ident(s.C(column))
+		if sort.Valid {
+			// An explicit grid sort takes precedence over the query modifier.
+			s.ClearOrder()
+			column := s.C(sort.Field.Column)
+			dir := " ASC"
+			if sort.Dir == "desc" {
+				dir = " DESC"
 			}
-			b.WriteString(dir)
-		})
-		if column != "id" {
-			s.OrderBy(s.C("id"))
+			fold := sort.Field.textColumn && !related
+			postgres := s.Dialect() == dialect.Postgres
+			writeKey := func(b *entsql.Builder) {
+				if !fold {
+					b.Ident(column)
+					return
+				}
+				writeFoldedGridText(b, column, false)
+				if postgres {
+					b.WriteString(" COLLATE \"C\"")
+				}
+			}
+			// PostgreSQL requires DISTINCT sort keys in the SELECT list.
+			if postgres && (fold || len(s.FindSelection(sort.Field.Column)) == 0) {
+				alias := "gojang_grid_sort_key"
+				for len(s.FindSelection(alias)) > 0 {
+					alias += "_"
+				}
+				s.AppendSelectExprAs(entsql.ExprFunc(writeKey), alias)
+				writeKey = func(b *entsql.Builder) { b.Ident(alias) }
+			}
+			s.OrderExprFunc(func(b *entsql.Builder) {
+				writeKey(b)
+				b.WriteString(dir)
+			})
+			if sort.Field.Column == idColumn {
+				return
+			}
+		}
+		if idColumn != "" {
+			s.OrderBy(s.C(idColumn))
 		}
 	}
 }
 
 func gridFilterPredicate(filter GridFilter, related bool) (func(*entsql.Selector), bool, error) {
-	column := gridColumn(filter.Field, related)
+	column := filter.Field.Column
 	if !filter.Valid || column == "" || filter.Field.Relation || filter.Field.Virtual {
 		return nil, false, nil
 	}
@@ -134,15 +156,9 @@ func gridFilterPredicate(filter GridFilter, related bool) (func(*entsql.Selector
 			return nil, false, nil
 		}
 		switch {
-		case filter.Field.textColumn && filter.Op == "equals":
-			return func(s *entsql.Selector) {
-				s.Where(entsql.P().Append(func(b *entsql.Builder) {
-					b.WriteString("LOWER(TRIM(").Ident(s.C(column)).WriteString(")) = ").Arg(strings.ToLower(filter.Value))
-				}))
-			}, true, nil
 		case filter.Field.textColumn:
 			return func(s *entsql.Selector) {
-				s.Where(entsql.ContainsFold(s.C(column), filter.Value))
+				s.Where(gridTextMatch(s, column, filter.Value, filter.Op == "equals"))
 			}, true, nil
 		case filter.Field.Type == FieldTypeBool && (filter.Value == "✓" || filter.Value == "✗"):
 			return entsql.FieldEQ(column, filter.Value == "✓"), true, nil
@@ -177,13 +193,6 @@ func gridFilterPredicate(filter GridFilter, related bool) (func(*entsql.Selector
 		}
 		return entsql.FieldContainsFold(column, filter.Value), true, nil
 	}
-}
-
-func gridColumn(field FieldConfig, related bool) string {
-	if field.Column == "" && related {
-		return camelToSnake(field.Name)
-	}
-	return field.Column
 }
 
 func queryFilterEqualValue(field FieldConfig, raw string) (interface{}, bool, error) {
@@ -231,6 +240,11 @@ func queryFilterEqualValue(field FieldConfig, raw string) (interface{}, bool, er
 }
 
 func callQueryCount(ctx context.Context, query interface{}, name string) (int, error) {
+	if query, ok := query.(interface {
+		CountEntities(context.Context) (int, error)
+	}); ok {
+		return query.CountEntities(ctx)
+	}
 	queryVal := reflect.ValueOf(query)
 	countMethod := queryVal.MethodByName("Count")
 	if !countMethod.IsValid() {

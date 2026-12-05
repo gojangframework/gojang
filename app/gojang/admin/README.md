@@ -128,10 +128,15 @@ See the [HTMX integration guide](../../../docs/htmx-patterns.md).
 
 The grid applies supported field filters and sorts in the database before
 counting and paginating rows. Operations on display-formatted values may
-still use the in-memory path. Search matches case-insensitive substrings
-across a model's explicitly configured text fields using the database's case
-folding and combines with the selected field filter. Users search by email
-and posts by subject or body.
+still use the in-memory path. The grid uses generated Ent storage keys,
+including custom column names. An explicit grid sort takes precedence over
+the model's default order.
+
+Search matches case-insensitive substrings across a model's configured text
+fields and combines with the selected field filter. SQLite and PostgreSQL
+databases encoded as UTF-8 or LATIN1 follow Go's lowercase rules. Other
+PostgreSQL encodings follow the database's casing rules. Users search by
+email and posts by subject or body.
 
 To enable search for a model, add `SearchFields: []string{"Name", "Description"}`
 to its `ModelRegistration`. Use the Go field names of visible Ent text fields.

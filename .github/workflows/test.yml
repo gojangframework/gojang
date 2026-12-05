@@ -66,6 +66,13 @@ jobs:
           (cd "$RUNNER_TEMP/gojang-previous" && go build -o "$RUNNER_TEMP/gojang-previous-migrate" ./app/cmd/migrate)
           echo "GOJANG_TEST_PREVIOUS_MIGRATE=$RUNNER_TEMP/gojang-previous-migrate" >> "$GITHUB_ENV"
       - run: go test -v -run '^TestPostgres' ./app/cmd/migrate ./app/gojang/admin
+      - name: Test LATIN1 admin queries
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          GOJANG_TEST_POSTGRES_URL: postgres://gojang:gojang@127.0.0.1:5432/gojang_latin1?sslmode=disable
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U gojang --template=template0 --encoding=LATIN1 --locale=C gojang_latin1
+          go test -v -run '^TestPostgresEntGridQueries$' ./app/gojang/admin
 
   browser:
     name: HTMX browser tests (${{ matrix.browser }})
