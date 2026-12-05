@@ -124,6 +124,20 @@ Return HTTP 422 with the populated drawer or cell for validation errors.
 Use the shared `#request-errors` target for request-wide failures.
 See the [HTMX integration guide](../../../docs/htmx-patterns.md).
 
+## Filtering, sorting, and search
+
+The grid applies supported field filters and sorts in the database before
+counting and paginating rows. Operations on display-formatted values may
+still use the in-memory path. Search matches case-insensitive substrings
+across a model's explicitly configured text fields using the database's case
+folding and combines with the selected field filter. Users search by email
+and posts by subject or body.
+
+To enable search for a model, add `SearchFields: []string{"Name", "Description"}`
+to its `ModelRegistration`. Use the Go field names of visible Ent text fields.
+Invalid, hidden, sensitive, relation, and virtual fields are rejected during
+registration.
+
 ## Customization
 
 ### Override Model Display

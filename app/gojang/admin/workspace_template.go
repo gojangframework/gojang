@@ -23,6 +23,8 @@ func workspaceTemplateFuncs() template.FuncMap {
 		"fieldReadonlyForRecord":  fieldReadonlyForRecord,
 		"inputType":               inputType,
 		"gridQuery":               gridQuery,
+		"gridQueryValues":         gridQueryValues,
+		"gridQueryWithoutSearch":  gridQueryWithoutSearch,
 		"gridQueryWithoutFilter":  gridQueryWithoutFilter,
 		"gridQueryWithoutRelated": gridQueryWithoutRelated,
 		"fieldSelected":           fieldSelected,
@@ -77,6 +79,12 @@ func gridQuery(grid *resourcePageData, page int) template.URL {
 	return template.URL(gridQueryValues(grid, page).Encode())
 }
 
+func gridQueryWithoutSearch(grid *resourcePageData) template.URL {
+	values := gridQueryValues(grid, 1)
+	values.Del("q")
+	return template.URL(values.Encode())
+}
+
 func gridQueryWithoutFilter(grid *resourcePageData, page int) template.URL {
 	values := gridQueryValues(grid, page)
 	values.Del("filter_field")
@@ -107,6 +115,9 @@ func gridQueryValues(grid *resourcePageData, page int) url.Values {
 	values.Set("per_page", strconv.Itoa(grid.PerPage))
 	for _, field := range grid.Fields {
 		values.Add("fields", field.Name)
+	}
+	if grid.Search != "" {
+		values.Set("q", grid.Search)
 	}
 	if grid.Filter.Valid {
 		values.Set("filter_field", grid.Filter.Field.Name)

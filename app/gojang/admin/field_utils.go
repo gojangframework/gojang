@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gojangframework/gojang/app/gojang/models"
+	"github.com/google/uuid"
 )
 
 // extractFields uses reflection to discover fields from a struct
@@ -33,8 +34,9 @@ func extractFieldsFromType(t reflect.Type, override AdminOverrides) []FieldConfi
 
 		fieldName := field.Name
 
-		// Check if hidden
-		isHidden := contains(override.HiddenFields, fieldName) || fieldNameIsSensitive(fieldName)
+		// Ent marks sensitive fields with a JSON exclusion tag.
+		isSensitive := field.Tag.Get("json") == "-" || fieldNameIsSensitive(fieldName)
+		isHidden := contains(override.HiddenFields, fieldName) || isSensitive
 		// Readonly defaults: ID, CreatedAt, UpdatedAt. Do not blanket-match all *At fields.
 		isReadonly := contains(override.ReadonlyFields, fieldName) ||
 			fieldName == "CreatedAt" ||
@@ -57,25 +59,34 @@ func extractFieldsFromType(t reflect.Type, override AdminOverrides) []FieldConfi
 		// Pointers are optional as they can be nil
 		isPointer := field.Type.Kind() == reflect.Ptr
 		required := !isReadonly && !isHidden && fieldType != FieldTypeBool && !isOptional && !isPointer
-		editable := !isReadonly && !isHidden && !fieldNameIsSensitive(fieldName)
+		editable := !isReadonly && !isHidden
 		system := isReadonly || fieldName == "ID"
 
+		columnType := field.Type
+		if isPointer {
+			columnType = columnType.Elem()
+		}
+		textColumn := columnType.Kind() == reflect.String
+		nativeOrder := !isPointer && (textColumn || fieldType == FieldTypeBool || fieldType == FieldTypeInt ||
+			fieldType == FieldTypeFloat || fieldType == FieldTypeTime || columnType == reflect.TypeFor[uuid.UUID]())
 		fields = append(fields, FieldConfig{
-			Name:       fieldName,
-			Column:     columnNameFromStructField(field),
-			Label:      label,
-			Type:       fieldType,
-			Required:   required,
-			Readonly:   isReadonly,
-			Hidden:     isHidden,
-			Sensitive:  fieldNameIsSensitive(fieldName),
-			Editable:   editable,
-			Visible:    !isHidden,
-			Width:      defaultFieldWidth(fieldType, fieldName),
-			Primary:    false,
-			Sortable:   !isHidden,
-			Filterable: !isHidden,
-			System:     system,
+			textColumn:      textColumn,
+			orderableColumn: nativeOrder,
+			Name:            fieldName,
+			Column:          columnNameFromStructField(field),
+			Label:           label,
+			Type:            fieldType,
+			Required:        required,
+			Readonly:        isReadonly,
+			Hidden:          isHidden,
+			Sensitive:       isSensitive,
+			Editable:        editable,
+			Visible:         !isHidden,
+			Width:           defaultFieldWidth(fieldType, fieldName),
+			Primary:         false,
+			Sortable:        !isHidden,
+			Filterable:      !isHidden,
+			System:          system,
 		})
 	}
 

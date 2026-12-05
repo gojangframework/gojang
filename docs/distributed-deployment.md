@@ -18,7 +18,7 @@ Gojang applications can be deployed across multiple servers with load balancing 
 For versioned SQL deployments, apply the PostgreSQL migrations once per release
 and set `AUTO_MIGRATE=false` on all app instances. The migration command and web
 binary both build with `CGO_ENABLED=0`. See the
-[deployment guide](deployment-guide.md#versioned-sql-migration).
+[deployment guide](deployment-guide.md#postgresql-release-workflow).
 
 ---
 
@@ -444,6 +444,7 @@ User=gojang
 WorkingDirectory=/opt/gojang
 Environment="PORT=808%i"
 Environment="DEBUG=false"
+Environment="AUTO_MIGRATE=false"
 Environment="DATABASE_URL=postgres://user:pass@localhost:5432/gojang"
 Environment="REDIS_URL=redis://localhost:6379"
 ExecStart=/opt/gojang/gojang
@@ -478,6 +479,7 @@ services:
     environment:
       - PORT=8080
       - DEBUG=false
+      - AUTO_MIGRATE=false
       - DATABASE_URL=postgres://gojang:password@db:5432/gojang?sslmode=disable
       - REDIS_URL=redis://redis:6379
       - SESSION_KEY=${SESSION_KEY}
@@ -493,6 +495,7 @@ services:
     environment:
       - PORT=8080
       - DEBUG=false
+      - AUTO_MIGRATE=false
       - DATABASE_URL=postgres://gojang:password@db:5432/gojang?sslmode=disable
       - REDIS_URL=redis://redis:6379
       - SESSION_KEY=${SESSION_KEY}
@@ -508,6 +511,7 @@ services:
     environment:
       - PORT=8080
       - DEBUG=false
+      - AUTO_MIGRATE=false
       - DATABASE_URL=postgres://gojang:password@db:5432/gojang?sslmode=disable
       - REDIS_URL=redis://redis:6379
       - SESSION_KEY=${SESSION_KEY}

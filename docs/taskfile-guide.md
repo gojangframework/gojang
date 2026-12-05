@@ -65,7 +65,7 @@ task migrate
 **Example:**
 ```bash
 $ task migrate
-task: [migrate] go run ./app/cmd/migrate/main.go up
+task: [migrate] go run ./app/cmd/migrate up
 ✅ All migrations applied successfully
 ```
 
@@ -88,7 +88,7 @@ task migrate-down
 **Example:**
 ```bash
 $ task migrate-down
-task: [migrate-down] go run ./app/cmd/migrate/main.go down
+task: [migrate-down] go run ./app/cmd/migrate down
 ✅ Last migration rolled back successfully
 ```
 

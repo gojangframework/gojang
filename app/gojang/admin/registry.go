@@ -72,6 +72,9 @@ func (r *Registry) DiscoverResources() {
 			ReadonlyFields: readonlyFieldNames(fields),
 		}
 		applyResourceDefaults(config)
+		config.newGridQuery = func(ctx context.Context, modifier AfterLoadHook) (interface{}, error) {
+			return r.newModelQuery(ctx, modelName, modifier)
+		}
 		config.QueryAll = func(ctx context.Context) ([]interface{}, error) {
 			return r.queryAll(ctx, modelName, nil)
 		}
@@ -148,6 +151,17 @@ func (r *Registry) RegisterModel(reg ModelRegistration) error {
 		readonlyFields = readonlyFieldNames(fields)
 	}
 
+	var searchFields []FieldConfig
+	for _, name := range reg.SearchFields {
+		field, ok := findGridField(fields, name, func(f FieldConfig) bool {
+			return f.textColumn && f.Column != "" && !f.Hidden && !f.Sensitive && !f.Virtual && !f.Relation
+		})
+		if !ok {
+			return fmt.Errorf("admin search field %s.%s must be a visible, non-sensitive Ent text field", modelName, name)
+		}
+		searchFields = append(searchFields, field)
+	}
+
 	// Create config with generic CRUD operations
 	config := &ModelConfig{
 		Name:           modelName,
@@ -158,6 +172,10 @@ func (r *Registry) RegisterModel(reg ModelRegistration) error {
 		HiddenFields:   hiddenFields,
 		ReadonlyFields: readonlyFields,
 		QueryModifier:  reg.QueryModifier,
+		searchFields:   searchFields,
+		newGridQuery: func(ctx context.Context, modifier AfterLoadHook) (interface{}, error) {
+			return r.newModelQuery(ctx, modelName, modifier)
+		},
 
 		QueryAll: func(ctx context.Context) ([]interface{}, error) {
 			return r.queryAll(ctx, modelName, reg.QueryModifier)

@@ -1,3 +1,10 @@
+## Unreleased
+
+- Run HTMX browser tests in CI and verify a PostgreSQL upgrade from v0.5.0 with existing data.
+- Check reachable Go vulnerabilities on the latest Go 1.26 patch and fail CI when the scan reports findings.
+- Query the database for supported admin filters and sorts before pagination. Add opt-in record search for configured text fields.
+- Fix the Task migration entry point and document the PostgreSQL release workflow.
+
 ## v0.5.0
 
 - Bundle HTMX 4.0.2 in the public and admin layouts and serve it from embedded assets. Both layouts use the same CSRF request handler. [#39](https://github.com/gojangframework/gojang/pull/39)

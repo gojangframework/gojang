@@ -9,7 +9,7 @@ This document outlines the security features currently implemented in the Gojang
 ## 🔐 Authentication & Password Security
 
 ### Password Hashing
-- **Argon2id algorithm** - Industry-standard password hashing (superior to bcrypt)
+- **Argon2id** for password hashing
 - Parameters: 64MB memory, 3 iterations, 2 parallelism, 16-byte salt, 32-byte key
 - Location: `app/gojang/utils/password.go`
 

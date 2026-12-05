@@ -150,11 +150,17 @@ Report suspected security issues privately by [email](mailto:gojangframework@gma
 
 1. Move the **Unreleased** entries into a dated version section in
    [CHANGELOG.md](CHANGELOG.md).
-2. Verify the release commit on `main`.
+2. Update the README quickstart to the new tag, confirm the Go minimum and
+   bundled HTMX version, and set the prior stable tag for the PostgreSQL
+   upgrade test in [the CI workflow](.github/workflows/test.yml).
 3. Create and push an annotated tag for the chosen version. Replace `vX.Y.Z`
    in `git tag -a vX.Y.Z -m "Gojang vX.Y.Z"` and `git push origin vX.Y.Z`.
-4. Publish a [GitHub release](https://github.com/gojangframework/gojang/releases)
-   for the tag using the matching changelog entries.
+4. Wait for [the test workflow](https://github.com/gojangframework/gojang/actions/workflows/test.yml)
+   to pass on the tag, including the browser matrix, PostgreSQL upgrade test,
+   and Go vulnerability check.
+5. Publish a [GitHub release](https://github.com/gojangframework/gojang/releases)
+   with the changelog, a link to that tag's test run, and any migration or
+   rollback steps. State when an upgrade needs downtime or a backup restore.
 
 ## Questions?
 

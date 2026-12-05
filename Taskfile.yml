@@ -13,7 +13,7 @@ vars:
   
   # Direct paths to main.go files
   WEB_MAIN: './app/cmd/web/main.go'
-  MIGRATE_MAIN: './app/cmd/migrate/main.go'
+  MIGRATE_PACKAGE: './app/cmd/migrate'
   SEED_MAIN: './app/cmd/seed/main.go'
   
   # External tools (can be overridden)
@@ -46,12 +46,12 @@ tasks:
   migrate:
     desc: Run database migrations up
     cmds:
-      - go run {{.MIGRATE_MAIN}} up
+      - go run {{.MIGRATE_PACKAGE}} up
 
   migrate-down:
     desc: Rollback last migration
     cmds:
-      - go run {{.MIGRATE_MAIN}} down
+      - go run {{.MIGRATE_PACKAGE}} down
 
   migrate-create:
     desc: "Create a SQL migration pair (name=add_users, optional dialect=sqlite or dialect=postgres)"
