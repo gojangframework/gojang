@@ -17,6 +17,10 @@
 
 # Dependency directories
 vendor/
+/node_modules/
+
+# Browser test output
+/test-results/
 
 # Go workspace file
 go.work
