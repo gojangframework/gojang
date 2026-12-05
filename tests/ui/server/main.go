@@ -12,11 +12,10 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/http/handlers"
 	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
-	"github.com/gojangframework/gojang/app/gojang/models"
+	"github.com/gojangframework/gojang/app/gojang/models/db"
 	"github.com/gojangframework/gojang/app/gojang/views"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
 	"github.com/gojangframework/gojang/app/posts"
-	_ "github.com/mattn/go-sqlite3"
 	"io/fs"
 	"log"
 	"net/http"
@@ -42,7 +41,7 @@ func (mailer) SendHTMLEmail([]string, string, string) error { return nil }
 func (mailer) SendPasswordResetEmail(string, string) error  { return nil }
 func main() {
 	ctx := context.Background()
-	client, err := models.Open("sqlite3", "file:htmx-ui?mode=memory&cache=shared&_fk=1")
+	client, err := db.NewClient("sqlite://file:htmx-ui?mode=memory&cache=shared")
 	if err != nil {
 		log.Fatal(err)
 	}

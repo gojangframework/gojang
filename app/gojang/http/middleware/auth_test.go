@@ -2,19 +2,16 @@ package middleware
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/gojangframework/gojang/app/gojang/models"
-	"github.com/gojangframework/gojang/app/gojang/models/enttest"
+	"github.com/gojangframework/gojang/app/gojang/models/db"
 	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/google/uuid"
-	_ "github.com/mattn/go-sqlite3"
 )
 
 func TestGetUser_WithUser(t *testing.T) {
@@ -65,9 +62,14 @@ func TestGetUser_WithWrongType(t *testing.T) {
 }
 
 func TestRequireAuth_UnverifiedUserRedirectsToVerify(t *testing.T) {
-	name := "middleware_" + strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())
-	client := enttest.Open(t, "sqlite3", fmt.Sprintf("file:%s?mode=memory&cache=shared&_fk=1", name))
+	client, err := db.NewClient("sqlite://file:" + uuid.NewString() + "?mode=memory&cache=shared")
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() { client.Close() })
+	if err := db.AutoMigrate(t.Context(), client); err != nil {
+		t.Fatal(err)
+	}
 
 	hash, err := utils.HashPassword("Password123!")
 	if err != nil {

@@ -495,8 +495,12 @@ if r.Header.Get("HX-Request") == "true" {
 
 ### 2. Running the App
 
+Use Go 1.26 or newer. Task disables cgo for the standard development commands.
+For direct Go commands in PowerShell, use `$env:CGO_ENABLED = '0'`.
+
 ```bash
 # Development (basic)
+export CGO_ENABLED=0
 go run ./app/cmd/web
 
 # Development with live reload (recommended)
@@ -508,8 +512,8 @@ task run              # Build and run
 task test             # Run tests
 
 # Build for production
-go build -o app ./app/cmd/web
-./app
+go build -o bin/web ./app/cmd/web
+./bin/web
 ```
 
 **To enable live reload (recommended for development):**
@@ -519,18 +523,13 @@ Install Air:
 go install github.com/air-verse/air@latest
 ```
 
-Then run:
-```bash
-task dev
-# or
-air
-```
-
-Air will automatically restart your server when you save changes to your Go files!
+Run `task dev` to select the appropriate Air configuration for your platform
+and restart the server when Go files change.
 
 ### 3. Database Migrations
 
-Auto-migration runs on startup, but you can also use the migrate commands:
+By default, Ent manages the schema on web startup. For a database managed by
+versioned SQL, set `AUTO_MIGRATE=false` and apply the migrations before startup.
 
 ```bash
 # Apply all pending migrations
@@ -539,8 +538,9 @@ task migrate
 # Rollback last migration
 task migrate-down
 
-# Create a new migration
+# Create a new SQLite or PostgreSQL migration
 task migrate-create name=add_new_table
+task migrate-create name=add_new_table dialect=postgres
 ```
 
 See the [Taskfile Commands Guide](./taskfile-guide.md) for detailed migration documentation.
@@ -575,11 +575,11 @@ go vet ./...
 # Update dependencies
 go mod tidy
 
-# Build
-go build -o web.exe ./app/cmd/web
+# Build for the current platform
+task build
 
 # Run
-./web.exe
+task run
 ```
 
 ---
@@ -595,10 +595,11 @@ PORT=8080
 DEBUG=true
 
 # Database
-DATABASE_URL=./dev.db
+DATABASE_URL=sqlite://./dev.db
+AUTO_MIGRATE=true
 
 # Session
-SESSION_SECRET=your-secret-key-here
+SESSION_KEY=your-secret-key-here
 
 # Security
 CSRF_SECRET=your-csrf-secret-here

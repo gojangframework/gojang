@@ -162,52 +162,25 @@ This creates:
 - ✅ `product_delete.go` - Delete builder
 - ✅ `product/product.go` - Predicates and constants
 
-### Run Auto-Migration
+### Apply the Schema
 
-The application automatically migrates on startup, but you can also run migrations manually:
+For automatic migrations, run `task dev`. Ent applies the updated schema when the
+web server starts. This works with the default pure Go SQLite connection and
+with PostgreSQL.
 
-```bash
-go run ./app/cmd/web
-```
-
-Look for the migration log:
-```
-✅ Auto-migration completed
-```
-
-### Manual Migration (Alternative)
-
-If you need more control, create a migration file:
+For a database managed by versioned SQL, set `AUTO_MIGRATE=false` and create a
+migration pair for each backend you use:
 
 ```bash
-# Create migrations directory if it doesn't exist
-mkdir -p app/gojang/models/migrations
-
-# Create migration file
-cat > app/gojang/models/migrations/000003_create_products.up.sql << EOF
-CREATE TABLE products (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name VARCHAR(200) NOT NULL,
-    description TEXT,
-    price REAL NOT NULL,
-    stock INTEGER DEFAULT 0 NOT NULL,
-    sku VARCHAR(100) UNIQUE NOT NULL,
-    is_active BOOLEAN DEFAULT true NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    creator_id INTEGER NOT NULL,
-    FOREIGN KEY (creator_id) REFERENCES users (id) ON DELETE CASCADE
-);
-
-CREATE INDEX idx_products_sku ON products(sku);
-CREATE INDEX idx_products_creator ON products(creator_id);
-EOF
-
-# Create down migration
-cat > app/gojang/models/migrations/000003_create_products.down.sql << EOF
-DROP TABLE products;
-EOF
+task migrate-create name=create_products
+task migrate-create name=create_products dialect=postgres
 ```
+
+Fill in the SQL under the corresponding `sqlite/` or `postgres/` directory.
+Use the generated Ent schema for the column names, key types, constraints, and
+indexes. The bundled user model has UUID keys. Apply the matching migration
+with `task migrate` before starting the web server. See the
+[Taskfile guide](taskfile-guide.md#database-migration-commands) for setup.
 
 ---
 

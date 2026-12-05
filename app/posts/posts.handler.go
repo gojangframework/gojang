@@ -98,22 +98,7 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Query all posts to return updated list
-	posts, err := h.Client.Post.Query().
-		WithAuthor().
-		Order(models.Desc(post.FieldCreatedAt)).
-		All(r.Context())
-	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to load posts")
-		return
-	}
-
-	// Return the updated posts list (user site only)
-	h.renderUpdatedList(w, r, &renderers.TemplateData{
-		Data: map[string]interface{}{
-			"Posts": posts,
-		},
-	})
+	h.refreshPosts(w, r)
 }
 
 // Edit shows the edit post form
@@ -222,22 +207,7 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Query all posts to return updated list
-	posts, err := h.Client.Post.Query().
-		WithAuthor().
-		Order(models.Desc(post.FieldCreatedAt)).
-		All(r.Context())
-	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to load posts")
-		return
-	}
-
-	// Return the updated posts list
-	h.renderUpdatedList(w, r, &renderers.TemplateData{
-		Data: map[string]interface{}{
-			"Posts": posts,
-		},
-	})
+	h.refreshPosts(w, r)
 }
 
 // DeleteConfirm shows the delete confirmation modal
@@ -316,7 +286,10 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Query all posts to return updated list
+	h.refreshPosts(w, r)
+}
+
+func (h *PostHandler) refreshPosts(w http.ResponseWriter, r *http.Request) {
 	posts, err := h.Client.Post.Query().
 		WithAuthor().
 		Order(models.Desc(post.FieldCreatedAt)).
@@ -326,7 +299,7 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Return the updated posts list
+	// Refresh the list and close the modal only after rendering succeeds.
 	h.renderUpdatedList(w, r, &renderers.TemplateData{
 		Data: map[string]interface{}{
 			"Posts": posts,

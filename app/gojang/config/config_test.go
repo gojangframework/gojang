@@ -171,3 +171,48 @@ func TestConfig_AllowedHosts(t *testing.T) {
 		t.Errorf("Expected first allowed host localhost, got %s", cfg.AllowedHosts[0])
 	}
 }
+
+func TestLoadDatabaseURLOnlyNeedsDatabaseConfig(t *testing.T) {
+	t.Chdir(t.TempDir())
+	const want = "sqlite://test.db"
+	t.Setenv("DATABASE_URL", want)
+	t.Setenv("SESSION_KEY", "")
+	t.Setenv("AUTO_MIGRATE", "invalid-web-setting")
+
+	got, err := LoadDatabaseURL()
+	if err != nil || got != want {
+		t.Fatalf("LoadDatabaseURL() = %q, %v, want %q", got, err, want)
+	}
+	t.Setenv("DATABASE_URL", "")
+	if _, err := LoadDatabaseURL(); err == nil {
+		t.Fatal("empty DATABASE_URL was accepted")
+	}
+}
+
+func TestConfigAutoMigrate(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		value string
+		want  bool
+	}{
+		{name: "default", want: true},
+		{name: "versioned migrations", value: "false", want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var cfg Config
+			options := env.Options{Environment: map[string]string{
+				"DATABASE_URL": "sqlite://test.db",
+				"SESSION_KEY":  "test",
+			}}
+			if tc.value != "" {
+				options.Environment["AUTO_MIGRATE"] = tc.value
+			}
+			if err := env.ParseWithOptions(&cfg, options); err != nil {
+				t.Fatal(err)
+			}
+			if cfg.AutoMigrate != tc.want {
+				t.Fatalf("AutoMigrate = %v, want %v", cfg.AutoMigrate, tc.want)
+			}
+		})
+	}
+}

@@ -1,3 +1,10 @@
+v0.4.0 - 12/5/2026
+- Build, run, test, migrate, and seed Gojang without a C compiler using `modernc.org/sqlite` v1.64.0. Requires Go 1.26.0 or newer. [#38](https://github.com/gojangframework/gojang/pull/38)
+- Bootstrap fresh SQLite and PostgreSQL databases through Ent or matching versioned SQL migrations. With `AUTO_MIGRATE=false`, the web server checks the schema at startup. The migration command reports dirty rollbacks and rejects incomplete migration pairs.
+- Keep post validation errors and submitted values in the modal. Successful post changes close the modal under the existing Content Security Policy.
+- Run compiler-free builds and tests in CI on Linux, Windows, and macOS. Keep race testing in its own job.
+- Upgrade Chi to v5.5.0, nosurf to v1.2.0, and `golang.org/x/net` to v0.62.0. [#36](https://github.com/gojangframework/gojang/pull/36)
+
 v0.3.3 - 11/1/2026
 - Bump golang.org/x/crypto from 0.42.0 to 0.52.0
 

@@ -37,7 +37,7 @@ server-refetched history. Target current Chrome/Edge, Firefox, and Safari.
 
 ## Verification and release
 
-Run `go test ./...` with CGO_ENABLED=1 and a C compiler for SQLite-backed tests,
+Run `go test ./...` with `CGO_ENABLED=0` using the pure Go SQLite driver,
 then `task build`. Run `npm ci`, `npx playwright install`, and `npm run test:ui`
 for Chromium, Firefox, and WebKit browser coverage.
 

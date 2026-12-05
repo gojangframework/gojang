@@ -152,7 +152,7 @@ responses rather than an implicit closeModal listener.
 
 ## Verification
 
-Run Go tests and `task build`; SQLite tests require CGO and a C compiler. Install
+Run Go tests with `CGO_ENABLED=0` and `task build`; SQLite uses pure Go. Install
 browser test dependencies with `npm ci` and `npx playwright install`, then run
 `task test-ui` or `npm run test:ui`. The tagged browser fixture uses an isolated
 in-memory database and stubbed email/reCAPTCHA services.

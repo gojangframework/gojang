@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,12 +12,11 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/gojangframework/gojang/app/gojang/models"
-	"github.com/gojangframework/gojang/app/gojang/models/enttest"
+	"github.com/gojangframework/gojang/app/gojang/models/db"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
 	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
 	"github.com/google/uuid"
-	_ "github.com/mattn/go-sqlite3"
 )
 
 type stubAuthEmailSender struct {
@@ -86,9 +84,14 @@ func (s *stubRecaptchaVerifier) Verify(ctx context.Context, token, action, remot
 func newAuthHandlerTestEnv(t *testing.T) (*AuthHandler, *models.Client, *scs.SessionManager, *stubAuthEmailSender) {
 	t.Helper()
 
-	name := strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())
-	client := enttest.Open(t, "sqlite3", fmt.Sprintf("file:%s?mode=memory&cache=shared&_fk=1", name))
+	client, err := db.NewClient("sqlite://file:" + uuid.NewString() + "?mode=memory&cache=shared")
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() { client.Close() })
+	if err := db.AutoMigrate(t.Context(), client); err != nil {
+		t.Fatal(err)
+	}
 
 	sessions := scs.New()
 	sessions.Lifetime = time.Hour

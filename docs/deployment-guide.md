@@ -43,11 +43,16 @@ Before deploying, ensure:
 
 ## Building for Production
 
+Use Go 1.26 or newer. Gojang's SQLite and PostgreSQL drivers build with
+`CGO_ENABLED=0`, so the web, migration, and seed commands require no C compiler.
+The examples below use Bash. In PowerShell, set
+`$env:CGO_ENABLED = '0'` before running `go build`.
+
 ### Build Optimized Binary
 
 ```bash
 # Build for Linux (most common server OS)
-GOOS=linux GOARCH=amd64 go build -o gojang-app \
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o gojang-app \
     -ldflags="-s -w" \
     ./app/cmd/web
 
@@ -66,16 +71,16 @@ GOOS=linux GOARCH=amd64 go build -o gojang-app \
 
 ```bash
 # Build for Linux
-GOOS=linux GOARCH=amd64 go build -o gojang-linux ./app/cmd/web
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o gojang-linux ./app/cmd/web
 
 # Build for macOS
-GOOS=darwin GOARCH=amd64 go build -o gojang-macos ./app/cmd/web
+CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o gojang-macos ./app/cmd/web
 
 # Build for Windows
-GOOS=windows GOARCH=amd64 go build -o gojang-windows.exe ./app/cmd/web
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o gojang-windows.exe ./app/cmd/web
 
 # Build for ARM (Raspberry Pi, etc.)
-GOOS=linux GOARCH=arm64 go build -o gojang-arm ./app/cmd/web
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o gojang-arm ./app/cmd/web
 ```
 
 ### Using Task for Builds
@@ -85,7 +90,7 @@ GOOS=linux GOARCH=arm64 go build -o gojang-arm ./app/cmd/web
 task build
 
 # This runs:
-# go build -o app -ldflags="-s -w" ./app/cmd/web
+# CGO_ENABLED=0 go build -o bin/web ./app/cmd/web
 ```
 
 ---
@@ -178,7 +183,7 @@ Create `Dockerfile` in project root:
 
 ```dockerfile
 # Stage 1: Build
-FROM golang:1.21-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 # Install build dependencies
 RUN apk add --no-cache git
@@ -412,8 +417,8 @@ su - gojang
 sudo apt install -y nginx postgresql postgresql-contrib certbot python3-certbot-nginx
 
 # Install Go (if building on server)
-wget https://go.dev/dl/go1.21.5.linux-amd64.tar.gz
-sudo tar -C /usr/local -xzf go1.21.5.linux-amd64.tar.gz
+wget https://go.dev/dl/go1.26.0.linux-amd64.tar.gz
+sudo tar -C /usr/local -xzf go1.26.0.linux-amd64.tar.gz
 echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
 source ~/.bashrc
 
@@ -450,7 +455,7 @@ cd /opt/gojang
 
 # Or clone and build on server
 git clone https://github.com/yourusername/your-gojang-app.git .
-go build -o gojang-app ./app/cmd/web
+CGO_ENABLED=0 go build -o gojang-app ./app/cmd/web
 
 # Create .env file
 nano .env
@@ -806,8 +811,8 @@ services:
     repo: your-username/your-repo
     branch: main
     deploy_on_push: true
-  build_command: go build -o app ./app/cmd/web
-  run_command: ./app
+  build_command: CGO_ENABLED=0 go build -o gojang-app ./app/cmd/web
+  run_command: ./gojang-app
   environment_slug: go
   instance_count: 1
   instance_size_slug: basic-xxs
@@ -840,46 +845,28 @@ doctl apps create --spec app.yaml
 
 ## Database Migration Strategies
 
-### Development to Production
+### Automatic Ent migration
 
-**Option 1: Auto-migrate on startup (simple)**
+For a new database, the default `AUTO_MIGRATE=true` lets Ent create or update
+the schema when the web application starts. This is convenient for development
+with `DATABASE_URL=sqlite://./dev.db`.
 
-```go
-// In main.go
-if err := client.Schema.Create(ctx); err != nil {
-    log.Fatal(err)
-}
-```
+### Versioned SQL migration
 
-**Option 2: Manual migration (recommended for production)**
-
-```bash
-# Generate migration files
-go generate ./app/gojang/models
-
-# Create migration SQL
-go run main.go migrate --dry-run > migration.sql
-
-# Review migration.sql
-# Apply manually to production database
-psql -U gojang -d gojang -f migration.sql
-```
-
-**Option 3: Use Atlas (Ent's migration tool)**
+Set `AUTO_MIGRATE=false` when versioned SQL owns the schema. Apply migrations
+against the target database once per release before starting the web processes.
+The web application checks the schema before serving requests. From the release
+source, use `task migrate`. You can also build a standalone migration binary for
+a job that has access to the database.
 
 ```bash
-# Install Atlas
-curl -sSf https://atlasgo.sh | sh
-
-# Generate migration
-atlas migrate diff initial \
-  --to "ent://app/schema" \
-  --dev-url "sqlite://dev.db"
-
-# Apply migration
-atlas migrate apply \
-  --url "postgres://user:pass@localhost:5432/gojang"
+CGO_ENABLED=0 go build -o gojang-migrate ./app/cmd/migrate
+./gojang-migrate up
 ```
+
+The command uses the same `DATABASE_URL` as the web application and selects the
+embedded SQLite or PostgreSQL migrations. Run seed after the schema is ready.
+See the [migration command guide](../app/cmd/migrate/README.md) for connection URLs.
 
 ### Backup Before Migration
 
@@ -890,7 +877,7 @@ pg_dump -U gojang gojang > backup.sql
 # Restore if needed
 psql -U gojang gojang < backup.sql
 
-# SQLite backup
+# SQLite backup using the optional SQLite shell
 sqlite3 app.db ".backup backup.db"
 ```
 
@@ -1258,7 +1245,7 @@ sessionManager.Store = redisstore.New(pool)
 
 ```bash
 # Build
-go build -o app -ldflags="-s -w" ./app/cmd/web
+CGO_ENABLED=0 go build -o gojang-app -ldflags="-s -w" ./app/cmd/web
 
 # Docker
 docker build -t gojang-app .

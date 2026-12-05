@@ -3,6 +3,9 @@ version: '3'
 # Cross-platform task file for Gojang Framework
 # Replaces Makefile with Go Task for better cross-platform support
 
+env:
+  CGO_ENABLED: "0"
+
 vars:
   # Detect OS and set binary suffix
   EXE: '{{ if eq OS "windows" }}.exe{{ end }}'
@@ -51,9 +54,16 @@ tasks:
       - go run {{.MIGRATE_MAIN}} down
 
   migrate-create:
-    desc: "Create a new migration (use: task migrate-create -- name=add_users)"
+    desc: "Create a SQL migration pair (name=add_users, optional dialect=sqlite or dialect=postgres)"
+    vars:
+      DIALECT: '{{ .dialect | default "sqlite" }}'
+    requires:
+      vars: [name]
+    preconditions:
+      - sh: '{{ if or (eq .DIALECT "sqlite") (eq .DIALECT "postgres") }}true{{ else }}false{{ end }}'
+        msg: "dialect must be sqlite or postgres"
     cmds:
-      - '{{.MIGRATE}} create -ext sql -dir app/gojang/models/migrations -seq {{.name}}'
+      - '{{.MIGRATE}} create -ext sql -dir app/gojang/models/migrations/{{.DIALECT}} -seq {{.name}}'
 
   seed:
     desc: Seed database with initial admin login

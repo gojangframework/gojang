@@ -28,12 +28,12 @@ A modern, batteries-included web framework for Go with HTMX. Build dynamic web a
 
 | Technology | Purpose |
 |------------|---------|
-| **Go 1.21+** | Backend language |
+| **Go 1.26+** | Backend language |
 | **HTMX** | Dynamic interactions |
 | **Ent** | Type-safe ORM |
 | **Chi** | HTTP router |
 | **Custom CSS** | Clean, semantic styling |
-| **SQLite / PostgreSQL** | Database |
+| **SQLite (modernc.org/sqlite) / PostgreSQL** | Database |
 
 ## 📁 Project Structure
 
@@ -53,9 +53,15 @@ app/
 
 ## 🚀 Quick Start
 
-1. **Clone the repository:**
+Install Go 1.26 or newer. SQLite ships with the application through the pure Go
+driver, so building, running, testing, migrating, and seeding require no C compiler.
+The example database URL is `sqlite://./dev.db`. Install [Task](https://taskfile.dev/installation/)
+to follow the steps below.
+
+1. **Clone the repository and open it:**
    ```bash
    git clone https://github.com/gojangframework/gojang
+   cd gojang
    ```
 
 2. **Copy environment file:**
@@ -72,21 +78,23 @@ app/
    ```bash
    task schema-gen
    ```
-5. **Run the application in dev mode:**
+5. **Run the application:**
    ```bash
-   task dev
+   task run
    ```
+
+   If you installed Air, use `task dev` for live reload.
 
 6. **Visit:** http://localhost:8080
 
-That's it! The database is automatically created and migrated on first run.
+Ent creates the database schema on first run by default. For a new app that uses
+versioned SQL migrations, set `AUTO_MIGRATE=false` in `.env` and run `task migrate`
+before starting the web server. See the [migration guide](docs/taskfile-guide.md#database-migration-commands).
 
 ## 🌱 First Admin Login (Seed)
 
-You need to run seed program to insert the first admin account
-   ```bash
-   task seed
-   ```
+Run `task seed` after Ent startup or `task migrate` has initialized the schema.
+It prompts for the first admin account.
 
 ## ⚒️ Installation
 
@@ -140,14 +148,22 @@ task seed             # Seed database with initial data
 task schema-gen       # Generate Ent code after schema changes
 ```
 
-Or use plain Go commands:
+Task sets `CGO_ENABLED=0` for its commands. To run Go directly, set it in your shell.
 
 ```bash
-go run ./app/cmd/web                 # Run server
-go build -o app ./app/cmd/web        # Build binary
-go test ./...                         # Run tests
-go generate ./app/gojang/models     # Generate code
+export CGO_ENABLED=0
+go build -o bin/web ./app/cmd/web
+go test ./...
 ```
+
+```powershell
+$env:CGO_ENABLED = '0'
+go build -o bin/web.exe ./app/cmd/web
+go test ./...
+```
+
+Use `go run ./app/cmd/web` to start the app directly and
+`go generate ./app/gojang/models` after changing an Ent schema.
 
 ## 📚 Documentation
 

@@ -10,7 +10,7 @@
             
             <div class="form-group">
                 <label for="subject">{{t . "subject"}}</label>
-                <input type="text" id="subject" name="subject" value="{{.Data.Subject}}" required maxlength="255">
+                <input type="text" id="subject" name="subject" value="{{if .Data}}{{.Data.Subject}}{{end}}" required maxlength="255">
                 {{if index .Errors "Subject"}}
                     <span class="error">{{index .Errors "Subject"}}</span>
                 {{end}}
@@ -18,7 +18,7 @@
 
             <div class="form-group">
                 <label for="body">{{t . "body"}}</label>
-                <textarea id="body" name="body" rows="15" required>{{.Data.Body}}</textarea>
+                <textarea id="body" name="body" rows="15" required>{{if .Data}}{{.Data.Body}}{{end}}</textarea>
                 {{if index .Errors "Body"}}
                     <span class="error">{{index .Errors "Body"}}</span>
                 {{end}}
