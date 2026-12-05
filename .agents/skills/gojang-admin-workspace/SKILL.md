@@ -33,6 +33,13 @@ Use this skill for the staff-only admin panel and generic CRUD workspace.
 - Public handlers must not branch on `/admin` paths or render admin templates.
 - Admin renderer and templates live under `app/gojang/admin/`; public renderer and templates live under `app/gojang/views` and `app/views`.
 
+## HTMX 4 workspace behavior
+
+- Use separate request groups for grid navigation and drawer opening. Render a new drawer with `innerHTML` so it starts with that record's values.
+- Morph the grid and cells using stable IDs. Return the grid and count as separate partials and dismiss the drawer only after a successful write.
+- Preserve the latest grid selection if a filter or page changes during a drawer save. Review `gojang-htmx.js` before changing grid or drawer targets.
+- Return HTTP 422 for validation and route other errors to `#request-errors`. Run `task test-ui` when changing these interactions.
+
 ## Registry Tips
 
 - Do not add `RegisterModel` only to make a generated Ent model appear; `NewRegistry(client)` discovers Ent clients automatically.

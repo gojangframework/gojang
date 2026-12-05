@@ -24,43 +24,40 @@
     <div class="container">
         <div class="ai-skills-header">
             <div>
-                <span class="ai-eyebrow">Codex-ready workflows</span>
-                <h2>AI Skills Included</h2>
-                <p>
-                    Gojang includes focused AI skills for common framework work, so help from Codex follows
-                    the app's conventions instead of starting from scratch.
-                </p>
+                <span class="ai-eyebrow">{{t . "home_ai_eyebrow"}}</span>
+                <h2>{{t . "home_ai_title"}}</h2>
+                <p>{{t . "home_ai_description"}}</p>
             </div>
             <div class="ai-skills-summary">
-                <strong>Built for real app work</strong>
-                <span>Models, admin screens, HTMX UI, security, testing, migrations, and operations.</span>
+                <strong>{{t . "home_ai_summary_title"}}</strong>
+                <span>{{t . "home_ai_summary_description"}}</span>
             </div>
         </div>
 
         <div class="ai-skills-grid">
             <div class="ai-skill-card">
                 <div class="ai-skill-icon">01</div>
-                <h3>Data Models</h3>
-                <span class="ai-skill-tag">Schema to CRUD</span>
-                <p>Add Ent schemas, generated model code, CRUD handlers, forms, migrations, and admin registration.</p>
+                <h3>{{t . "home_ai_models_title"}}</h3>
+                <span class="ai-skill-tag">{{t . "home_ai_models_tag"}}</span>
+                <p>{{t . "home_ai_models_description"}}</p>
             </div>
             <div class="ai-skill-card">
                 <div class="ai-skill-icon">02</div>
-                <h3>Admin Workspace</h3>
-                <span class="ai-skill-tag">Airtable-like admin</span>
-                <p>Customize admin fields, list columns, hooks, readonly data, and staff-only behavior.</p>
+                <h3>{{t . "home_ai_admin_title"}}</h3>
+                <span class="ai-skill-tag">{{t . "home_ai_admin_tag"}}</span>
+                <p>{{t . "home_ai_admin_description"}}</p>
             </div>
             <div class="ai-skill-card">
                 <div class="ai-skill-icon">03</div>
-                <h3>HTMX UI</h3>
-                <span class="ai-skill-tag">Server-rendered UX</span>
-                <p>Build server-rendered partials, modals, reusable components, tables, and CSRF-aware interactions.</p>
+                <h3>{{t . "home_ai_htmx_title"}}</h3>
+                <span class="ai-skill-tag">{{t . "home_ai_htmx_tag"}}</span>
+                <p>{{t . "home_ai_htmx_description"}}</p>
             </div>
             <div class="ai-skill-card">
                 <div class="ai-skill-icon">04</div>
-                <h3>Security and Ops</h3>
-                <span class="ai-skill-tag">Ship with confidence</span>
-                <p>Work on auth, sessions, CSRF, rate limiting, tests, migrations, seeds, and deployment checks.</p>
+                <h3>{{t . "home_ai_ops_title"}}</h3>
+                <span class="ai-skill-tag">{{t . "home_ai_ops_tag"}}</span>
+                <p>{{t . "home_ai_ops_description"}}</p>
             </div>
         </div>
     </div>

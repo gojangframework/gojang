@@ -10,7 +10,8 @@ This project and everyone participating in it is governed by common sense and mu
 
 ### Reporting Bugs
 
-Before creating bug reports, please check the existing issues to avoid duplicates. When you create a bug report, include as many details as possible:
+Search the [existing issues](https://github.com/gojangframework/gojang/issues)
+before opening a bug report. Include enough detail for someone else to reproduce it.
 
 **Great Bug Report Template:**
 
@@ -34,14 +35,15 @@ What actually happened.
 - OS: [e.g. Windows 11, macOS 13, Ubuntu 22.04]
 - Go Version: [e.g. 1.26.0]
 - Gojang Version: [e.g. commit hash or tag]
+- Browser and version: [for UI bugs]
 
 **Additional Context:**
-Any other relevant information, screenshots, or error logs.
+Relevant screenshots or error logs with secrets and personal data removed.
 ```
 
 ### Suggesting Enhancements
 
-Enhancement suggestions are tracked as GitHub issues. When creating an enhancement suggestion:
+Open an [issue](https://github.com/gojangframework/gojang/issues) to suggest an enhancement:
 
 - **Use a clear and descriptive title**
 - **Provide a detailed description** of the suggested enhancement
@@ -51,38 +53,46 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 ### Pull Requests
 
-1. **Fork the repo** and create your branch from `main`
-2. **Make your changes** with clear, concise commits
-3. **Test your changes** thoroughly
-4. **Update documentation** if needed
-5. **Submit a pull request!**
-
-#### Pull Request Process
-
-1. Update the README.md or docs/ with details of changes if applicable
-2. Update the CHANGELOG.md with a note describing your changes
-3. The PR will be merged once you have sign-off from maintainers
+1. Fork the repository and create a branch from `main`.
+2. Make focused changes and run the relevant tests below.
+3. Update affected documentation and add user-facing changes under
+   **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+4. Open a pull request against `main` and describe what changed and how you tested it.
+   Maintainers review the changes and the CI results before merging.
 
 ### Running Tests
 
-Use Go 1.26 or newer. `task test` runs the suite with cgo disabled.
+Use Go 1.26.0 or newer and install [Task](https://taskfile.dev/installation/).
+`task test` regenerates the Ent models and runs the Go suite. You can also run
+Go tests directly using the default settings in your shell.
 
 ```bash
-export CGO_ENABLED=0
 go test ./...
 go test -cover ./...
 go test ./app/gojang/http/handlers
 ```
 
-In PowerShell, set `$env:CGO_ENABLED = '0'` before the same Go commands.
-The separate Linux race job uses `CGO_ENABLED=1` and a C compiler.
+The separate Linux race job uses a C compiler.
 To run the PostgreSQL migration test locally, set `GOJANG_TEST_POSTGRES_URL`
 to a test database URL whose user can create schemas.
 
+For HTMX changes, use Node.js 20 or newer to install the browser test
+dependencies and run the Playwright suite.
+
+```bash
+npm ci
+npx playwright install
+task test-ui
+```
+
+This suite uses an isolated Go server and tests Chromium, Firefox, and WebKit.
+See the [HTMX migration guide](docs/htmx4-migration.md#verification-and-release)
+before upgrading the bundled asset.
+
 ### Code Style
 
-- Follow standard Go formatting: `go fmt ./...`
-- Run the linter: `go vet ./...`
+- Format changed Go files with `gofmt`.
+- Run `go vet ./...` for static checks.
 - Use meaningful variable and function names
 - Add comments for exported functions
 - Keep functions focused and single-purpose
@@ -127,28 +137,30 @@ Security is paramount. When contributing:
 
 - ✅ Validate all user input
 - ✅ Use parameterized queries (Ent handles this)
-- ✅ Sanitize HTML output (templates handle this)
-- ✅ Use CSRF protection (already implemented)
-- ✅ Hash passwords properly (use `security.HashPassword`)
+- ✅ Let Go's `html/template` escape untrusted values.
+- ✅ Keep state-changing routes behind the existing CSRF middleware.
+- ✅ Use `utils.HashPassword` for password hashes.
 - ❌ Never log sensitive data (passwords, tokens, etc.)
 - ❌ Never trust user input
-- ❌ Never build raw SQL queries
+- ❌ Never build SQL queries by concatenating user input.
+
+Report suspected security issues privately by [email](mailto:gojangframework@gmail.com).
 
 ## Release Process
 
-For maintainers:
-
-1. Update CHANGELOG.md
-2. Update version in relevant files
-3. Create git tag: `git tag -a v1.0.0 -m "Version 1.0.0"`
-4. Push tag: `git push origin v1.0.0`
-5. Create GitHub release with changelog
+1. Move the **Unreleased** entries into a dated version section in
+   [CHANGELOG.md](CHANGELOG.md).
+2. Verify the release commit on `main`.
+3. Create and push an annotated tag for the chosen version. Replace `vX.Y.Z`
+   in `git tag -a vX.Y.Z -m "Gojang vX.Y.Z"` and `git push origin vX.Y.Z`.
+4. Publish a [GitHub release](https://github.com/gojangframework/gojang/releases)
+   for the tag using the matching changelog entries.
 
 ## Questions?
 
-- 💬 Open a [Discussion](https://github.com/your-repo/discussions)
-- 📧 Email: gojangframework@gmail.com
-- 💬 Join our community chat *(coming soon)*
+- Ask a question in [GitHub Discussions](https://github.com/gojangframework/gojang/discussions).
+- Email [gojangframework@gmail.com](mailto:gojangframework@gmail.com).
+- [Connect on LinkedIn](https://www.linkedin.com/in/harrychanhokim/).
 
 ## Thank You!
 

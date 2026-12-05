@@ -233,6 +233,7 @@ func TemplateFuncMap(translator *i18n.Translator) template.FuncMap {
 		},
 		"formatNumber": formatNumber,
 		"toJSON":       toJSON,
+		"currentYear":  func() int { return time.Now().Year() },
 		"t": func(data *TemplateData, key string, args ...interface{}) string {
 			lang := "en"
 			if data != nil && data.Lang != "" {

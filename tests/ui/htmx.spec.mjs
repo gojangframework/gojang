@@ -317,7 +317,7 @@ test("opening an admin drawer does not cancel a pending grid update", async ({
 
 // Hold a real server response after its handler has completed, then release it
 // after the user has moved on. This exercises stale responses without sleeps.
-async function holdResponse(page, pattern, method, expectedStatus = 200) {
+async function holdResponse(page, pattern, method, expectedStatus = 200, routeOptions) {
   let release;
   let notifyReady;
   const ready = new Promise((resolve) => {
@@ -345,7 +345,7 @@ async function holdResponse(page, pattern, method, expectedStatus = 200) {
     notifyReady(response.status());
     await released;
     await route.fulfill({ response });
-  });
+  }, routeOptions);
   return {
     ready: ready.then((status) => expect(status).toBe(expectedStatus)),
     release,
@@ -482,6 +482,63 @@ test("drawer saves retain grid changes made after opening the editor", async ({
   await expect(
     page.locator("#fields-control input[name=per_page]"),
   ).toHaveValue("100");
+});
+
+test("a late drawer save preserves the new grid page size and refreshed data", async ({
+  page,
+}) => {
+  await login(page);
+  await createPost(page, "Before the overlapping save");
+  await page.goto("/admin/t/post?view=grid&per_page=20");
+  await page.locator(".sheet-action-col button").first().click();
+  await page.locator("#drawer-Subject").fill("After the overlapping save");
+
+  const held = await holdResponse(page, "**/records/*?**", "PUT");
+  try {
+    await page.locator("#record-drawer button[type=submit]").click();
+    await held.ready;
+    await page.locator(".sheet-page-size select").selectOption("100");
+    await expect(
+      page.locator("#fields-control input[name=per_page]"),
+    ).toHaveValue("100");
+  } finally {
+    held.release();
+  }
+  await held.finished();
+  await expect(page.locator("#record-drawer")).toBeEmpty();
+  await expect(
+    page.locator("#fields-control input[name=per_page]"),
+  ).toHaveValue("100");
+  await expect(
+    page.locator("#workspace-grid input[value='After the overlapping save']"),
+  ).toBeVisible();
+});
+
+test("a drawer save refreshes a grid read that started before the write", async ({
+  page,
+}) => {
+  await login(page);
+  await createPost(page, "Before the pending grid read");
+  await page.goto("/admin/t/post?view=grid&per_page=20");
+  await page.locator(".sheet-action-col button").first().click();
+  await page.locator("#drawer-Subject").fill("After the pending grid read");
+
+  const pattern = "**/admin/t/post/grid?**";
+  const held = await holdResponse(page, pattern, "GET", 200, { times: 1 });
+  try {
+    await page.locator(".sheet-page-size select").selectOption("100");
+    await held.ready;
+    await page.locator("#record-drawer button[type=submit]").click();
+    await expect(page.locator("#record-drawer")).toBeEmpty();
+    await expect(
+      page.locator("#fields-control input[name=per_page]"),
+    ).toHaveValue("100");
+    await expect(
+      page.locator("#workspace-grid input[value='After the pending grid read']"),
+    ).toBeVisible();
+  } finally {
+    held.release();
+  }
 });
 
 test("filtering updates the admin toolbar record count", async ({

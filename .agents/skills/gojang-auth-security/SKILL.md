@@ -39,8 +39,9 @@ Use this skill for authentication, authorization, and security-sensitive work.
 - Use generic forgot-password success responses; only active matching users should receive reset email.
 - Renew session tokens after login or registration.
 - Renew session tokens after successful email verification.
-- Preserve CSRF protection from `nosurf.NewPure` and include CSRF tokens in forms.
-- For HTMX auth failures, prefer the existing middleware behavior such as `HX-Redirect`.
+- Preserve `middleware.CSRF`, which wraps nosurf. Include hidden tokens in native forms and keep the shared HTMX 4 hook that sets `X-CSRF-Token` from the layout meta tag.
+- Use the shared error target for CSRF 403 and rate-limit 429 responses. Keep `HX-Redirect` for authentication redirects.
+- Reset reCAPTCHA submission state on `htmx:finally:request` so a failed request can be retried.
 - Keep admin mounted under `/admin`; admin routes must remain staff-only and audited.
 
 ## Email Verification And Reset

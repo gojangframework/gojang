@@ -202,190 +202,32 @@ sessionManager.Destroy(ctx)
 
 ### Registration
 
-```go
-// app/gojang/http/handlers/auth.go
-func (h *AuthHandler) RegisterPOST(w http.ResponseWriter, r *http.Request) {
-    // 1. Parse and validate form
-    if err := r.ParseForm(); err != nil {
-        h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form")
-        return
-    }
-    
-    email := r.Form.Get("email")
-    password := r.Form.Get("password")
-    
-    // 2. Validate input
-    if email == "" || password == "" {
-        h.Renderer.Render(w, r, "auth/register.html", &renderers.TemplateData{
-            Errors: map[string]string{
-                "general": "Email and password required",
-            },
-        })
-        return
-    }
-    
-    // 3. Check if user already exists
-    exists, _ := h.Client.User.Query().
-        Where(user.EmailEQ(email)).
-        Exist(r.Context())
-    
-    if exists {
-        h.Renderer.Render(w, r, "auth/register.html", &renderers.TemplateData{
-            Errors: map[string]string{
-                "email": "Email already registered",
-            },
-        })
-        return
-    }
-    
-    // 4. Hash password
-    hash, err := utils.HashPassword(password)
-    if err != nil {
-        h.Renderer.RenderError(w, r, http.StatusInternalServerError, 
-            "Failed to hash password")
-        return
-    }
-    
-    // 5. Create user
-    u, err := h.Client.User.Create().
-        SetEmail(email).
-        SetPasswordHash(hash).
-        Save(r.Context())
-    if err != nil {
-        h.Renderer.RenderError(w, r, http.StatusInternalServerError, 
-            "Failed to create user")
-        return
-    }
-    
-    // 6. Auto-login after registration
-    h.Sessions.Put(r.Context(), "user_id", u.ID)
-    h.Sessions.RenewToken(r.Context())
-    
-    // 7. Redirect to dashboard
-    http.Redirect(w, r, "/dashboard", http.StatusSeeOther)
-}
-```
-
-**Registration Steps:**
-1. Parse and validate form data
-2. Check if email already exists
-3. Hash password with bcrypt
-4. Create user in database
-5. Auto-login (store user_id in session)
-6. Renew session token (security)
-7. Redirect to dashboard
+`RegisterPOST` validates the form and verifies reCAPTCHA when configured. It
+hashes the password with Argon2id, creates an unverified account, starts a
+session, and attempts to send a verification email. Successful registration
+navigates to `/register-verify-email`.
 
 ### Login
 
-```go
-func (h *AuthHandler) LoginPOST(w http.ResponseWriter, r *http.Request) {
-    // 1. Parse form
-    if err := r.ParseForm(); err != nil {
-        h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form")
-        return
-    }
-    
-    email := r.Form.Get("email")
-    password := r.Form.Get("password")
-    
-    // 2. Find user by email
-    u, err := h.Client.User.Query().
-        Where(user.EmailEQ(email)).
-        Only(r.Context())
-    
-    if err != nil {
-        // User not found - return generic error
-        h.Renderer.Render(w, r, "auth/login.html", &renderers.TemplateData{
-            Errors: map[string]string{
-                "general": "Invalid email or password",
-            },
-        })
-        return
-    }
-    
-    // 3. Verify password
-    ok, err := utils.CheckPassword(u.PasswordHash, password)
-    if err != nil || !ok {
-        // Wrong password - return generic error
-        h.Renderer.Render(w, r, "auth/login.html", &renderers.TemplateData{
-            Errors: map[string]string{
-                "general": "Invalid email or password",
-            },
-        })
-        return
-    }
-    
-    // 4. Check if account is active
-    if !u.IsActive {
-        h.Renderer.Render(w, r, "auth/login.html", &renderers.TemplateData{
-            Errors: map[string]string{
-                "general": "Your account is inactive",
-            },
-        })
-        return
-    }
-    
-    // 5. Update last login timestamp
-    _, err = h.Client.User.UpdateOneID(u.ID).
-        SetLastLogin(time.Now()).
-        Save(r.Context())
-    if err != nil {
-        log.Printf("WARNING: Failed to update last login for user %d: %v", 
-            u.ID, err)
-        // Don't fail login for this
-    }
-    
-    // 6. Create session
-    h.Sessions.Put(r.Context(), "user_id", u.ID)
-    h.Sessions.RenewToken(r.Context())
-    
-    // 7. Handle redirect
-    redirectURL := r.Form.Get("next")
-    if redirectURL == "" {
-        redirectURL = "/dashboard"
-    }
-    
-    // 8. Handle HTMX requests
-    if r.Header.Get("HX-Request") == "true" {
-        w.Header().Set("HX-Redirect", redirectURL)
-        w.WriteHeader(http.StatusOK)
-        return
-    }
-    
-    http.Redirect(w, r, redirectURL, http.StatusSeeOther)
-}
-```
-
-**Login Steps:**
-1. Parse form data
-2. Find user by email
-3. Verify password with bcrypt
-4. Check if account is active
-5. Update last_login timestamp
-6. Create session and renew token
-7. Redirect to next URL or dashboard
-8. Handle HTMX requests differently
-
-**Security Notes:**
-- ✅ Use generic error messages ("Invalid email or password") to prevent user enumeration
-- ✅ Don't reveal if email exists or password is wrong
-- ✅ Check is_active flag before allowing login
-- ✅ Renew session token after login (prevents session fixation)
-- ✅ Support "next" parameter for redirecting after login
+`LoginPOST` verifies the password, checks that the account is active, and
+renews the session token. An unverified account is sent to the verification
+page. Failed sign-ins use a generic message when the credentials do not match.
 
 ### Logout
 
-```go
-func (h *AuthHandler) LogoutPOST(w http.ResponseWriter, r *http.Request) {
-    // Destroy session
-    h.Sessions.Destroy(r.Context())
-    
-    // Redirect to home page
-    http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-```
+`LogoutPOST` destroys the session and sends the browser to the home page.
+Logout remains a POST route protected by CSRF middleware.
 
-**Important:** Logout should be POST only (not GET) to prevent CSRF attacks via image tags or links.
+### HTMX 4 responses
+
+The auth handler sets `HX-Redirect` for HTMX requests that need a full browser
+navigation, and uses HTTP 303 for native forms. The shared HTMX bootstrap sets
+the CSRF header. Native forms use their hidden token. Request-wide CSRF and
+rate-limit failures update the shared alert region. reCAPTCHA forms reset their
+submission state on `htmx:finally:request`, including after a failed request.
+
+See the [auth handler](../app/gojang/http/handlers/auth.go) and
+[HTMX integration guide](htmx-patterns.md#validation-and-failures).
 
 ---
 
@@ -393,46 +235,12 @@ func (h *AuthHandler) LogoutPOST(w http.ResponseWriter, r *http.Request) {
 
 ### RequireAuth - Basic Authentication
 
-Ensures user is logged in:
-
-```go
-// app/gojang/http/middleware/auth.go
-func RequireAuth(sm *scs.SessionManager, client *models.Client) func(http.Handler) http.Handler {
-    return func(next http.Handler) http.Handler {
-        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-            // 1. Get user ID from session
-            userID := sm.GetInt(r.Context(), "user_id")
-            if userID == 0 {
-                // Not logged in
-                if r.Header.Get("HX-Request") == "true" {
-                    // HTMX request - send redirect header
-                    w.Header().Set("HX-Redirect", "/login")
-                    w.WriteHeader(http.StatusUnauthorized)
-                    return
-                }
-                // Regular request - redirect with next parameter
-                http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusSeeOther)
-                return
-            }
-            
-            // 2. Load user from database
-            user, err := client.User.Get(r.Context(), userID)
-            if err != nil || !user.IsActive {
-                // User deleted or deactivated - destroy session
-                sm.Destroy(r.Context())
-                http.Redirect(w, r, "/login", http.StatusSeeOther)
-                return
-            }
-            
-            // 3. Add user to context
-            ctx := context.WithValue(r.Context(), userContextKey, user)
-            
-            // 4. Continue to next handler
-            next.ServeHTTP(w, r.WithContext(ctx))
-        })
-    }
-}
-```
+`RequireAuth` loads the session's user, checks active and verified status,
+and adds the user to the request context. For missing sign-in or email
+verification, an HTMX request receives HTTP 401 with `HX-Redirect` to
+`/login` or `/register-verify-email`. Native navigation receives HTTP 303 for
+those redirects. Use the [middleware implementation](../app/gojang/http/middleware/auth.go)
+when changing this flow.
 
 **Usage:**
 ```go

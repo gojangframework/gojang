@@ -34,10 +34,16 @@ Before deploying, ensure:
 - [ ] Environment variables are configured
 - [ ] Secrets are not committed to git
 - [ ] Database migrations are ready
-- [ ] Static assets are compiled
+- [ ] The release binary includes the embedded templates and static assets
 - [ ] HTTPS/SSL certificates are obtained
 - [ ] Backup strategy is planned
 - [ ] Monitoring is set up
+
+For an HTMX 4 rollout, deploy the binary with its embedded views and assets and
+refresh tabs opened before the rollout. If you override `CSP_SCRIPT_SRC`, keep
+`'self'` so the embedded scripts load. Verify post forms, admin edits, validation,
+authentication redirects, and rate limits through the staging HTTPS proxy.
+See the [HTMX 4 migration guide](./htmx4-migration.md#verification-and-release).
 
 ---
 
@@ -114,9 +120,6 @@ DATABASE_URL=postgres://username:password@localhost:5432/gojang?sslmode=require
 # Session secret - generate with: openssl rand -base64 32
 SESSION_KEY=your-random-32-byte-string-here
 
-# CSRF secret - generate with: openssl rand -base64 32
-CSRF_SECRET=your-random-csrf-secret-here
-
 # SMTP for emails
 SMTP_HOST=smtp.sendgrid.net
 SMTP_PORT=587
@@ -134,13 +137,11 @@ LOG_FORMAT=json
 ```bash
 # Generate SESSION_KEY
 openssl rand -base64 32
-
-# Generate CSRF_SECRET
-openssl rand -base64 32
-
-# Or using Go
-go run -c 'import "crypto/rand"; import "encoding/base64"; b := make([]byte, 32); rand.Read(b); print(base64.StdEncoding.EncodeToString(b))'
 ```
+
+The framework's CSRF middleware uses a cookie and request token. See the
+[security summary](./SECURITY-SUMMARY.md#-csrf-protection) for native form and
+HTMX handling.
 
 ### Environment-Specific Config
 
@@ -264,7 +265,6 @@ services:
       - DEBUG=false
       - DATABASE_URL=postgres://gojang:password@db:5432/gojang?sslmode=disable
       - SESSION_KEY=${SESSION_KEY}
-      - CSRF_SECRET=${CSRF_SECRET}
     depends_on:
       db:
         condition: service_healthy
@@ -724,7 +724,6 @@ fly launch
 
 # Set secrets
 fly secrets set SESSION_KEY="your-secret"
-fly secrets set CSRF_SECRET="your-secret"
 fly secrets set DATABASE_URL="your-postgres-url"
 
 # Deploy
@@ -787,7 +786,6 @@ heroku addons:create heroku-postgresql:mini
 **5. Set environment variables:**
 ```bash
 heroku config:set SESSION_KEY="your-secret"
-heroku config:set CSRF_SECRET="your-secret"
 ```
 
 **6. Create `Procfile`:**

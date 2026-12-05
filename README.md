@@ -29,7 +29,7 @@ A modern, batteries-included web framework for Go with HTMX. Build dynamic web a
 | Technology | Purpose |
 |------------|---------|
 | **Go 1.26+** | Backend language |
-| **HTMX** | Dynamic interactions |
+| **HTMX 4.0.2** | Dynamic interactions from embedded assets |
 | **Ent** | Type-safe ORM |
 | **Chi** | HTTP router |
 | **Custom CSS** | Clean, semantic styling |
@@ -143,21 +143,20 @@ Run `task --list` to see all available tasks:
 task dev              # Run server with live reload
 task build            # Build the application
 task test             # Run tests
+task test-ui          # Run the HTMX browser suite after Playwright setup
 task migrate          # Run database migrations
 task seed             # Seed database with initial data
 task schema-gen       # Generate Ent code after schema changes
 ```
 
-Task sets `CGO_ENABLED=0` for its commands. To run Go directly, set it in your shell.
+You can also build and test with Go directly using its default settings.
 
 ```bash
-export CGO_ENABLED=0
 go build -o bin/web ./app/cmd/web
 go test ./...
 ```
 
 ```powershell
-$env:CGO_ENABLED = '0'
 go build -o bin/web.exe ./app/cmd/web
 go test ./...
 ```
@@ -172,6 +171,7 @@ Ready to start building? Check out our comprehensive guides:
 - **[Creating Static Pages](./docs/creating-static-pages.md)** - Add simple pages like About, Contact (~5 minutes)
 - **[Creating Data Models](./docs/creating-data-models.md)** - Full CRUD with database models (~20 minutes)
 - **[HTMX Integration Patterns](./docs/htmx-patterns.md)** - Master dynamic interactions with HTMX (~15 minutes)
+- **[HTMX 4 Migration](./docs/htmx4-migration.md)** - Update existing templates, scripts, and deployment checks
 - **[Documentation Index](./docs/README.md)** - Complete guide with all tutorials
 
 ### Quick Examples
@@ -205,21 +205,24 @@ Includes:
 - ✅ Create/Edit forms with validation
 - ✅ Delete with confirmation
 - ✅ Relationship handling
-- ✅ Search and filters *(coming soon)*
+- ✅ Filters and pagination
 
 ### HTMX Integration
 
 Gojang bundles HTMX 4.0.2 locally. See the [migration guide](docs/htmx4-migration.md)
 for response contracts, browser tests, and upgrade instructions.
 
-Dynamic interactions without writing JavaScript:
+The public and admin layouts share CSRF handling. The app uses partial
+responses to update post lists, editors, and admin grids.
+
+This button opens the built-in post form for a signed-in user:
 
 ```html
-<button hx-get="/products/load" 
-        hx-target="#product-list"
-        hx-swap="innerHTML">
-    Load Products
+<button type="button" hx-get="/posts/new" hx-target="#modal"
+        hx-swap="innerHTML" hx-sync="#modal:replace">
+    New Post
 </button>
+<div id="modal" class="modal"></div>
 ```
 
 ### Type-Safe Database
@@ -240,9 +243,10 @@ product := client.Product.Create().
 
 ## 🤝 Contributing
 
-Contributions are welcome! 
-
-Please feel free to submit a Pull Request or email gojangframework@gmail.com
+Contributions are welcome. See the [contributor guide](CONTRIBUTING.md) before
+opening a pull request. For questions, email
+[gojangframework@gmail.com](mailto:gojangframework@gmail.com) or
+[connect on LinkedIn](https://www.linkedin.com/in/harrychanhokim/).
 
 ## 📝 License
 

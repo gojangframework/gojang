@@ -32,7 +32,8 @@
             </div>
         </header>
 
-        <div id="workspace-grid" class="workspace-grid-wrap">
+        <div id="workspace-grid" class="workspace-grid-wrap"
+             data-grid-url="/admin/t/{{$config.Name | lower}}/grid" hx-sync="this:replace">
             {{if eq $grid.View "grid"}}
                 {{template "workspace_grid.partial.html" .}}
             {{else}}

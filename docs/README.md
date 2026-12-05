@@ -88,14 +88,14 @@ Perfect for:
 
 ### 4. [HTMX Integration Patterns](./htmx-patterns.md)
 
-**Master HTMX patterns for building dynamic, interactive user interfaces**
+**Build dynamic interfaces with the bundled HTMX 4.0.2 runtime**
 
 Perfect for:
 - Modal dialogs
 - Form submissions
 - CRUD operations
 - Dynamic content loading
-- Real-time updates
+- Updating a list and editor from one response
 
 **Topics covered:**
 - Core HTMX attributes
@@ -105,10 +105,12 @@ Perfect for:
 - Partial templates
 - Event handling
 - Response headers
-- Authentication with HTMX
+- Validation, error targets, authentication redirects, and browser tests
 - Best practices
 
 **Time:** ~15-20 minutes to read, lifetime to master
+
+If you're upgrading an existing app, start with the [HTMX 4 migration guide](./htmx4-migration.md).
 
 ---
 
@@ -457,26 +459,28 @@ if user == nil {
 ### Form Validation
 
 ```go
-var form forms.MyForm
-if err := forms.Decode(r, &form); err != nil {
-    // Handle decode error
+if err := r.ParseForm(); err != nil {
+    h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form data")
+    return
 }
 
-if err := forms.Validate(r.Context(), &form); err != nil {
-    // Handle validation errors
+form := forms.PostForm{
+    Subject: r.PostForm.Get("subject"),
+    Body:    r.PostForm.Get("body"),
+}
+if errors := forms.Validate(form); len(errors) > 0 {
+    // Render the populated editor with HTTP 422.
 }
 ```
 
 ### HTMX Partial Response
 
 ```go
-if r.Header.Get("HX-Request") == "true" {
-    // Return just the fragment
-    h.Renderer.Render(w, r, "partial.html", data)
-} else {
-    // Return full page
-    h.Renderer.Render(w, r, "full.html", data)
-}
+// An endpoint dedicated to fragments always returns a partial.
+h.Renderer.RenderPartial(w, r, "posts/list.partial.html", data)
+
+// A page endpoint lets the renderer negotiate the response from the request.
+h.Renderer.Render(w, r, "posts/index.html", data)
 ```
 
 ---
@@ -602,7 +606,6 @@ AUTO_MIGRATE=true
 SESSION_KEY=your-secret-key-here
 
 # Security
-CSRF_SECRET=your-csrf-secret-here
 ```
 
 ---
@@ -683,7 +686,7 @@ CSRF_SECRET=your-csrf-secret-here
 3. **Check documentation**:
    - [Go Templates](https://pkg.go.dev/html/template)
    - [Ent ORM](https://entgo.io/docs/getting-started)
-   - [HTMX](https://htmx.org/docs)
+   - [HTMX 4 documentation](https://four.htmx.org/docs/)
    - [Chi Router](https://github.com/go-chi/chi)
 4. **Open an issue** on GitHub
 

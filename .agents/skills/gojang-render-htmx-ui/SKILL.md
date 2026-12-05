@@ -16,8 +16,8 @@ Use this skill to build public server-rendered interfaces and HTMX interactions.
    - `Renderer.Render` for full pages or request-aware rendering
    - `Renderer.RenderPartial` when the endpoint should always return a fragment
    - `Renderer.RenderComponent` for direct reusable component responses
-5. Include CSRF tokens in forms with `{{.CSRFToken}}`; `base.html` also wires HTMX CSRF headers.
-6. Run `go test ./...`; for renderer changes, include `go test ./app/gojang/views/renderers`.
+5. Include hidden CSRF tokens for native forms. The shared `gojang-htmx.js` reads the token from the layout's meta tag for HTMX requests.
+6. Run `go test ./...` and `task test-ui` for changes to shared rendering or browser interactions. See `docs/htmx4-migration.md` for browser setup.
 
 ## HTMX Patterns
 
@@ -28,8 +28,10 @@ Use this skill to build public server-rendered interfaces and HTMX interactions.
 - Return validation fragments with HTTP 422, preserving non-sensitive submitted values.
 - Use `htmx:config:request` and `event.detail.ctx.request.headers` for request headers.
 - Use explicit `:inherited` attributes only when descendants need inherited behavior.
-- Use `HX-Retarget` and `HX-Reswap` when a handler needs to update a list or card different from the original form target.
-- Return validation errors by re-rendering the form partial with `TemplateData.Errors`.
+- Use `HX-Retarget` and `HX-Reswap` to direct validation to the editor when the request targets another element. Populate `TemplateData.Errors` and buffer fragments with `htmxresponse.Render`.
+- Use `htmxresponse.Error` or the renderer's error helper for request-wide failures so they swap into `#request-errors`.
+- Use `gojangCloseEditor(id)` to invalidate pending editor responses. Use `hx-sync="this:drop"` and `hx-disable` for in-flight form submissions.
+- Render a full layout for normal navigation or `HX-Request-Type: full`. Use explicit partial rendering for endpoints dedicated to fragments.
 - Prevent direct browser access to modal-only endpoints when the existing feature does so, by redirecting non-HTMX requests back to the index.
 
 ## Template Conventions

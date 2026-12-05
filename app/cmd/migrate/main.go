@@ -21,8 +21,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 2 || (os.Args[1] != "up" && os.Args[1] != "down") {
-		fmt.Fprintln(os.Stderr, "Usage: migrate <up|down>")
+	if len(os.Args) != 2 || (os.Args[1] != "up" && os.Args[1] != "down" && os.Args[1] != "upgrade-legacy-sqlite") {
+		fmt.Fprintln(os.Stderr, "Usage: migrate <up|down|upgrade-legacy-sqlite>")
 		os.Exit(1)
 	}
 
@@ -41,6 +41,17 @@ func runMigration(databaseURL, command string) error {
 		return err
 	}
 	defer pool.Close()
+
+	if command == "upgrade-legacy-sqlite" {
+		if dialectName != dialect.SQLite {
+			return fmt.Errorf("upgrade-legacy-sqlite requires a SQLite database")
+		}
+		if err := upgradeLegacySQLite(context.Background(), pool); err != nil {
+			return fmt.Errorf("upgrade legacy SQLite: %w", err)
+		}
+		fmt.Println("Legacy SQLite users upgraded to the current schema")
+		return nil
+	}
 
 	name := dialectName
 	if dialectName == dialect.SQLite {
@@ -73,6 +84,21 @@ func runMigration(databaseURL, command string) error {
 	}
 	if err != nil {
 		return fmt.Errorf("initialize %s migration driver: %w", name, err)
+	}
+	if dialectName == dialect.SQLite {
+		version, dirty, err := driver.Version()
+		if err != nil {
+			return fmt.Errorf("read SQLite migration version: %w", err)
+		}
+		if !dirty && (version == 1 || version == 2) {
+			legacy, err := hasLegacySQLiteUsers(context.Background(), pool)
+			if err != nil {
+				return fmt.Errorf("inspect SQLite users table: %w", err)
+			}
+			if legacy {
+				return fmt.Errorf("run migrate upgrade-legacy-sqlite on a backed-up database to convert legacy integer user IDs")
+			}
+		}
 	}
 
 	m, err := migrate.NewWithInstance("iofs", src, name, driver)

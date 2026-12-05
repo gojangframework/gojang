@@ -388,7 +388,9 @@ Less useful candidates:
 
 ### Prefer `RenderPartial` for Fragments
 
-Use `RenderPartial` when the route should always return a fragment. Use `Render` when the route should adapt based on normal browser requests versus HTMX requests.
+Use `RenderPartial` when the route should always return a fragment. Use `Render`
+for a page that serves its full layout on normal navigation or
+`HX-Request-Type: full`, and its content block for element-targeted HTMX requests.
 
 ### Keep `toJSON` in Script Contexts
 

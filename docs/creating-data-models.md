@@ -219,207 +219,23 @@ validate:"alphanum"              // Only letters and numbers
 
 ## Step 4: Create Handlers
 
-Feature handlers live with their feature package. Create a package under `app/products/` for the Product handler, routes, and templates.
+Start with the [working HTMX 4 CRUD handlers](quick-start-data-model.md#step-4-create-handler).
+In this guide the Product schema also has a unique SKU, an active flag, and a
+required creator relationship. Adapt the handlers as follows:
 
-### Create `app/products/products.handler.go`
+- Read `sku` and `is_active` from `r.PostForm`. Pass them into
+  `forms.Validate(form)` with the other submitted fields and call
+  `SetSKU(form.SKU)` and `SetIsActive(form.IsActive)` on both save builders.
+- On create, call `SetCreator(middleware.GetUser(r.Context()))`. The protected
+  route loads the current user. Keep the creator unchanged on edit.
+- Query `WithCreator()` when the listing displays creator information. Use
+  `Where(product.IsActiveEQ(true))` for a public listing of active products.
+- Include SKU and active state in the initial editor values and HTTP 422
+  validation responses. Use `TemplateData.Errors` for field errors, including
+  duplicate SKUs, and preserve non-sensitive submitted values.
 
-```go
-package products
-
-import (
-	"context"
-	"log"
-	"net/http"
-	"strconv"
-
-	"github.com/go-chi/chi/v5"
-	"github.com/gojangframework/gojang/app/gojang/http/middleware"
-	"github.com/gojangframework/gojang/app/gojang/models"
-	"github.com/gojangframework/gojang/app/views/forms"
-	"github.com/gojangframework/gojang/app/gojang/views/renderers"
-)
-
-type ProductHandler struct {
-	Client   *models.Client
-	Renderer *renderers.Renderer
-}
-
-func NewProductHandler(client *models.Client, renderer *renderers.Renderer) *ProductHandler {
-	return &ProductHandler{
-		Client:   client,
-		Renderer: renderer,
-	}
-}
-
-// Index lists all products
-func (h *ProductHandler) Index(w http.ResponseWriter, r *http.Request) {
-	products, err := h.Client.Product.Query().
-		WithCreator(). // Eager load creator
-		Order(models.Desc("created_at")).
-		All(r.Context())
-
-	if err != nil {
-		log.Printf("Error loading products: %v", err)
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to load products")
-		return
-	}
-
-	h.Renderer.Render(w, r, "products/index.html", &renderers.TemplateData{
-		Title: "Products",
-		Data: map[string]interface{}{
-			"Products": products,
-		},
-	})
-}
-
-// New shows the create form
-func (h *ProductHandler) New(w http.ResponseWriter, r *http.Request) {
-	h.Renderer.Render(w, r, "products/new.partial.html", &renderers.TemplateData{
-		Title: "New Product",
-		Data:  map[string]interface{}{},
-	})
-}
-
-// Create handles product creation
-func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form data")
-		return
-	}
-
-	// Parse and validate form
-	var form forms.ProductForm
-	if err := forms.Decode(r, &form); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	if err := forms.Validate(r.Context(), &form); err != nil {
-		h.Renderer.Render(w, r, "products/new.partial.html", &renderers.TemplateData{
-			Title: "New Product",
-			Data: map[string]interface{}{
-				"Errors": err,
-				"Form":   form,
-			},
-		})
-		return
-	}
-
-	// Get current user from context
-	user := middleware.GetUser(r.Context())
-
-	// Create product
-	product, err := h.Client.Product.Create().
-		SetName(form.Name).
-		SetDescription(form.Description).
-		SetPrice(form.Price).
-		SetStock(form.Stock).
-		SetSKU(form.SKU).
-		SetIsActive(form.IsActive).
-		SetCreatorID(user.ID).
-		Save(r.Context())
-
-	if err != nil {
-		log.Printf("Error creating product: %v", err)
-		h.Renderer.Render(w, r, "products/new.partial.html", &renderers.TemplateData{
-			Title: "New Product",
-			Data: map[string]interface{}{
-				"Error": "Failed to create product",
-				"Form":  form,
-			},
-		})
-		return
-	}
-
-	// Redirect to product list with success message
-	http.Redirect(w, r, "/products", http.StatusSeeOther)
-}
-
-// Edit shows the edit form
-func (h *ProductHandler) Edit(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-
-	product, err := h.Client.Product.Get(r.Context(), id)
-	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusNotFound, "Product not found")
-		return
-	}
-
-	h.Renderer.Render(w, r, "products/edit.partial.html", &renderers.TemplateData{
-		Title: "Edit Product",
-		Data: map[string]interface{}{
-			"Product": product,
-		},
-	})
-}
-
-// Update handles product updates
-func (h *ProductHandler) Update(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-
-	if err := r.ParseForm(); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form data")
-		return
-	}
-
-	var form forms.ProductForm
-	if err := forms.Decode(r, &form); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	if err := forms.Validate(r.Context(), &form); err != nil {
-		product, _ := h.Client.Product.Get(r.Context(), id)
-		h.Renderer.Render(w, r, "products/edit.partial.html", &renderers.TemplateData{
-			Title: "Edit Product",
-			Data: map[string]interface{}{
-				"Errors":  err,
-				"Product": product,
-				"Form":    form,
-			},
-		})
-		return
-	}
-
-	// Update product
-	_, err := h.Client.Product.UpdateOneID(id).
-		SetName(form.Name).
-		SetDescription(form.Description).
-		SetPrice(form.Price).
-		SetStock(form.Stock).
-		SetSKU(form.SKU).
-		SetIsActive(form.IsActive).
-		Save(r.Context())
-
-	if err != nil {
-		log.Printf("Error updating product: %v", err)
-		product, _ := h.Client.Product.Get(r.Context(), id)
-		h.Renderer.Render(w, r, "products/edit.partial.html", &renderers.TemplateData{
-			Title: "Edit Product",
-			Data: map[string]interface{}{
-				"Error":   "Failed to update product",
-				"Product": product,
-			},
-		})
-		return
-	}
-
-	http.Redirect(w, r, "/products", http.StatusSeeOther)
-}
-
-// Delete handles product deletion
-func (h *ProductHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-
-	if err := h.Client.Product.DeleteOneID(id).Exec(r.Context()); err != nil {
-		log.Printf("Error deleting product: %v", err)
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to delete product")
-		return
-	}
-
-	http.Redirect(w, r, "/products", http.StatusSeeOther)
-}
-```
+Use the [posts response pattern](htmx-patterns.md#multi-target-success-responses)
+if the product list should refresh without reloading the page.
 
 ---
 
@@ -446,9 +262,10 @@ func ProductRoutes(handler *ProductHandler, sm *scs.SessionManager, client *mode
 	// Public routes (anyone can view)
 	r.Get("/", handler.Index)
 
-	// Protected routes (require authentication)
+	// Staff manage the shared product catalog.
 	r.Group(func(auth chi.Router) {
 		auth.Use(middleware.RequireAuth(sm, client))
+		auth.Use(middleware.RequireStaff)
 
 		auth.Get("/new", handler.New)
 		auth.Post("/", handler.Create)
@@ -478,275 +295,16 @@ r.Mount("/products", products.ProductRoutes(productHandler, sessionManager, clie
 
 ## Step 6: Create Templates
 
-Templates are located in `app/views/templates/`. Create a new directory for your model.
+Use the [HTMX 4 template examples](quick-start-data-model.md#step-6-create-templates)
+under `app/products/templates/`. Extend them with this model's fields:
 
-### Create Directory Structure
-
-```bash
-mkdir -p app/products/templates
-```
-
-### Create `app/products/templates/index.html`
-
-```html
-{{define "title"}}Products{{end}}
-
-{{define "content"}}
-<div class="container">
-    <div class="page-header">
-        <h1>Products</h1>
-        {{if .User}}
-        <a href="/products/new" class="btn btn-primary">
-            + New Product
-        </a>
-        {{end}}
-    </div>
-
-    {{if .Data.Products}}
-    <div class="product-grid">
-        {{range .Data.Products}}
-        <div class="card">
-            <h2>{{.Name}}</h2>
-            <p>{{.Description}}</p>
-
-            <div class="product-details">
-                <span class="price">${{printf "%.2f" .Price}}</span>
-                <span class="badge {{if gt .Stock 0}}badge-success{{else}}badge-danger{{end}}">
-                    {{if gt .Stock 0}}
-                        {{.Stock}} in stock
-                    {{else}}
-                        Out of stock
-                    {{end}}
-                </span>
-            </div>
-
-            <div class="product-meta">
-                SKU: {{.SKU}}<br>
-                Created by: {{.Edges.Creator.Email}}<br>
-                {{.CreatedAt.Format "Jan 2, 2006"}}
-            </div>
-
-            {{if $.User}}
-            <div class="actions">
-                <a href="/products/{{.ID}}/edit" class="btn btn-primary btn-sm">
-                    Edit
-                </a>
-                <form method="POST" action="/products/{{.ID}}" style="display: inline;">
-                    <input type="hidden" name="_method" value="DELETE">
-                    <button type="submit"
-                            onclick="return confirm('Are you sure?')"
-                            class="btn btn-danger btn-sm">
-                        Delete
-                    </button>
-                </form>
-            </div>
-            {{end}}
-        </div>
-        {{end}}
-    </div>
-    {{else}}
-    <div class="card" style="text-align: center;">
-        <p>No products found</p>
-        {{if .User}}
-        <a href="/products/new" class="btn btn-primary">
-            Create your first product →
-        </a>
-        {{end}}
-    </div>
-    {{end}}
-</div>
-
-<style>
-    .product-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 1.5rem;
-    }
-    .product-details {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin: 1rem 0;
-    }
-    .price {
-        font-size: 1.5rem;
-        font-weight: bold;
-        color: var(--primary);
-    }
-    .product-meta {
-        font-size: 0.875rem;
-        color: var(--secondary);
-        margin-bottom: 1rem;
-    }
-</style>
-{{end}}
-```
-
-### Create `app/products/templates/new.partial.html`
-
-```html
-{{define "title"}}New Product{{end}}
-
-{{define "content"}}
-<div class="container">
-    <h1>New Product</h1>
-
-    {{if .Data.Error}}
-    <div class="alert alert-error">
-        <p>{{.Data.Error}}</p>
-    </div>
-    {{end}}
-
-    <form method="POST" action="/products" class="form">
-        <div class="form-group">
-            <label for="name">Product Name *</label>
-            <input type="text"
-                   id="name"
-                   name="name"
-                   value="{{if .Data.Form}}{{.Data.Form.Name}}{{end}}"
-                   required>
-            {{if .Data.Errors}}
-                {{if index .Data.Errors "name"}}
-                <span class="error">{{index .Data.Errors "name"}}</span>
-                {{end}}
-            {{end}}
-        </div>
-
-        <div class="form-group">
-            <label for="description">Description</label>
-            <textarea id="description"
-                      name="description"
-                      rows="4">{{if .Data.Form}}{{.Data.Form.Description}}{{end}}</textarea>
-        </div>
-
-        <div class="form-row">
-            <div class="form-group">
-                <label for="price">Price ($) *</label>
-                <input type="number"
-                       id="price"
-                       name="price"
-                       step="0.01"
-                       min="0"
-                       value="{{if .Data.Form}}{{.Data.Form.Price}}{{end}}"
-                       required>
-                {{if .Data.Errors}}
-                    {{if index .Data.Errors "price"}}
-                    <span class="error">{{index .Data.Errors "price"}}</span>
-                    {{end}}
-                {{end}}
-            </div>
-
-            <div class="form-group">
-                <label for="stock">Stock</label>
-                <input type="number"
-                       id="stock"
-                       name="stock"
-                       min="0"
-                       value="{{if .Data.Form}}{{.Data.Form.Stock}}{{else}}0{{end}}">
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label for="sku">SKU *</label>
-            <input type="text"
-                   id="sku"
-                   name="sku"
-                   value="{{if .Data.Form}}{{.Data.Form.SKU}}{{end}}"
-                   required>
-            {{if .Data.Errors}}
-                {{if index .Data.Errors "sku"}}
-                <span class="error">{{index .Data.Errors "sku"}}</span>
-                {{end}}
-            {{end}}
-        </div>
-
-        <div class="form-group">
-            <label class="checkbox">
-                <input type="checkbox"
-                       name="is_active"
-                       value="true"
-                       {{if or (not .Data.Form) .Data.Form.IsActive}}checked{{end}}>
-                Active (visible to customers)
-            </label>
-        </div>
-
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">
-                Create Product
-            </button>
-            <a href="/products" class="btn btn-secondary">
-                Cancel
-            </a>
-        </div>
-    </form>
-</div>
-
-<style>
-    .form-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-    }
-    .form-actions {
-        display: flex;
-        gap: 1rem;
-        margin-top: 1.5rem;
-    }
-    .form-actions .btn {
-        flex: 1;
-    }
-</style>
-{{end}}
-```
-
-### Create `app/products/templates/edit.partial.html`
-
-```html
-{{define "title"}}Edit Product{{end}}
-
-{{define "content"}}
-<div class="max-w-2xl mx-auto px-4 py-8">
-    <h1 class="text-3xl font-bold mb-6">Edit Product</h1>
-
-    {{if .Data.Error}}
-    <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
-        <p class="text-red-700">{{.Data.Error}}</p>
-    </div>
-    {{end}}
-
-    <form method="POST" action="/products/{{.Data.Product.ID}}" class="bg-white shadow-md rounded-lg p-6">
-        <input type="hidden" name="_method" value="PUT">
-
-        <!-- Same form fields as new.partial.html, but with Product data -->
-        <div class="mb-4">
-            <label for="name" class="block text-gray-700 font-bold mb-2">
-                Product Name *
-            </label>
-            <input type="text"
-                   id="name"
-                   name="name"
-                   value="{{if .Data.Form}}{{.Data.Form.Name}}{{else}}{{.Data.Product.Name}}{{end}}"
-                   required
-                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-
-        <!-- ... rest of form fields ... -->
-        <!-- (Copy from new.partial.html and replace .Data.Form with .Data.Product) -->
-
-        <div class="flex space-x-4">
-            <button type="submit"
-                    class="flex-1 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-                Update Product
-            </button>
-            <a href="/products"
-               class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded text-center">
-                Cancel
-            </a>
-        </div>
-    </form>
-</div>
-{{end}}
-```
+- Add `SKU`, `IsActive`, and creator information to the listing as appropriate.
+  Use the loaded creator edge only when it is present.
+- Add a required `sku` text input and an `is_active` checkbox with
+  `value="true"` to the shared form. Set `checked` from the current value on
+  edit and from the submitted value on a 422 response, including when unchecked.
+- Keep explicit request targets on the buttons and form. Keep the hidden CSRF
+  token and use `gojangCloseEditor('modal')` for the cancel action.
 
 ---
 
@@ -798,7 +356,7 @@ go run ./app/cmd/web
 
 ### 3. Test CRUD Operations
 
-1. **Create:** http://localhost:8080/products/new
+1. **Create:** Sign in as staff, open `/products`, and click **Add Product**.
 2. **List:** http://localhost:8080/products
 3. **Edit:** Click "Edit" button
 4. **Delete:** Click "Delete" button

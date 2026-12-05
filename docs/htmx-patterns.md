@@ -42,7 +42,8 @@ Canonical admin resource routes are `/admin/t/{resource}`.
 ## Opening an editor
 
 ```html
-<button hx-get="/posts/new" hx-target="#modal" hx-swap="innerHTML">
+<button type="button" hx-get="/posts/new" hx-target="#modal" hx-swap="innerHTML"
+        hx-sync="#modal:replace">
     New post
 </button>
 <div id="modal" class="modal"></div>
@@ -135,7 +136,9 @@ Opening a drawer must neither cancel grid updates nor preserve another record's
 unsaved form values. Close editors through `gojangCloseEditor(id)` to invalidate
 pending responses. Stale editor responses may update their associated list or
 grid but cannot replace or close the current editor. Drawer mutations use the
-current grid query, and grid refreshes update the toolbar count. Inline cell mutations use `hx-sync="this:queue last"`
+current grid query. If the selection changes during a write, the client fetches
+fresh results for the latest filters or pagination and updates the toolbar count.
+Inline cell mutations use `hx-sync="this:queue last"`
 to serialize writes without aborting a database operation. Editor forms use
 `drop` plus request-time button disabling to prevent duplicate submissions.
 

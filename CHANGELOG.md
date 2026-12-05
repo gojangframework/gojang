@@ -1,3 +1,12 @@
+## Unreleased
+
+- Bundle HTMX 4.0.2 in the public and admin layouts and serve it from embedded assets. Both layouts use the same CSRF request handler.
+- Refresh the post list and admin grid with HTMX partials and morphing. Post and admin validation return HTTP 422 and preserve submitted values. CSRF and rate-limit errors appear in a shared alert without replacing the editor.
+- Keep the current editor and grid selection when earlier requests finish late. Drawer saves refresh the latest grid selection, and deleting the last row on a page returns to a populated page.
+- Add a Playwright suite for Chromium, Firefox, and WebKit. See the [HTMX 4 migration guide](docs/htmx4-migration.md) for rollout and extension compatibility.
+- Add an explicit [upgrade path for the bundled legacy SQLite migrations](app/cmd/migrate/README.md#upgrade-a-database-created-by-the-legacy-sqlite-migrations).
+- Translate the landing page's AI Skills section in all supported languages and display the current year in the public footer.
+
 v0.4.0 - 12/5/2026
 - Build, run, test, migrate, and seed Gojang without a C compiler using `modernc.org/sqlite` v1.64.0. Requires Go 1.26.0 or newer. [#38](https://github.com/gojangframework/gojang/pull/38)
 - Bootstrap fresh SQLite and PostgreSQL databases through Ent or matching versioned SQL migrations. With `AUTO_MIGRATE=false`, the web server checks the schema at startup. The migration command reports dirty rollbacks and rejects incomplete migration pairs.

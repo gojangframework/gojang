@@ -24,7 +24,7 @@ Use this skill to add an application resource with database-backed behavior.
 
 ## Patterns
 
-- Follow `app/posts/` as the primary example for user-owned CRUD with HTMX modals and authorization checks.
+- Follow `app/posts/` for user-owned CRUD with HTMX 4 modals and authorization checks. Return a populated HTTP 422 form on validation failure. Use the [HTMX guide](../../../docs/htmx-patterns.md) for success responses that refresh a list and close the editor.
 - Keep public feature handlers under the app feature package. Do not add model-specific admin handlers unless the generic admin registry cannot express the behavior.
 - Use Ent predicate packages for queries, for example `post.IDEQ(id)`.
 - Use generated field constants such as `post.FieldCreatedAt` where available.
