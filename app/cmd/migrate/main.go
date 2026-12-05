@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -59,14 +60,20 @@ func runMigration(databaseURL, command string) error {
 	case dialect.SQLite:
 		driver, err = sqlite.WithInstance(pool, &sqlite.Config{})
 	case dialect.Postgres:
-		driver, err = postgres.WithInstance(pool, &postgres.Config{})
+		// PostgreSQL migrations hold a dedicated connection for advisory locks.
+		ctx := context.Background()
+		conn, connErr := pool.Conn(ctx)
+		if connErr != nil {
+			return fmt.Errorf("open PostgreSQL migration connection: %w", connErr)
+		}
+		defer conn.Close()
+		driver, err = postgres.WithConnection(ctx, conn, &postgres.Config{})
 	default:
 		return fmt.Errorf("unsupported migration dialect %q", dialectName)
 	}
 	if err != nil {
 		return fmt.Errorf("initialize %s migration driver: %w", name, err)
 	}
-	defer driver.Close()
 
 	m, err := migrate.NewWithInstance("iofs", src, name, driver)
 	if err != nil {

@@ -90,13 +90,26 @@ jobs:
       run: go generate ./app/gojang/models
     
     - name: Run tests
-      run: go test -v -race -coverprofile=coverage.txt -covermode=atomic ./...
-    
-    - name: Display test summary
+      shell: bash
       run: |
-        echo "## Test Results" >> $GITHUB_STEP_SUMMARY
-        echo "" >> $GITHUB_STEP_SUMMARY
-        go test ./... -v 2>&1 | grep -E "^(PASS|FAIL|ok|---)" >> $GITHUB_STEP_SUMMARY || true
+        set -o pipefail
+        go test -v -race -coverprofile=coverage.txt -covermode=atomic ./... 2>&1 | tee "$RUNNER_TEMP/race-tests.log"
+
+    - name: Display test summary
+      if: always()
+      shell: bash
+      run: |
+        if [[ -f "$RUNNER_TEMP/race-tests.log" ]]; then
+          {
+            echo "## Race Test Results"
+            echo
+            echo '~~~text'
+            if ! grep -E "^(PASS|FAIL|ok|---)" "$RUNNER_TEMP/race-tests.log"; then
+              tail -n 40 "$RUNNER_TEMP/race-tests.log"
+            fi
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
     
     - name: Run gosec security scanner
       run: |

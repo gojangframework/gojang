@@ -32,16 +32,6 @@
                 modal.innerHTML = '';
             }
         });
-
-        document.addEventListener('htmx:afterSwap', function(evt) {
-            const triggerHeader = evt.detail.xhr.getResponseHeader('HX-Trigger');
-            if (triggerHeader && triggerHeader.includes('closeModal')) {
-                const modal = document.getElementById('modal');
-                if (modal) {
-                    modal.innerHTML = '';
-                }
-            }
-        });
     </script>
 </head>
 <body>
