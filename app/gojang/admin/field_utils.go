@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gojangframework/gojang/app/gojang/models"
+	"github.com/google/uuid"
 )
 
 // extractFields uses reflection to discover fields from a struct
@@ -33,8 +34,9 @@ func extractFieldsFromType(t reflect.Type, override AdminOverrides) []FieldConfi
 
 		fieldName := field.Name
 
-		// Check if hidden
-		isHidden := contains(override.HiddenFields, fieldName) || fieldNameIsSensitive(fieldName)
+		// Ent marks sensitive fields with a JSON exclusion tag.
+		isSensitive := field.Tag.Get("json") == "-" || fieldNameIsSensitive(fieldName)
+		isHidden := contains(override.HiddenFields, fieldName) || isSensitive
 		// Readonly defaults: ID, CreatedAt, UpdatedAt. Do not blanket-match all *At fields.
 		isReadonly := contains(override.ReadonlyFields, fieldName) ||
 			fieldName == "CreatedAt" ||
@@ -57,60 +59,40 @@ func extractFieldsFromType(t reflect.Type, override AdminOverrides) []FieldConfi
 		// Pointers are optional as they can be nil
 		isPointer := field.Type.Kind() == reflect.Ptr
 		required := !isReadonly && !isHidden && fieldType != FieldTypeBool && !isOptional && !isPointer
-		editable := !isReadonly && !isHidden && !fieldNameIsSensitive(fieldName)
+		editable := !isReadonly && !isHidden
 		system := isReadonly || fieldName == "ID"
 
+		columnType := field.Type
+		if isPointer {
+			columnType = columnType.Elem()
+		}
+		textColumn := columnType.Kind() == reflect.String
+		nativeOrder := !isPointer && (textColumn || fieldType == FieldTypeBool || fieldType == FieldTypeInt ||
+			fieldType == FieldTypeFloat || fieldType == FieldTypeTime || columnType == reflect.TypeFor[uuid.UUID]())
 		fields = append(fields, FieldConfig{
-			Name:       fieldName,
-			Column:     columnNameFromStructField(field),
-			Label:      label,
-			Type:       fieldType,
-			Required:   required,
-			Readonly:   isReadonly,
-			Hidden:     isHidden,
-			Sensitive:  fieldNameIsSensitive(fieldName),
-			Editable:   editable,
-			Visible:    !isHidden,
-			Width:      defaultFieldWidth(fieldType, fieldName),
-			Primary:    false,
-			Sortable:   !isHidden,
-			Filterable: !isHidden,
-			System:     system,
+			textColumn:      textColumn,
+			orderableColumn: nativeOrder,
+			Name:            fieldName,
+			Column:          models.StorageColumn(t.Name(), fieldName),
+			Label:           label,
+			Type:            fieldType,
+			Required:        required,
+			Readonly:        isReadonly,
+			Hidden:          isHidden,
+			Sensitive:       isSensitive,
+			Editable:        editable,
+			Visible:         !isHidden,
+			Width:           defaultFieldWidth(fieldType, fieldName),
+			Primary:         false,
+			Sortable:        !isHidden,
+			Filterable:      !isHidden,
+			System:          system,
 		})
 	}
 
 	markPrimaryField(fields)
 
 	return fields
-}
-
-func columnNameFromStructField(field reflect.StructField) string {
-	tag := field.Tag.Get("json")
-	if tag == "" {
-		return camelToSnake(field.Name)
-	}
-	name := strings.Split(tag, ",")[0]
-	if name == "" || name == "-" {
-		return camelToSnake(field.Name)
-	}
-	return name
-}
-
-func camelToSnake(value string) string {
-	var result strings.Builder
-	runes := []rune(value)
-	for i, r := range runes {
-		if i > 0 && r >= 'A' && r <= 'Z' {
-			prev := runes[i-1]
-			nextIsLower := i+1 < len(runes) && runes[i+1] >= 'a' && runes[i+1] <= 'z'
-			prevIsLowerOrDigit := (prev >= 'a' && prev <= 'z') || (prev >= '0' && prev <= '9')
-			if prevIsLowerOrDigit || nextIsLower {
-				result.WriteRune('_')
-			}
-		}
-		result.WriteRune(r)
-	}
-	return strings.ToLower(result.String())
 }
 
 // detectFieldType determines the field type from reflection

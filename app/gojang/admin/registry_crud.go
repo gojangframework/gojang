@@ -9,171 +9,55 @@ import (
 	"github.com/google/uuid"
 )
 
-// queryAll retrieves all records for a model using Ent client with reflection
+func (r *Registry) newModelQuery(ctx context.Context, modelName string, modifier AfterLoadHook) (interface{}, error) {
+	modelClient := reflect.ValueOf(r.client).Elem().FieldByName(modelName)
+	if !modelClient.IsValid() {
+		return nil, fmt.Errorf("model %s not found on client", modelName)
+	}
+	method := modelClient.MethodByName("Query")
+	if !method.IsValid() {
+		return nil, fmt.Errorf("query method not found for model %s", modelName)
+	}
+	query := method.Call(nil)[0].Interface()
+	if modifier != nil {
+		query = modifier(ctx, query)
+	}
+	if query == nil {
+		return nil, fmt.Errorf("query modifier for model %s returned nil", modelName)
+	}
+	return query, nil
+}
+
 func (r *Registry) queryAll(ctx context.Context, modelName string, modifier AfterLoadHook) ([]interface{}, error) {
-	// Get the model client using reflection (e.g., r.client.User)
-	clientVal := reflect.ValueOf(r.client).Elem()
-	modelClient := clientVal.FieldByName(modelName)
-
-	if !modelClient.IsValid() {
-		return nil, fmt.Errorf("model %s not found on client", modelName)
-	}
-
-	// Call Query() method
-	queryMethod := modelClient.MethodByName("Query")
-	if !queryMethod.IsValid() {
-		return nil, fmt.Errorf("query method not found for model %s", modelName)
-	}
-
-	queryResults := queryMethod.Call([]reflect.Value{})
-	if len(queryResults) == 0 {
-		return nil, fmt.Errorf("query method returned no results for model %s", modelName)
-	}
-
-	query := queryResults[0].Interface()
-
-	// Apply modifier if provided
-	if modifier != nil {
-		query = modifier(ctx, query)
-	}
-
-	// Call All(ctx) method
-	queryVal := reflect.ValueOf(query)
-	allMethod := queryVal.MethodByName("All")
-	if !allMethod.IsValid() {
-		return nil, fmt.Errorf("all method not found for model %s", modelName)
-	}
-
-	allResults := allMethod.Call([]reflect.Value{reflect.ValueOf(ctx)})
-	if len(allResults) != 2 {
-		return nil, fmt.Errorf("all method returned unexpected number of values for model %s", modelName)
-	}
-
-	// Check for error
-	if !allResults[1].IsNil() {
-		return nil, allResults[1].Interface().(error)
-	}
-
-	// Convert slice to []interface{}
-	recordsVal := allResults[0]
-	results := make([]interface{}, recordsVal.Len())
-	for i := 0; i < recordsVal.Len(); i++ {
-		results[i] = recordsVal.Index(i).Interface()
-	}
-
-	return results, nil
+	return r.queryAllPaginated(ctx, modelName, modifier, 0, 0)
 }
 
-// queryAllPaginated retrieves paginated records for a model using Ent client with reflection
 func (r *Registry) queryAllPaginated(ctx context.Context, modelName string, modifier AfterLoadHook, limit, offset int) ([]interface{}, error) {
-	// Get the model client using reflection (e.g., r.client.User)
-	clientVal := reflect.ValueOf(r.client).Elem()
-	modelClient := clientVal.FieldByName(modelName)
-
-	if !modelClient.IsValid() {
-		return nil, fmt.Errorf("model %s not found on client", modelName)
+	query, err := r.newModelQuery(ctx, modelName, modifier)
+	if err != nil {
+		return nil, err
 	}
-
-	// Call Query() method
-	queryMethod := modelClient.MethodByName("Query")
-	if !queryMethod.IsValid() {
-		return nil, fmt.Errorf("query method not found for model %s", modelName)
-	}
-
-	queryResults := queryMethod.Call([]reflect.Value{})
-	if len(queryResults) == 0 {
-		return nil, fmt.Errorf("query method returned no results for model %s", modelName)
-	}
-
-	query := queryResults[0].Interface()
-
-	// Apply modifier if provided
-	if modifier != nil {
-		query = modifier(ctx, query)
-	}
-
-	// Apply Limit and Offset
-	queryVal := reflect.ValueOf(query)
 	if limit > 0 {
-		limitMethod := queryVal.MethodByName("Limit")
-		if !limitMethod.IsValid() {
-			return nil, fmt.Errorf("limit method not found for model %s", modelName)
+		query, err = callQueryIntMethod(query, "Limit", limit, modelName)
+		if err != nil {
+			return nil, err
 		}
-		out := limitMethod.Call([]reflect.Value{reflect.ValueOf(limit)})
-		if len(out) == 0 {
-			return nil, fmt.Errorf("limit method returned no results for model %s", modelName)
-		}
-		queryVal = out[0]
 	}
-
 	if offset > 0 {
-		offsetMethod := queryVal.MethodByName("Offset")
-		if !offsetMethod.IsValid() {
-			return nil, fmt.Errorf("offset method not found for model %s", modelName)
+		query, err = callQueryIntMethod(query, "Offset", offset, modelName)
+		if err != nil {
+			return nil, err
 		}
-		out := offsetMethod.Call([]reflect.Value{reflect.ValueOf(offset)})
-		if len(out) == 0 {
-			return nil, fmt.Errorf("offset method returned no results for model %s", modelName)
-		}
-		queryVal = out[0]
 	}
-
-	// Call All(ctx)
-	allMethod := queryVal.MethodByName("All")
-	if !allMethod.IsValid() {
-		return nil, fmt.Errorf("all method not found for model %s", modelName)
-	}
-
-	allResults := allMethod.Call([]reflect.Value{reflect.ValueOf(ctx)})
-	if len(allResults) != 2 {
-		return nil, fmt.Errorf("all method returned unexpected number of values for model %s", modelName)
-	}
-
-	if !allResults[1].IsNil() {
-		return nil, allResults[1].Interface().(error)
-	}
-
-	// Convert to []interface{}
-	recordsVal := allResults[0]
-	results := make([]interface{}, recordsVal.Len())
-	for i := 0; i < recordsVal.Len(); i++ {
-		results[i] = recordsVal.Index(i).Interface()
-	}
-
-	return results, nil
+	return callQueryAll(ctx, query, modelName)
 }
 
-// countAll returns total number of records for the model
 func (r *Registry) countAll(ctx context.Context, modelName string) (int, error) {
-	clientVal := reflect.ValueOf(r.client).Elem()
-	modelClient := clientVal.FieldByName(modelName)
-	if !modelClient.IsValid() {
-		return 0, fmt.Errorf("model %s not found on client", modelName)
+	query, err := r.newModelQuery(ctx, modelName, nil)
+	if err != nil {
+		return 0, err
 	}
-
-	queryMethod := modelClient.MethodByName("Query")
-	if !queryMethod.IsValid() {
-		return 0, fmt.Errorf("query method not found for model %s", modelName)
-	}
-	queryResults := queryMethod.Call([]reflect.Value{})
-	if len(queryResults) == 0 {
-		return 0, fmt.Errorf("query method returned no results for model %s", modelName)
-	}
-	query := queryResults[0].Interface()
-
-	queryVal := reflect.ValueOf(query)
-	countMethod := queryVal.MethodByName("Count")
-	if !countMethod.IsValid() {
-		return 0, fmt.Errorf("count method not found for model %s", modelName)
-	}
-	countResults := countMethod.Call([]reflect.Value{reflect.ValueOf(ctx)})
-	if len(countResults) != 2 {
-		return 0, fmt.Errorf("count method returned unexpected number of values for model %s", modelName)
-	}
-	if !countResults[1].IsNil() {
-		return 0, countResults[1].Interface().(error)
-	}
-	return int(countResults[0].Int()), nil
+	return callQueryCount(ctx, query, modelName)
 }
 
 // queryByID retrieves a single record by ID using reflection

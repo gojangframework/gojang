@@ -25,6 +25,35 @@
     </div>
     <div class="sheet-meta-actions">
         <div class="grid-action-row">
+            {{if $grid.SearchEnabled}}
+            <details id="search-control" class="grid-control-details" name="grid-control">
+                <summary class="toolbar-button {{if $grid.Search}}has-active-filter{{end}}">
+                    <span>Search</span>
+                    {{if $grid.Search}}<span class="control-indicator" aria-label="Search active"></span>{{end}}
+                </summary>
+                <form class="grid-control-panel"
+                      method="get"
+                      action="/admin/t/{{$config.Name | lower}}"
+                      hx-get="/admin/t/{{$config.Name | lower}}/grid"
+                      hx-target="#workspace-grid"
+                      hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
+                    {{range $name, $values := gridQueryValues $grid 1}}
+                        {{if ne $name "q"}}{{range $values}}<input type="hidden" name="{{$name}}" value="{{.}}">{{end}}{{end}}
+                    {{end}}
+                    <div class="grid-control-row">
+                        <input type="search" name="q" aria-label="Search records" value="{{$grid.Search}}">
+                        <button class="toolbar-button" type="submit">Search</button>
+                        {{if $grid.Search}}
+                        <a class="secondary-button"
+                           href="/admin/t/{{$config.Name | lower}}?{{gridQueryWithoutSearch $grid}}"
+                           hx-get="/admin/t/{{$config.Name | lower}}/grid?{{gridQueryWithoutSearch $grid}}"
+                           hx-target="#workspace-grid"
+                           hx-swap="innerMorph" hx-sync="#workspace-grid:replace">Clear</a>
+                        {{end}}
+                    </div>
+                </form>
+            </details>
+            {{end}}
             <details id="fields-control" class="grid-control-details" name="grid-control">
                 <summary class="toolbar-button">Fields</summary>
                 <form class="grid-control-panel"
@@ -34,6 +63,7 @@
                       hx-target="#workspace-grid"
                       hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
+                    {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
                     {{if $grid.Related.Valid}}
@@ -74,6 +104,7 @@
                       hx-target="#workspace-grid"
                       hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
+                    {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
                     {{if $grid.Related.Valid}}
@@ -121,6 +152,7 @@
                       hx-target="#workspace-grid"
                       hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
+                    {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
                     {{if $grid.Related.Valid}}
@@ -168,6 +200,7 @@
               hx-target="#workspace-grid"
               hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
             <input type="hidden" name="view" value="grid">
+            {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
             <input type="hidden" name="page" value="1">
             {{if $grid.Related.Valid}}
             <input type="hidden" name="related_from" value="{{$grid.Related.SourceResource}}">
@@ -226,7 +259,11 @@
             {{else}}
                 <tr>
                     <td colspan="{{add (len $fields) 2}}" class="sheet-empty">
+                        {{if or $grid.Search $grid.Filter.Valid}}
+                        No records match your search or filter.
+                        {{else}}
                         No {{$config.NamePlural | lower}} yet.
+                        {{end}}
                     </td>
                 </tr>
             {{end}}

@@ -1,6 +1,9 @@
 name: Test
 
 on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
 
@@ -32,7 +35,7 @@ jobs:
           fi
 
   postgres:
-    name: PostgreSQL migrations without cgo
+    name: PostgreSQL migrations and admin queries
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: '0'
@@ -56,10 +59,52 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go test -v -run '^TestPostgresMigrationBaseline$' ./app/cmd/migrate
+      - name: Build previous release migration command
+        run: |
+          git fetch --depth=1 origin tag v0.5.0
+          git worktree add --detach "$RUNNER_TEMP/gojang-previous" v0.5.0
+          (cd "$RUNNER_TEMP/gojang-previous" && go build -o "$RUNNER_TEMP/gojang-previous-migrate" ./app/cmd/migrate)
+          echo "GOJANG_TEST_PREVIOUS_MIGRATE=$RUNNER_TEMP/gojang-previous-migrate" >> "$GITHUB_ENV"
+      - run: go test -v -run '^TestPostgres' ./app/cmd/migrate ./app/gojang/admin
+      - name: Test LATIN1 admin queries
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          GOJANG_TEST_POSTGRES_URL: postgres://gojang:gojang@127.0.0.1:5432/gojang_latin1?sslmode=disable
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U gojang --template=template0 --encoding=LATIN1 --locale=C gojang_latin1
+          go test -v -run '^TestPostgresEntGridQueries$' ./app/gojang/admin
+
+  browser:
+    name: HTMX browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:ui -- --project=${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-${{ matrix.browser }}
+          path: test-results/
+          if-no-files-found: ignore
 
   test:
-    name: Race tests and security checks
+    name: Race tests and static analysis
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: '1'
@@ -117,10 +162,17 @@ jobs:
         gosec -fmt=json -out=gosec-report.json ./... || true
         echo "## Security Scan (gosec)" >> $GITHUB_STEP_SUMMARY
         gosec ./... || echo "Security issues found - check logs"
-    
-    - name: Run govulncheck
-      run: |
-        go install golang.org/x/vuln/cmd/govulncheck@latest
-        echo "## Vulnerability Check (govulncheck)" >> $GITHUB_STEP_SUMMARY
-        govulncheck ./... || echo "Vulnerabilities found - check logs"
-  
+
+  vulnerabilities:
+    name: Go vulnerability check
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

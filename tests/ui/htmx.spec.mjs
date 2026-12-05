@@ -557,6 +557,37 @@ test("filtering updates the admin toolbar record count", async ({
   await expect(page.locator("#workspace-record-count")).toHaveText("1 records");
 });
 
+test("admin record search combines with filters and survives a drawer save", async ({ page }) => {
+  await login(page);
+  await createPost(page, "Release notes");
+  await createPost(page, "Release checklist");
+  await createPost(page, "Unrelated post");
+  await page.goto("/admin/t/post?view=grid");
+
+  await page.locator("#search-control summary").click();
+  await page.getByRole("searchbox", { name: "Search records" }).fill("RELEASE");
+  await page.locator("#search-control button[type=submit]").click();
+  await expect(page.locator("#workspace-record-count")).toHaveText("2 records");
+
+  await page.locator("#filter-control summary").click();
+  await page.locator("[name=filter_field]").selectOption("Subject");
+  await page.locator("[name=filter_value]").fill("notes");
+  await page.locator("#filter-control button[type=submit]").click();
+  await expect(page.locator("#workspace-record-count")).toHaveText("1 records");
+  await expect(page.locator("#search-control [name=q]")).toHaveValue("RELEASE");
+
+  await page.locator(".sheet-action-col button").click();
+  await page.locator("#drawer-Subject").fill("Archived notes");
+  await page.locator("#record-drawer button[type=submit]").click();
+  await expect(page.locator("#record-drawer")).toBeEmpty();
+  await expect(page.locator("#workspace-record-count")).toHaveText("0 records");
+
+  await page.locator("#search-control summary").click();
+  await page.locator("#search-control").getByRole("link", { name: "Clear" }).click();
+  await expect(page.locator("#workspace-record-count")).toHaveText("1 records");
+  await expect(page.locator("#workspace-grid input[value='Archived notes']")).toBeVisible();
+});
+
 test("deleting the last row on a page returns to a populated page", async ({
   page,
 }, info) => {

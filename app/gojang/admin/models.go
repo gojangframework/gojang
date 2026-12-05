@@ -12,7 +12,7 @@ import (
 // BeforeSaveHook is called before saving a record (create or update)
 type BeforeSaveHook func(ctx context.Context, data map[string]interface{}) error
 
-// AfterLoadHook is called after loading records (for eager loading relations, etc.)
+// AfterLoadHook adjusts the Ent query before it loads records.
 type AfterLoadHook func(ctx context.Context, query interface{}) interface{}
 
 // ModelRegistration defines a simple model registration with hooks
@@ -21,6 +21,7 @@ type ModelRegistration struct {
 	Icon           string
 	NamePlural     string
 	ListFields     []string
+	SearchFields   []string // Opt-in visible text fields, using Go field names
 	HiddenFields   []string
 	ReadonlyFields []string
 	OptionalFields []string
@@ -40,6 +41,7 @@ func RegisterModels(registry *Registry) {
 		Icon:           "👤",
 		NamePlural:     "Users",
 		ListFields:     []string{"ID", "Email", "IsActive", "IsStaff", "CreatedAt"},
+		SearchFields:   []string{"Email"},
 		HiddenFields:   []string{"PasswordHash"},
 		ReadonlyFields: []string{"ID", "CreatedAt", "UpdatedAt", "LastLogin"},
 
@@ -108,6 +110,7 @@ func RegisterModels(registry *Registry) {
 		Icon:           "📝",
 		NamePlural:     "Posts",
 		ListFields:     []string{"ID", "Subject", "Author", "CreatedAt"},
+		SearchFields:   []string{"Subject", "Body"},
 		ReadonlyFields: []string{"ID", "CreatedAt", "UpdatedAt"},
 
 		// Set the author to the current user on create only.

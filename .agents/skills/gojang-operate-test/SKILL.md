@@ -29,7 +29,7 @@ go run ./app/cmd/web
 go build -o bin/web ./app/cmd/web
 go test ./...
 go generate ./app/gojang/models
-go run ./app/cmd/migrate/main.go up
+go run ./app/cmd/migrate up
 go run ./app/cmd/seed/main.go
 ```
 

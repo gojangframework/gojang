@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -13,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	entsql "entgo.io/ent/dialect/sql"
 	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/google/uuid"
 
@@ -42,6 +40,8 @@ type resourcePageData struct {
 	AllFields      []FieldConfig
 	SelectedFields map[string]bool
 	Filter         GridFilter
+	Search         string
+	SearchEnabled  bool
 	Sort           GridSort
 	Related        RelatedFilter
 }
@@ -410,11 +410,19 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 	allFields := allWorkspaceFields(config)
 	defaultFields := workspaceFields(config)
 	selectedFields := parseSelectedGridFields(r.URL.Query()["fields"], allFields, defaultFields)
-	filter := parseGridFilter(r, allFields)
-	sortState := parseGridSort(r, allFields)
+	idField, _ := findField(config, "ID")
+	criteria := gridCriteria{
+		idColumn: idField.Column,
+		filter:   parseGridFilter(r, allFields),
+		sort:     parseGridSort(r, allFields),
+	}
+	if len(config.searchFields) > 0 {
+		criteria.search = strings.TrimSpace(r.URL.Query().Get("q"))
+		criteria.searchFields = config.searchFields
+	}
 	related := h.parseRelatedFilter(r, config)
 
-	records, totalCount, err := h.queryWorkspaceRecords(r, config, filter, sortState, related, perPage, offset)
+	records, totalCount, err := h.queryWorkspaceRecords(r, config, criteria, related, perPage, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -426,7 +434,7 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 	// an empty page beyond the remaining results.
 	if page > totalPages {
 		page = totalPages
-		records, totalCount, err = h.queryWorkspaceRecords(r, config, filter, sortState, related, perPage, (page-1)*perPage)
+		records, totalCount, err = h.queryWorkspaceRecords(r, config, criteria, related, perPage, (page-1)*perPage)
 		if err != nil {
 			return nil, err
 		}
@@ -443,58 +451,57 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 		Fields:         fieldsBySelection(allFields, selectedFields),
 		AllFields:      allFields,
 		SelectedFields: selectedFields,
-		Filter:         filter,
-		Sort:           sortState,
+		Filter:         criteria.filter,
+		Search:         criteria.search,
+		SearchEnabled:  len(config.searchFields) > 0,
+		Sort:           criteria.sort,
 		Related:        related,
 	}, nil
 }
 
-func (h *Handler) queryWorkspaceRecords(r *http.Request, config *ModelConfig, filter GridFilter, sortState GridSort, related RelatedFilter, limit, offset int) ([]interface{}, int, error) {
+func (h *Handler) queryWorkspaceRecords(r *http.Request, config *ModelConfig, criteria gridCriteria, related RelatedFilter, limit, offset int) ([]interface{}, int, error) {
+	ctx := r.Context()
 	if related.Valid {
-		records, totalCount, pushedDown, err := h.tryQueryRelatedRecordsPaginated(r, related, filter, sortState, limit, offset)
+		source, target, err := h.relatedQueryContext(r, related)
 		if err != nil {
 			return nil, 0, err
 		}
-		if pushedDown {
-			return records, totalCount, nil
-		}
-		records, err = h.queryRelatedRecords(r, related)
-		if err != nil {
-			return nil, 0, err
-		}
-		if filter.Valid {
-			records = filterRecords(records, filter)
-		}
-		if sortState.Valid {
-			sortRecords(records, sortState)
-		}
-		totalCount = len(records)
-		return paginateRecords(records, totalCount, limit, offset), totalCount, nil
+		name := related.SourceResource + "." + related.SourceField.Name
+		return queryGridPage(ctx, name, h.relatedQueryFactory(r, related, source, target), criteria, true, limit, offset)
+	}
+	if config.newGridQuery != nil {
+		return queryGridPage(ctx, config.Name, func() (interface{}, error) {
+			return config.newGridQuery(ctx, config.QueryModifier)
+		}, criteria, false, limit, offset)
 	}
 
-	if !filter.Valid && !sortState.Valid {
-		totalCount, err := config.CountAll(r.Context())
+	// Preserve the existing hooks for manually supplied resources.
+	if !criteria.filter.Valid && !criteria.sort.Valid && criteria.search == "" {
+		totalCount, err := config.CountAll(ctx)
 		if err != nil {
 			return nil, 0, err
 		}
-		records, err := config.QueryAllPaginated(r.Context(), limit, offset)
+		records, err := config.QueryAllPaginated(ctx, limit, offset)
 		return records, totalCount, err
 	}
 	if config.QueryAll == nil {
 		return nil, 0, fmt.Errorf("resource %s does not support filtered grid queries", config.Name)
 	}
-	records, err := config.QueryAll(r.Context())
+	records, err := config.QueryAll(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
+	return paginateGridRecords(records, criteria.filter, criteria.sort, limit, offset)
+}
+
+func paginateGridRecords(records []interface{}, filter GridFilter, sortState GridSort, limit, offset int) ([]interface{}, int, error) {
 	if filter.Valid {
 		records = filterRecords(records, filter)
 	}
 	if sortState.Valid {
 		sortRecords(records, sortState)
 	}
-	totalCount := len(records)
-	return paginateRecords(records, totalCount, limit, offset), totalCount, nil
+	return paginateRecords(records, len(records), limit, offset), len(records), nil
 }
 
 func paginateRecords(records []interface{}, totalCount, limit, offset int) []interface{} {
@@ -542,84 +549,6 @@ func (h *Handler) parseRelatedFilter(r *http.Request, targetConfig *ModelConfig)
 	}
 }
 
-func (h *Handler) queryRelatedRecords(r *http.Request, related RelatedFilter) ([]interface{}, error) {
-	records, _, err := h.queryRelatedRecordsWithMode(r, related, 0, 0, false)
-	return records, err
-}
-
-func (h *Handler) queryRelatedRecordsPaginated(r *http.Request, related RelatedFilter, limit, offset int) ([]interface{}, int, error) {
-	records, totalCount, _, err := h.tryQueryRelatedRecordsPaginated(r, related, GridFilter{}, GridSort{}, limit, offset)
-	return records, totalCount, err
-}
-
-func (h *Handler) queryRelatedRecordsWithMode(r *http.Request, related RelatedFilter, limit, offset int, paginated bool) ([]interface{}, int, error) {
-	sourceRecord, targetConfig, err := h.relatedQueryContext(r, related)
-	if err != nil {
-		return nil, 0, err
-	}
-	newQuery := h.relatedQueryFactory(r, related, sourceRecord, targetConfig)
-	query, err := newQuery()
-	if err != nil {
-		return nil, 0, err
-	}
-	records, err := callQueryAll(r.Context(), query, related)
-	if err != nil {
-		return nil, 0, err
-	}
-	return records, len(records), nil
-}
-
-func (h *Handler) tryQueryRelatedRecordsPaginated(r *http.Request, related RelatedFilter, filter GridFilter, sortState GridSort, limit, offset int) ([]interface{}, int, bool, error) {
-	sourceRecord, targetConfig, err := h.relatedQueryContext(r, related)
-	if err != nil {
-		return nil, 0, false, err
-	}
-	newQuery := h.relatedQueryFactory(r, related, sourceRecord, targetConfig)
-
-	countQuery, err := newQuery()
-	if err != nil {
-		return nil, 0, false, err
-	}
-	countQuery, supported, err := applyRelatedQueryFilter(countQuery, filter, related)
-	if err != nil || !supported {
-		return nil, 0, supported, err
-	}
-	totalCount, err := callQueryCount(r.Context(), countQuery, related)
-	if err != nil {
-		return nil, 0, false, err
-	}
-
-	pageQuery, err := newQuery()
-	if err != nil {
-		return nil, 0, false, err
-	}
-	pageQuery, supported, err = applyRelatedQueryFilter(pageQuery, filter, related)
-	if err != nil || !supported {
-		return nil, 0, supported, err
-	}
-	pageQuery, supported, err = applyRelatedQuerySort(pageQuery, sortState, related)
-	if err != nil || !supported {
-		return nil, 0, supported, err
-	}
-	if limit > 0 {
-		pageQuery, err = callQueryIntMethod(pageQuery, "Limit", limit, related)
-		if err != nil {
-			return nil, 0, false, err
-		}
-	}
-	if offset > 0 {
-		pageQuery, err = callQueryIntMethod(pageQuery, "Offset", offset, related)
-		if err != nil {
-			return nil, 0, false, err
-		}
-	}
-	records, err := callQueryAll(r.Context(), pageQuery, related)
-	if err != nil {
-		return nil, 0, false, err
-	}
-	return records, totalCount, true, nil
-}
-
 func (h *Handler) relatedQueryContext(r *http.Request, related RelatedFilter) (interface{}, *ModelConfig, error) {
 	sourceConfig, err := h.Registry.Get(related.SourceResource)
 	if err != nil {
@@ -656,244 +585,6 @@ func (h *Handler) relatedQueryFactory(r *http.Request, related RelatedFilter, so
 		}
 		return query, nil
 	}
-}
-
-func applyRelatedQueryFilter(query interface{}, filter GridFilter, related RelatedFilter) (interface{}, bool, error) {
-	if !filter.Valid {
-		return query, true, nil
-	}
-	predicate, supported, err := relatedQueryFilterPredicate(filter, related)
-	if err != nil {
-		return nil, false, err
-	}
-	if !supported {
-		return query, false, nil
-	}
-	query, err = callQueryWhere(query, predicate, related)
-	if err != nil {
-		return nil, false, err
-	}
-	return query, true, nil
-}
-
-func applyRelatedQuerySort(query interface{}, sortState GridSort, related RelatedFilter) (interface{}, bool, error) {
-	if !sortState.Valid {
-		return query, true, nil
-	}
-	column := fieldColumnName(sortState.Field)
-	if column == "" || sortState.Field.Relation || sortState.Field.Virtual {
-		return query, false, nil
-	}
-	query, err := callQueryOrder(query, column, sortState.Dir, related)
-	if err != nil {
-		return nil, false, err
-	}
-	return query, true, nil
-}
-
-func relatedQueryFilterPredicate(filter GridFilter, related RelatedFilter) (func(*entsql.Selector), bool, error) {
-	column := fieldColumnName(filter.Field)
-	if column == "" || filter.Field.Relation || filter.Field.Virtual {
-		return nil, false, nil
-	}
-	switch filter.Op {
-	case "equals":
-		value, supported, err := queryFilterEqualValue(filter.Field, filter.Value)
-		if err != nil || !supported {
-			return nil, supported, err
-		}
-		return entsql.FieldEQ(column, value), true, nil
-	default:
-		if !fieldSupportsContains(filter.Field) {
-			return nil, false, nil
-		}
-		return entsql.FieldContainsFold(column, filter.Value), true, nil
-	}
-}
-
-func fieldSupportsContains(field FieldConfig) bool {
-	switch field.Type {
-	case FieldTypeString, FieldTypeText, FieldTypeEmail, FieldTypePassword:
-		return true
-	default:
-		return false
-	}
-}
-
-func queryFilterEqualValue(field FieldConfig, raw string) (interface{}, bool, error) {
-	if field.Name == "ID" {
-		id, err := uuid.Parse(raw)
-		if err != nil {
-			return nil, true, fmt.Errorf("%s must be a valid UUID", field.Label)
-		}
-		return id, true, nil
-	}
-	switch field.Type {
-	case FieldTypeString, FieldTypeText, FieldTypeEmail, FieldTypePassword:
-		return raw, true, nil
-	case FieldTypeBool:
-		switch strings.ToLower(strings.TrimSpace(raw)) {
-		case "true", "1", "yes", "on", "✓":
-			return true, true, nil
-		case "false", "0", "no", "off", "✗":
-			return false, true, nil
-		default:
-			return nil, true, fmt.Errorf("%s must be true or false", field.Label)
-		}
-	case FieldTypeInt:
-		value, err := strconv.Atoi(raw)
-		if err != nil {
-			return nil, true, fmt.Errorf("%s must be a whole number", field.Label)
-		}
-		return value, true, nil
-	case FieldTypeFloat:
-		value, err := strconv.ParseFloat(raw, 64)
-		if err != nil {
-			return nil, true, fmt.Errorf("%s must be a number", field.Label)
-		}
-		return value, true, nil
-	case FieldTypeTime:
-		for _, layout := range []string{"2006-01-02T15:04", "2006-01-02T15:04:05", "2006-01-02", time.RFC3339, "Jan 2, 2006 3:04 PM"} {
-			if value, err := time.Parse(layout, raw); err == nil {
-				return value, true, nil
-			}
-		}
-		return nil, true, fmt.Errorf("%s must be a valid date/time", field.Label)
-	default:
-		return nil, false, nil
-	}
-}
-
-func fieldColumnName(field FieldConfig) string {
-	if field.Column != "" {
-		return field.Column
-	}
-	if field.Name == "ID" {
-		return "id"
-	}
-	return camelToSnake(field.Name)
-}
-
-func callQueryCount(ctx context.Context, query interface{}, related RelatedFilter) (int, error) {
-	queryVal := reflect.ValueOf(query)
-	countMethod := queryVal.MethodByName("Count")
-	if !countMethod.IsValid() {
-		return 0, fmt.Errorf("related query %s.%s cannot count records", related.SourceResource, related.SourceField.Name)
-	}
-	countResults := countMethod.Call([]reflect.Value{reflect.ValueOf(ctx)})
-	if len(countResults) != 2 {
-		return 0, fmt.Errorf("related query %s.%s returned unexpected count values", related.SourceResource, related.SourceField.Name)
-	}
-	if !countResults[1].IsNil() {
-		return 0, countResults[1].Interface().(error)
-	}
-	return int(countResults[0].Int()), nil
-}
-
-func callQueryWhere(query interface{}, predicate func(*entsql.Selector), related RelatedFilter) (interface{}, error) {
-	queryVal := reflect.ValueOf(query)
-	whereMethod := queryVal.MethodByName("Where")
-	if !whereMethod.IsValid() {
-		return nil, fmt.Errorf("related query %s.%s cannot apply filter", related.SourceResource, related.SourceField.Name)
-	}
-	predicateValue, err := makeQueryFuncArg(whereMethod, predicate)
-	if err != nil {
-		return nil, fmt.Errorf("related query %s.%s filter predicate: %w", related.SourceResource, related.SourceField.Name, err)
-	}
-	whereResults := whereMethod.Call([]reflect.Value{predicateValue})
-	if len(whereResults) != 1 {
-		return nil, fmt.Errorf("related query %s.%s returned unexpected filter values", related.SourceResource, related.SourceField.Name)
-	}
-	return whereResults[0].Interface(), nil
-}
-
-func callQueryOrder(query interface{}, column, direction string, related RelatedFilter) (interface{}, error) {
-	queryVal := reflect.ValueOf(query)
-	orderMethod := queryVal.MethodByName("Order")
-	if !orderMethod.IsValid() {
-		return nil, fmt.Errorf("related query %s.%s cannot apply sort", related.SourceResource, related.SourceField.Name)
-	}
-	orderFn := func(selector *entsql.Selector) {
-		opts := []entsql.OrderTermOption{entsql.OrderAsc()}
-		if direction == "desc" {
-			opts = []entsql.OrderTermOption{entsql.OrderDesc()}
-		}
-		entsql.OrderByField(column, opts...).ToFunc()(selector)
-	}
-	orderValue, err := makeQueryFuncArg(orderMethod, orderFn)
-	if err != nil {
-		return nil, fmt.Errorf("related query %s.%s sort option: %w", related.SourceResource, related.SourceField.Name, err)
-	}
-	orderResults := orderMethod.Call([]reflect.Value{orderValue})
-	if len(orderResults) != 1 {
-		return nil, fmt.Errorf("related query %s.%s returned unexpected sort values", related.SourceResource, related.SourceField.Name)
-	}
-	return orderResults[0].Interface(), nil
-}
-
-func makeQueryFuncArg(method reflect.Value, fn interface{}) (reflect.Value, error) {
-	methodType := method.Type()
-	if !methodType.IsVariadic() || methodType.NumIn() != 1 {
-		return reflect.Value{}, fmt.Errorf("unexpected method signature")
-	}
-	sliceType := methodType.In(0)
-	if sliceType.Kind() != reflect.Slice {
-		return reflect.Value{}, fmt.Errorf("unexpected variadic argument type %s", sliceType)
-	}
-	funcType := sliceType.Elem()
-	if funcType.Kind() != reflect.Func || funcType.NumIn() != 1 || funcType.NumOut() != 0 {
-		return reflect.Value{}, fmt.Errorf("unexpected function argument type %s", funcType)
-	}
-	sourceValue := reflect.ValueOf(fn)
-	if sourceValue.Type().AssignableTo(funcType) {
-		return sourceValue, nil
-	}
-	if sourceValue.Type().ConvertibleTo(funcType) {
-		return sourceValue.Convert(funcType), nil
-	}
-	return reflect.MakeFunc(funcType, func(args []reflect.Value) []reflect.Value {
-		if len(args) == 1 && !args[0].IsNil() {
-			if selector, ok := args[0].Interface().(*entsql.Selector); ok {
-				sourceValue.Call([]reflect.Value{reflect.ValueOf(selector)})
-			}
-		}
-		return nil
-	}), nil
-}
-
-func callQueryIntMethod(query interface{}, methodName string, value int, related RelatedFilter) (interface{}, error) {
-	queryVal := reflect.ValueOf(query)
-	method := queryVal.MethodByName(methodName)
-	if !method.IsValid() {
-		return nil, fmt.Errorf("related query %s.%s cannot apply %s", related.SourceResource, related.SourceField.Name, methodName)
-	}
-	methodResults := method.Call([]reflect.Value{reflect.ValueOf(value)})
-	if len(methodResults) != 1 {
-		return nil, fmt.Errorf("related query %s.%s returned unexpected %s values", related.SourceResource, related.SourceField.Name, methodName)
-	}
-	return methodResults[0].Interface(), nil
-}
-
-func callQueryAll(ctx context.Context, query interface{}, related RelatedFilter) ([]interface{}, error) {
-	queryVal := reflect.ValueOf(query)
-	allMethod := queryVal.MethodByName("All")
-	if !allMethod.IsValid() {
-		return nil, fmt.Errorf("related query %s.%s cannot list records", related.SourceResource, related.SourceField.Name)
-	}
-	allResults := allMethod.Call([]reflect.Value{reflect.ValueOf(ctx)})
-	if len(allResults) != 2 {
-		return nil, fmt.Errorf("related query %s.%s returned unexpected list values", related.SourceResource, related.SourceField.Name)
-	}
-	if !allResults[1].IsNil() {
-		return nil, allResults[1].Interface().(error)
-	}
-
-	recordsVal := allResults[0]
-	records := make([]interface{}, recordsVal.Len())
-	for i := 0; i < recordsVal.Len(); i++ {
-		records[i] = recordsVal.Index(i).Interface()
-	}
-	return records, nil
 }
 
 func (h *Handler) publicResourceConfig(w http.ResponseWriter, r *http.Request) (*ModelConfig, bool) {
@@ -1189,6 +880,9 @@ func currentGridQuery(r *http.Request) template.URL {
 	values.Set("per_page", strconv.Itoa(currentGridPerPage(r)))
 	for _, field := range flattenGridParamValues(source["fields"]) {
 		values.Add("fields", field)
+	}
+	if search := strings.TrimSpace(source.Get("q")); search != "" {
+		values.Set("q", search)
 	}
 	if field := strings.TrimSpace(source.Get("filter_field")); field != "" {
 		values.Set("filter_field", field)

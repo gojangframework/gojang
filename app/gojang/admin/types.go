@@ -18,6 +18,9 @@ type ModelConfig struct {
 	Internal       bool          // Hide from generic admin workspace routes
 	QueryModifier  AfterLoadHook // Optional hook to eager-load or adjust Ent queries
 
+	searchFields []FieldConfig
+	newGridQuery func(ctx context.Context, modifier AfterLoadHook) (interface{}, error)
+
 	// CRUD operations
 	QueryAll          func(ctx context.Context) ([]interface{}, error)
 	QueryAllPaginated func(ctx context.Context, limit, offset int) ([]interface{}, error)
@@ -56,6 +59,9 @@ type FieldConfig struct {
 	Filterable bool
 	System     bool // Internal/protected field
 	Virtual    bool // Not backed by a direct Ent struct field
+
+	textColumn      bool
+	orderableColumn bool
 
 	// Relation metadata for Ent edge fields.
 	Relation       bool

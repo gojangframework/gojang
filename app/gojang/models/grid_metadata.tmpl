@@ -1,0 +1,33 @@
+{{ define "grid_metadata" }}
+{{ template "header" $ }}
+
+import "context"
+
+var storageColumns = map[string]map[string]string{
+	{{- range $.Nodes }}
+	{{ printf "%q" .Name }}: {
+		{{- with .ID }}
+		{{ printf "%q" .StructField }}: {{ printf "%q" .StorageKey }},
+		{{- end }}
+		{{- range .Fields }}
+		{{ printf "%q" .StructField }}: {{ printf "%q" .StorageKey }},
+		{{- end }}
+	},
+	{{- end }}
+}
+
+// StorageColumn returns the Ent storage key for a model's Go struct field.
+// An empty result indicates that Ent does not map the field to a column.
+func StorageColumn(model, field string) string {
+	return storageColumns[model][field]
+}
+{{ range $.Nodes }}
+// CountEntities counts matching entities even when this query projects a
+// subset of fields.
+func (q *{{ .Name }}Query) CountEntities(ctx context.Context) (int, error) {
+	count := q.Clone()
+	count.ctx.Fields = nil
+	return count.Count(ctx)
+}
+{{ end }}
+{{ end }}

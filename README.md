@@ -1,6 +1,14 @@
 # Gojang Framework
 
-**Gojang v0.5.0** is a Go web framework that bundles **HTMX 4** (version 4.0.2) for dynamic, server-rendered interfaces. See the [v0.5.0 release notes](CHANGELOG.md#v050).
+Gojang is a Go web framework for building interactive, server-rendered
+applications with HTMX. It includes built-in authentication and generates a
+staff-only admin panel from your Ent models.
+
+[v0.5.1 changelog](CHANGELOG.md#v051-2026-12-05) ·
+[Releases](https://github.com/gojangframework/gojang/releases) ·
+[Release checks](https://github.com/gojangframework/gojang/actions/workflows/test.yml) ·
+[HTMX 4 upgrade guide](docs/htmx4-migration.md) ·
+[PostgreSQL deployment](docs/deployment-guide.md#postgresql-release-workflow)
 
 ## 🌟 Why Gojang?
 
@@ -9,7 +17,7 @@
 - **HTMX 4:** Modern interactions without heavy JavaScript frameworks
 - **Developer Joy:** Minimal boilerplate, maximum productivity
 - **Type Safe:** Ent ORM catches errors at compile time
-- **Production Ready:** Security, logging, and best practices built-in
+- **Deployment:** Versioned PostgreSQL migrations, startup schema checks, and structured logs
 - **Easy to Learn:** Clear documentation and simple patterns
 
 ## ✨ Features
@@ -20,16 +28,15 @@
 - 📊 **Type-Safe ORM** - Powered by Ent with reflection-based queries
 - 🎨 **HTML Templates** - Go templates with layouts and partials
 - ⚡ **HTMX 4 Integration** - Dynamic interactions without heavy JavaScript
-- � **Security First** - CSRF protection, rate limiting, password hashing
+- 🛡️ **Security** - CSRF protection, rate limiting, and Argon2id password hashing
 - 🎯 **Simple & Clean** - Minimal boilerplate, maximum productivity
-- 🚀 **Production Ready** - Audit logging, middleware, error handling
 
 ## 🛠️ Technology Stack
 
 | Technology | Purpose |
 |------------|---------|
-| **Go 1.26+** | Backend language |
-| **HTMX 4.0.2** | Dynamic interactions from embedded assets |
+| **Go 1.26.0+** | Backend language |
+| **HTMX 4** | Dynamic interactions from embedded assets |
 | **Ent** | Type-safe ORM |
 | **Chi** | HTTP router |
 | **Custom CSS** | Clean, semantic styling |
@@ -53,14 +60,15 @@ app/
 
 ## 🚀 Quick Start
 
-Install Go 1.26 or newer. SQLite ships with the application through the pure Go
+Install the latest patch of a supported Go release (minimum 1.26.0).
+SQLite ships with the application through the pure Go
 driver, so building, running, testing, migrating, and seeding require no C compiler.
 The example database URL is `sqlite://./dev.db`. Install [Task](https://taskfile.dev/installation/)
 to follow the steps below.
 
 1. **Clone the repository and open it:**
    ```bash
-   git clone https://github.com/gojangframework/gojang
+   git clone https://github.com/gojangframework/gojang.git
    cd gojang
    ```
 
@@ -69,32 +77,27 @@ to follow the steps below.
    cp .env.example .env
    ```
 
-3. **Install dependencies:**
-   ```bash
-   go mod download
-   ```
+   In PowerShell, use `Copy-Item .env.example .env`.
 
-4. **Run Ent schema generation:**
-   ```bash
-   task schema-gen
-   ```
-5. **Run the application:**
+3. **Run the application:**
    ```bash
    task run
    ```
 
    If you installed Air, use `task dev` for live reload.
 
-6. **Visit:** http://localhost:8080
+4. Open http://localhost:8080.
 
 Ent creates the database schema on first run by default. For a new app that uses
 versioned SQL migrations, set `AUTO_MIGRATE=false` in `.env` and run `task migrate`
-before starting the web server. See the [migration guide](docs/taskfile-guide.md#database-migration-commands).
+before starting the web server.
+See the [migration guide](docs/taskfile-guide.md#database-migration-commands).
 
 ## 🌱 First Admin Login (Seed)
 
 Run `task seed` after Ent startup or `task migrate` has initialized the schema.
-It prompts for the first admin account.
+It prompts for the first admin account. For a complete example, follow the
+[built-in Post model from admin CRUD to a PostgreSQL upgrade](docs/postgres-example.md).
 
 ## ⚒️ Installation
 
@@ -196,6 +199,7 @@ registry.RegisterModel(ModelRegistration{
     Icon:           "📦",
     NamePlural:     "Products",
     ListFields:     []string{"ID", "Name", "Price"},
+    SearchFields:   []string{"Name"},
     ReadonlyFields: []string{"ID", "CreatedAt"},
 })
 ```
@@ -205,7 +209,8 @@ Includes:
 - ✅ Create/Edit forms with validation
 - ✅ Delete with confirmation
 - ✅ Relationship handling
-- ✅ Filters and pagination
+- ✅ Field filters and pagination
+- ✅ Opt-in record search on text fields configured per model
 
 ### HTMX Integration
 

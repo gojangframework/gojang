@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -83,6 +84,11 @@ func TestSQLiteRollbackReportsDirtyFirstVersion(t *testing.T) {
 }
 
 func TestPostgresMigrationBaseline(t *testing.T) {
+	testMigrationBaseline(t, postgresTestSchema(t))
+}
+
+func postgresTestSchema(t *testing.T) string {
+	t.Helper()
 	databaseURL := os.Getenv("GOJANG_TEST_POSTGRES_URL")
 	if databaseURL == "" {
 		t.Skip("set GOJANG_TEST_POSTGRES_URL to run the PostgreSQL integration test")
@@ -110,7 +116,65 @@ func TestPostgresMigrationBaseline(t *testing.T) {
 	query := u.Query()
 	query.Set("search_path", schemaName)
 	u.RawQuery = query.Encode()
-	testMigrationBaseline(t, u.String())
+	return u.String()
+}
+
+func TestPostgresUpgradeFromPreviousRelease(t *testing.T) {
+	previous := os.Getenv("GOJANG_TEST_PREVIOUS_MIGRATE")
+	if previous == "" {
+		t.Skip("set GOJANG_TEST_PREVIOUS_MIGRATE to a v0.5.0 migration binary")
+	}
+	databaseURL := postgresTestSchema(t)
+	command := exec.CommandContext(t.Context(), previous, "up")
+	command.Dir = t.TempDir()
+	command.Env = append(os.Environ(), "DATABASE_URL="+databaseURL)
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("migrate previous release: %v\n%s", err, output)
+	}
+
+	pool, _, err := db.Open(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+
+	// Seed using the previous release's columns so the fixture still works
+	// when the current Ent model gains new fields.
+	ctx := t.Context()
+	userID, postID := uuid.New(), uuid.New()
+	const email = "existing@example.com"
+	const subject = "Existing post"
+	if _, err := pool.ExecContext(ctx, "INSERT INTO users (id, email, password_hash, created_at, updated_at) VALUES ($1, $2, 'fixture', now(), now())", userID, email); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.ExecContext(ctx, "INSERT INTO posts (id, subject, body, user_posts, created_at, updated_at) VALUES ($1, $2, 'Existing body', $3, now(), now())", postID, subject, userID); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := runMigration(databaseURL, "up"); err != nil {
+			t.Fatalf("migrate current release: %v", err)
+		}
+	}
+
+	client, err := db.NewClient(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if err := db.CheckSchema(ctx, client); err != nil {
+		t.Fatalf("upgraded schema would prevent web startup: %v", err)
+	}
+	post, err := client.Post.Get(ctx, postID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	author, err := client.Post.QueryAuthor(post).Only(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if post.Subject != subject || post.Body != "Existing body" || author.ID != userID || author.Email != email {
+		t.Fatal("upgrade changed the existing post or its author")
+	}
 }
 
 func testMigrationBaseline(t *testing.T, databaseURL string) {
