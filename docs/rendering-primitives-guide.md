@@ -388,7 +388,9 @@ Less useful candidates:
 
 ### Prefer `RenderPartial` for Fragments
 
-Use `RenderPartial` when the route should always return a fragment. Use `Render` when the route should adapt based on normal browser requests versus HTMX requests.
+Use `RenderPartial` when the route should always return a fragment. Use `Render`
+for a page that serves its full layout on normal navigation or
+`HX-Request-Type: full`, and its content block for element-targeted HTMX requests.
 
 ### Keep `toJSON` in Script Contexts
 
@@ -461,3 +463,10 @@ renderer.RenderPartial(w, r, "posts/new", data)
 - [HTML Renderer Guide](./html-renderer-guide.md)
 - [HTMX Integration Patterns](./htmx-patterns.md)
 - [Creating Pages with Data Models](./creating-data-models.md)
+
+## HTMX 4 response contracts
+
+See [the migration guide](htmx4-migration.md). Page rendering honors
+`HX-Request-Type: full`; explicit partial methods always return fragments.
+Post and admin validation responses use status 422. Successful mutations use
+`<hx-partial>` commands to update content and clear their editor together.

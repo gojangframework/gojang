@@ -24,6 +24,7 @@ Use this skill to add public site pages without creating a new Ent model.
 ## Gojang Conventions
 
 - Define both `{{define "title"}}...{{end}}` and `{{define "content"}}...{{end}}` in full page templates.
+- The public layout already loads HTMX 4 and its request bootstrap. Use `RenderPartial` for fragment-only routes and consult `docs/htmx-patterns.md` for request targets and response behavior.
 - Pass dynamic values through `TemplateData.Data` and read them as `.Data.Key` in templates.
 - Use `middleware.GetUser(r.Context())` in handlers only when the handler needs explicit user data beyond what the renderer injects as `.User`.
 - Keep public site code separate from admin code. Do not use admin templates, admin renderers, or `/admin` path checks in public handlers.

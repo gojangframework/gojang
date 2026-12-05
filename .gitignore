@@ -44,3 +44,9 @@ Thumbs.db
 
 # Air hot reload
 /tmp/
+
+# Browser tests and embedded upstream assets
+!app/views/static/vendor/
+node_modules/
+test-results/
+playwright-report/

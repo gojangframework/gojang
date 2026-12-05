@@ -45,6 +45,10 @@ seeding the admin. SQLite and PostgreSQL each have a baseline that matches the
 current Ent schema. See the [migration command guide](../app/cmd/migrate/README.md)
 for connection examples.
 
+For databases initialized with the bundled legacy SQLite migrations, follow the
+[legacy SQLite upgrade instructions](../app/cmd/migrate/README.md#upgrade-a-database-created-by-the-legacy-sqlite-migrations)
+before running `task migrate`.
+
 ### task migrate
 
 Applies all pending database migrations.
@@ -134,6 +138,21 @@ Run tests.
 ```bash
 task test
 ```
+
+### task test-ui
+
+Run the HTMX browser suite on Chromium, Firefox, and WebKit. Install the
+test dependencies and browser binaries on first use.
+
+```bash
+npm ci
+npx playwright install
+task test-ui
+```
+
+The fixture uses a disposable SQLite database and stubs email and reCAPTCHA.
+Use `npm run test:ui -- --project=chromium` for a focused run after setting
+`CGO_ENABLED=0` in your shell.
 
 ### task seed
 Seed database with initial admin login.

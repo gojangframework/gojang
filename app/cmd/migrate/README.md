@@ -43,9 +43,29 @@ uses Ent by default. For versioned SQL, set `AUTO_MIGRATE=false` and apply
 migrations before starting the web server or seeding the first admin. With
 `AUTO_MIGRATE=false`, the web server checks the schema before serving requests.
 
-The bundled SQL baselines target fresh databases. If your app already has
+The bundled SQL baselines target fresh databases. If your app already has its own
 versioned migrations, keep its applied files and migration history. Back up the
 database before making schema changes.
+
+### Upgrade a database created by the legacy SQLite migrations
+
+If the database uses stock SQLite migration version 1 or 2 from Gojang v0.3.3,
+stop the app and back up the database. Set `DATABASE_URL` to the database you
+intend to upgrade, set `CGO_ENABLED=0`, and run:
+
+```bash
+go run ./app/cmd/migrate upgrade-legacy-sqlite
+go run ./app/cmd/migrate up
+```
+
+The upgrade assigns UUIDs to users, preserves their account data, and records
+version 1 of the current SQLite migration history. Version 1 legacy accounts
+receive the original verification defaults from the version 2 auth migration.
+The upgrade rejects dirty histories and custom schemas. Test it on a copy before
+using it on the deployment database. To return to the legacy schema, restore the
+backup. The regular `down` command reverses the current baseline and drops its tables.
+
+### Current migration directories
 
 The CLI selects `app/gojang/models/migrations/sqlite/` or
 `app/gojang/models/migrations/postgres/` from the configured database.

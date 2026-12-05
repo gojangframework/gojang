@@ -1,11 +1,11 @@
-<div class="modal-backdrop" onclick="this.parentElement.innerHTML = ''">
+<div class="modal-backdrop" onclick="gojangCloseEditor('modal')">
     <div class="modal-content" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h3>{{t . "edit_post"}}</h3>
-            <button onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="modal-close">&times;</button>
+            <button onclick="gojangCloseEditor('modal')" class="modal-close">&times;</button>
         </div>
 
-        <form hx-put="/posts/{{.Data.Post.ID}}" hx-target="#post-{{.Data.Post.ID}}" hx-swap="outerHTML" class="form">
+        <form hx-put="/posts/{{.Data.Post.ID}}" hx-target="#post-{{.Data.Post.ID}}" hx-swap="outerHTML" hx-sync="this:drop" hx-disable="find button[type=submit]" class="form">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             
             <div class="form-group">
@@ -31,7 +31,7 @@
             {{end}}
 
             <div class="modal-footer">
-                <button type="button" onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="btn btn-secondary">
+                <button type="button" onclick="gojangCloseEditor('modal')" class="btn btn-secondary">
                     {{t . "cancel"}}
                 </button>
                 <button type="submit" class="btn btn-primary">{{t . "update_post"}}</button>

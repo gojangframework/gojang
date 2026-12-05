@@ -813,7 +813,7 @@ Before going distributed:
 - [ ] **Configure load balancer** (Nginx, HAProxy, or cloud LB)
 - [ ] **Use environment variables** for all configuration
 - [ ] **Set same SESSION_KEY** on all instances
-- [ ] **Set same CSRF_SECRET** on all instances
+- [ ] **Test HTMX form submissions through the load balancer** using the shared CSRF handling. See the [security summary](./SECURITY-SUMMARY.md#-csrf-protection).
 - [ ] **Test session persistence** across instances
 - [ ] **Test database connectivity** from all instances
 - [ ] **Configure monitoring** and alerting

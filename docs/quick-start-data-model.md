@@ -1,6 +1,6 @@
 # Quick Start: Adding a Data Model
 
-**A simplified guide to add a new data model in 6 easy steps.**
+Build a Product model, a public listing, and HTMX 4 forms for staff.
 
 This guide shows you how to add a simple Product model with 4 properties. Perfect for beginners!
 
@@ -103,174 +103,175 @@ type ProductForm struct {
 
 ## Step 4: Create Handler
 
-Create `app/products/products.handler.go`:
+Create `app/products/products.handler.go`. This example uses a full navigation
+after a successful write. The [posts handlers](../app/posts/posts.handler.go)
+show how to refresh a list and close an editor in one HTMX response.
 
 ```go
 package products
 
 import (
-	"log"
-	"net/http"
-	"strconv"
+    "math"
+    "net/http"
+    "strconv"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/gojangframework/gojang/app/gojang/models"
-	"github.com/gojangframework/gojang/app/views/forms"
-	"github.com/gojangframework/gojang/app/gojang/views/renderers"
+    "github.com/go-chi/chi/v5"
+    "github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
+    "github.com/gojangframework/gojang/app/gojang/models"
+    "github.com/gojangframework/gojang/app/gojang/models/product"
+    "github.com/gojangframework/gojang/app/gojang/views/renderers"
+    "github.com/gojangframework/gojang/app/views/forms"
 )
 
 type ProductHandler struct {
-	Client   *models.Client
-	Renderer *renderers.Renderer
+    Client   *models.Client
+    Renderer *renderers.Renderer
 }
 
 func NewProductHandler(client *models.Client, renderer *renderers.Renderer) *ProductHandler {
-	return &ProductHandler{
-		Client:   client,
-		Renderer: renderer,
-	}
+    return &ProductHandler{Client: client, Renderer: renderer}
 }
 
-// Index - List all products
 func (h *ProductHandler) Index(w http.ResponseWriter, r *http.Request) {
-	products, err := h.Client.Product.Query().
-		Order(models.Desc("created_at")).
-		All(r.Context())
-	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to load products")
-		return
-	}
-
-	h.Renderer.Render(w, r, "products/index.html", &renderers.TemplateData{
-		Title: "Products",
-		Data: map[string]interface{}{
-			"Products": products,
-		},
-	})
+    products, err := h.Client.Product.Query().Order(models.Desc(product.FieldCreatedAt)).All(r.Context())
+    if err != nil {
+        h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to load products")
+        return
+    }
+    h.Renderer.Render(w, r, "products/index.html", &renderers.TemplateData{
+        Data: map[string]interface{}{"Products": products},
+    })
 }
 
-// New - Show form to create product
 func (h *ProductHandler) New(w http.ResponseWriter, r *http.Request) {
-	h.Renderer.Render(w, r, "products/new.partial.html", &renderers.TemplateData{
-		Title: "New Product",
-	})
+    if r.Header.Get("HX-Request") != "true" {
+        http.Redirect(w, r, "/products", http.StatusSeeOther)
+        return
+    }
+    h.renderForm(w, r, http.StatusOK, &renderers.TemplateData{})
 }
 
-// Create - Save new product
-func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form")
-		return
-	}
-
-	var form forms.ProductForm
-	if err := forms.Decode(r, &form); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	if err := forms.Validate(r.Context(), &form); err != nil {
-		h.Renderer.Render(w, r, "products/new.partial.html", &renderers.TemplateData{
-			Title: "New Product",
-			Data: map[string]interface{}{
-				"Form":   form,
-				"Errors": err,
-			},
-		})
-		return
-	}
-
-	_, err := h.Client.Product.Create().
-		SetName(form.Name).
-		SetPrice(form.Price).
-		SetStock(form.Stock).
-		SetDescription(form.Description).
-		Save(r.Context())
-
-	if err != nil {
-		log.Printf("Error creating product: %v", err)
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to create product")
-		return
-	}
-
-	http.Redirect(w, r, "/products", http.StatusSeeOther)
-}
-
-// Edit - Show form to edit product
 func (h *ProductHandler) Edit(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-
-	product, err := h.Client.Product.Get(r.Context(), id)
-	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusNotFound, "Product not found")
-		return
-	}
-
-	h.Renderer.Render(w, r, "products/edit.partial.html", &renderers.TemplateData{
-		Title: "Edit Product",
-		Data: map[string]interface{}{
-			"Product": product,
-		},
-	})
+    if r.Header.Get("HX-Request") != "true" {
+        http.Redirect(w, r, "/products", http.StatusSeeOther)
+        return
+    }
+    id, ok := h.productID(w, r)
+    if !ok {
+        return
+    }
+    p, err := h.Client.Product.Get(r.Context(), id)
+    if err != nil {
+        h.Renderer.RenderError(w, r, http.StatusNotFound, "Product not found")
+        return
+    }
+    h.renderForm(w, r, http.StatusOK, &renderers.TemplateData{
+        Data: map[string]interface{}{
+            "ID": id, "Name": p.Name, "Price": p.Price,
+            "Stock": p.Stock, "Description": p.Description,
+        },
+    })
 }
 
-// Update - Save changes to product
+func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
+    h.save(w, r, 0)
+}
+
 func (h *ProductHandler) Update(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
-
-	if err := r.ParseForm(); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form")
-		return
-	}
-
-	var form forms.ProductForm
-	if err := forms.Decode(r, &form); err != nil {
-		h.Renderer.RenderError(w, r, http.StatusBadRequest, err.Error())
-		return
-	}
-
-	if err := forms.Validate(r.Context(), &form); err != nil {
-		product, _ := h.Client.Product.Get(r.Context(), id)
-		h.Renderer.Render(w, r, "products/edit.partial.html", &renderers.TemplateData{
-			Title: "Edit Product",
-			Data: map[string]interface{}{
-				"Product": product,
-				"Form":          form,
-				"Errors":        err,
-			},
-		})
-		return
-	}
-
-	_, err := h.Client.Product.UpdateOneID(id).
-		SetName(form.Name).
-		SetPrice(form.Price).
-		SetStock(form.Stock).
-		SetDescription(form.Description).
-		Save(r.Context())
-
-	if err != nil {
-		log.Printf("Error updating product: %v", err)
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to update product")
-		return
-	}
-
-	http.Redirect(w, r, "/products", http.StatusSeeOther)
+    if id, ok := h.productID(w, r); ok {
+        h.save(w, r, id)
+    }
 }
 
-// Delete - Remove product
+func (h *ProductHandler) save(w http.ResponseWriter, r *http.Request, id int) {
+    if err := r.ParseForm(); err != nil {
+        h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid form")
+        return
+    }
+    fields := r.PostForm
+    price, priceErr := strconv.ParseFloat(fields.Get("price"), 64)
+    stock, stockErr := strconv.Atoi(fields.Get("stock"))
+    form := forms.ProductForm{
+        Name: fields.Get("name"), Price: price, Stock: stock, Description: fields.Get("description"),
+    }
+    errors := forms.Validate(form)
+    if priceErr != nil || math.IsNaN(price) || math.IsInf(price, 0) {
+        errors["Price"] = "Enter a valid price"
+    }
+    if stockErr != nil {
+        errors["Stock"] = "Enter a whole number"
+    }
+    if len(errors) > 0 {
+        h.renderForm(w, r, http.StatusUnprocessableEntity, &renderers.TemplateData{
+            Errors: errors,
+            Data: map[string]interface{}{
+                "ID": id, "Name": form.Name, "Price": fields.Get("price"),
+                "Stock": fields.Get("stock"), "Description": form.Description,
+            },
+        })
+        return
+    }
+
+    var err error
+    if id == 0 {
+        _, err = h.Client.Product.Create().
+            SetName(form.Name).SetPrice(form.Price).SetStock(form.Stock).
+            SetDescription(form.Description).Save(r.Context())
+    } else {
+        _, err = h.Client.Product.UpdateOneID(id).
+            SetName(form.Name).SetPrice(form.Price).SetStock(form.Stock).
+            SetDescription(form.Description).Save(r.Context())
+    }
+    if err != nil {
+        h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to save product")
+        return
+    }
+    redirectToProducts(w, r)
+}
+
 func (h *ProductHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.Atoi(chi.URLParam(r, "id"))
+    id, ok := h.productID(w, r)
+    if !ok {
+        return
+    }
+    if err := h.Client.Product.DeleteOneID(id).Exec(r.Context()); err != nil {
+        h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to delete product")
+        return
+    }
+    redirectToProducts(w, r)
+}
 
-	if err := h.Client.Product.DeleteOneID(id).Exec(r.Context()); err != nil {
-		log.Printf("Error deleting product: %v", err)
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to delete product")
-		return
-	}
+func (h *ProductHandler) productID(w http.ResponseWriter, r *http.Request) (int, bool) {
+    id, err := strconv.Atoi(chi.URLParam(r, "id"))
+    if err != nil || id < 1 {
+        h.Renderer.RenderError(w, r, http.StatusBadRequest, "Invalid product ID")
+        return 0, false
+    }
+    return id, true
+}
 
-	http.Redirect(w, r, "/products", http.StatusSeeOther)
+func (h *ProductHandler) renderForm(w http.ResponseWriter, r *http.Request, status int, data *renderers.TemplateData) {
+    err := htmxresponse.Render(w, status, func(out http.ResponseWriter) error {
+        return h.Renderer.RenderPartial(out, r, "products/form.partial.html", data)
+    })
+    if err != nil {
+        h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render product form")
+    }
+}
+
+func redirectToProducts(w http.ResponseWriter, r *http.Request) {
+    if r.Header.Get("HX-Request") == "true" {
+        w.Header().Set("HX-Redirect", "/products")
+        w.WriteHeader(http.StatusOK)
+        return
+    }
+    http.Redirect(w, r, "/products", http.StatusSeeOther)
 }
 ```
+
+The form targets its modal, so the HTTP 422 response replaces the form with its
+submitted values and errors. Use the renderer's error helper for other failures
+so HTMX leaves the form usable.
 
 ---
 
@@ -295,9 +296,10 @@ func ProductRoutes(handler *ProductHandler, sm *scs.SessionManager, client *mode
 	// Public routes
 	r.Get("/", handler.Index)
 
-	// Protected routes (require login)
+	// Staff manage the shared product catalog.
 	r.Group(func(auth chi.Router) {
 		auth.Use(middleware.RequireAuth(sm, client))
+		auth.Use(middleware.RequireStaff)
 
 		auth.Get("/new", handler.New)
 		auth.Post("/", handler.Create)
@@ -327,13 +329,10 @@ r.Mount("/products", products.ProductRoutes(productHandler, sessionManager, clie
 
 ## Step 6: Create Templates
 
-### Create directory:
+Create the `app/products/templates/` directory. The public base layout already
+loads the embedded HTMX 4 scripts and supplies CSRF headers.
 
-```bash
-mkdir -p app/products/templates
-```
-
-### Create `app/products/templates/index.html`:
+### Create `app/products/templates/index.html`
 
 ```html
 {{define "title"}}Products{{end}}
@@ -341,197 +340,101 @@ mkdir -p app/products/templates
 {{define "content"}}
 <div class="page-header">
     <h1>Products</h1>
-    {{if .User}}
-    <a href="/products/new"
-       hx-get="/products/new"
-       hx-target="#modal-content"
-       hx-swap="innerHTML"
-       class="btn btn-primary">
+    {{if and .User .User.IsStaff}}
+    <button type="button" class="btn btn-primary" hx-get="/products/new"
+            hx-target="#modal" hx-swap="innerHTML" hx-sync="#modal:replace">
         Add Product
-    </a>
+    </button>
     {{end}}
 </div>
 
 {{if .Data.Products}}
-<div class="table-container">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Description</th>
-                {{if .User}}<th>Actions</th>{{end}}
-            </tr>
-        </thead>
-        <tbody>
-            {{range .Data.Products}}
-            <tr>
-                <td>{{.Name}}</td>
-                <td>${{printf "%.2f" .Price}}</td>
-                <td>{{.Stock}}</td>
-                <td>{{.Description}}</td>
-                {{if $.User}}
-                <td class="actions">
-                    <a href="/products/{{.ID}}/edit"
-                       hx-get="/products/{{.ID}}/edit"
-                       hx-target="#modal-content"
-                       hx-swap="innerHTML"
-                       class="btn btn-sm btn-primary">
-                        Edit
-                    </a>
-                    <form method="POST" action="/products/{{.ID}}" style="display: inline;">
-                        <input type="hidden" name="_method" value="DELETE">
-                        <button type="submit"
-                                onclick="return confirm('Delete this product?')"
-                                class="btn btn-sm btn-danger">
-                            Delete
-                        </button>
-                    </form>
-                </td>
-                {{end}}
-            </tr>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Description</th>
+            {{if and .User .User.IsStaff}}<th>Actions</th>{{end}}
+        </tr>
+    </thead>
+    <tbody>
+        {{range .Data.Products}}
+        <tr>
+            <td>{{.Name}}</td>
+            <td>${{printf "%.2f" .Price}}</td>
+            <td>{{.Stock}}</td>
+            <td>{{.Description}}</td>
+            {{if and $.User $.User.IsStaff}}
+            <td>
+                <button type="button" class="btn btn-secondary" hx-get="/products/{{.ID}}/edit"
+                        hx-target="#modal" hx-swap="innerHTML" hx-sync="#modal:replace">
+                    Edit
+                </button>
+                <button type="button" class="btn btn-danger" hx-delete="/products/{{.ID}}"
+                        hx-target="#modal" hx-sync="this:drop" hx-disable="this"
+                        hx-confirm="Delete this product?">
+                    Delete
+                </button>
+            </td>
             {{end}}
-        </tbody>
-    </table>
-</div>
+        </tr>
+        {{end}}
+    </tbody>
+</table>
 {{else}}
 <p>No products found.</p>
 {{end}}
+
+<div id="modal" class="modal"></div>
 {{end}}
 ```
 
-### Create `app/products/templates/new.partial.html`:
+### Create `app/products/templates/form.partial.html`
 
 ```html
-{{define "title"}}New Product{{end}}
+<div class="modal-backdrop" onclick="gojangCloseEditor('modal')">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <h2>{{if .Data.ID}}Edit Product{{else}}New Product{{end}}</h2>
+        <form class="form"
+              {{if .Data.ID}}hx-put="/products/{{.Data.ID}}"{{else}}hx-post="/products"{{end}}
+              hx-target="#modal" hx-swap="innerHTML" hx-sync="this:drop"
+              hx-disable="find button[type=submit]">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 
-{{define "content"}}
-<div class="modal-header">
-    <h2>New Product</h2>
+            {{if .Errors}}
+            <ul class="alert alert-error" role="alert">
+                {{range .Errors}}<li>{{.}}</li>{{end}}
+            </ul>
+            {{end}}
+
+            <label for="name">Name</label>
+            <input id="name" name="name" value="{{.Data.Name}}" required>
+
+            <label for="price">Price</label>
+            <input id="price" name="price" type="number" min="0.01" step="0.01"
+                   value="{{.Data.Price}}" required>
+
+            <label for="stock">Stock</label>
+            <input id="stock" name="stock" type="number" min="0"
+                   value="{{.Data.Stock}}" required>
+
+            <label for="description">Description</label>
+            <textarea id="description" name="description">{{.Data.Description}}</textarea>
+
+            <button type="submit" class="btn btn-primary">Save Product</button>
+            <button type="button" class="btn btn-secondary" onclick="gojangCloseEditor('modal')">
+                Cancel
+            </button>
+        </form>
+    </div>
 </div>
-
-<form method="POST" action="/products" hx-post="/products" hx-swap="none">
-    {{if .Data.Errors}}
-    <div class="alert alert-danger">
-        {{range .Data.Errors}}
-        <p>{{.}}</p>
-        {{end}}
-    </div>
-    {{end}}
-
-    <div class="form-group">
-        <label for="name">Name</label>
-        <input type="text"
-               id="name"
-               name="name"
-               value="{{if .Data.Form}}{{.Data.Form.Name}}{{end}}"
-               required
-               class="form-control">
-    </div>
-
-    <div class="form-group">
-        <label for="price">Price</label>
-        <input type="number"
-               id="price"
-               name="price"
-               step="0.01"
-               value="{{if .Data.Form}}{{.Data.Form.Price}}{{end}}"
-               required
-               class="form-control">
-    </div>
-
-    <div class="form-group">
-        <label for="stock">Stock</label>
-        <input type="number"
-               id="stock"
-               name="stock"
-               value="{{if .Data.Form}}{{.Data.Form.Stock}}{{end}}"
-               required
-               class="form-control">
-    </div>
-
-    <div class="form-group">
-        <label for="description">Description</label>
-        <textarea id="description"
-                  name="description"
-                  rows="3"
-                  class="form-control">{{if .Data.Form}}{{.Data.Form.Description}}{{end}}</textarea>
-    </div>
-
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Create Product</button>
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
-    </div>
-</form>
-{{end}}
 ```
 
-### Create `app/products/templates/edit.partial.html`:
-
-```html
-{{define "title"}}Edit Product{{end}}
-
-{{define "content"}}
-<div class="modal-header">
-    <h2>Edit Product</h2>
-</div>
-
-<form method="POST" action="/products/{{.Data.Product.ID}}" hx-put="/products/{{.Data.Product.ID}}" hx-swap="none">
-    {{if .Data.Errors}}
-    <div class="alert alert-danger">
-        {{range .Data.Errors}}
-        <p>{{.}}</p>
-        {{end}}
-    </div>
-    {{end}}
-
-    <div class="form-group">
-        <label for="name">Name</label>
-        <input type="text"
-               id="name"
-               name="name"
-               value="{{if .Data.Form}}{{.Data.Form.Name}}{{else}}{{.Data.Product.Name}}{{end}}"
-               required
-               class="form-control">
-    </div>
-
-    <div class="form-group">
-        <label for="price">Price</label>
-        <input type="number"
-               id="price"
-               name="price"
-               step="0.01"
-               value="{{if .Data.Form}}{{.Data.Form.Price}}{{else}}{{.Data.Product.Price}}{{end}}"
-               required
-               class="form-control">
-    </div>
-
-    <div class="form-group">
-        <label for="stock">Stock</label>
-        <input type="number"
-               id="stock"
-               name="stock"
-               value="{{if .Data.Form}}{{.Data.Form.Stock}}{{else}}{{.Data.Product.Stock}}{{end}}"
-               required
-               class="form-control">
-    </div>
-
-    <div class="form-group">
-        <label for="description">Description</label>
-        <textarea id="description"
-                  name="description"
-                  rows="3"
-                  class="form-control">{{if .Data.Form}}{{.Data.Form.Description}}{{else}}{{.Data.Product.Description}}{{end}}</textarea>
-    </div>
-
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Update Product</button>
-        <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
-    </div>
-</form>
-{{end}}
-```
+The delete button uses the shared CSRF header and sends the product ID in its URL.
+For a DELETE that also needs inputs from a form, include them explicitly with
+`hx-include`.
 
 ---
 
@@ -554,7 +457,7 @@ That's it! The admin panel automatically handles CRUD operations at
 
 1. **Restart the server:**
    ```bash
-   go run ./app/cmd/web
+   task run
    ```
 
 2. **Visit the products page:**
@@ -562,10 +465,10 @@ That's it! The admin panel automatically handles CRUD operations at
    - Admin: http://localhost:8080/admin/t/product
 
 3. **Create a product:**
-   - Log in
+   - Log in as a verified staff user
    - Click "Add Product"
    - Fill the form
-   - Click "Create Product"
+   - Click "Save Product"
 
 ---
 

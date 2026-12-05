@@ -8,8 +8,9 @@
 {{$perPage := index $data "PerPage"}}
 {{$gridQuery := index $data "GridQuery"}}
 {{$id := getID $record}}
+{{$submitted := index $data "Submitted"}}
 
-<td class="sheet-cell {{if not (canEditRecordField $config $record $field)}}locked{{end}}" style="min-width: {{$field.Width}}px;">
+<td id="cell-{{$config.Name | lower}}-{{$id}}-{{$field.Name}}" class="sheet-cell {{if not (canEditRecordField $config $record $field)}}locked{{end}}" style="min-width: {{$field.Width}}px;">
     {{if $errors}}{{if index $errors $field.Name}}
     <div class="cell-error">{{index $errors $field.Name}}</div>
     {{end}}{{end}}
@@ -23,29 +24,29 @@
         <form class="cell-bool-form"
               hx-patch="/admin/t/{{$config.Name | lower}}/records/{{$id}}/fields/{{$field.Name}}"
               hx-target="closest td"
-              hx-swap="outerHTML">
+              hx-swap="outerMorph" hx-sync="this:queue last">
             <input type="hidden" name="value" value="false">
             <input type="checkbox"
                    name="value"
                    value="true"
-                   {{if boolValue $record $field}}checked{{end}}
+                   {{if submittedBool $submitted "value" (boolValue $record $field)}}checked{{end}}
                    onchange="this.form.requestSubmit()">
         </form>
         {{else if eq $field.Type "text"}}
         <form hx-patch="/admin/t/{{$config.Name | lower}}/records/{{$id}}/fields/{{$field.Name}}"
               hx-target="closest td"
-              hx-swap="outerHTML">
-            <textarea name="value" rows="1" class="cell-textarea"
-                      onblur="this.form.requestSubmit()">{{inputValue $record $field}}</textarea>
+              hx-swap="outerMorph" hx-sync="this:queue last">
+            <textarea id="input-{{$id}}-{{$field.Name}}" name="value" rows="1" class="cell-textarea"
+                      onblur="this.form.requestSubmit()">{{submittedInput $submitted "value" (inputValue $record $field)}}</textarea>
         </form>
         {{else}}
         <form hx-patch="/admin/t/{{$config.Name | lower}}/records/{{$id}}/fields/{{$field.Name}}"
               hx-target="closest td"
-              hx-swap="outerHTML">
-            <input class="cell-input"
+              hx-swap="outerMorph" hx-sync="this:queue last">
+            <input id="input-{{$id}}-{{$field.Name}}" class="cell-input"
                    type="{{inputType $field}}"
                    name="value"
-                   value="{{inputValue $record $field}}"
+                   value="{{submittedInput $submitted "value" (inputValue $record $field)}}"
                    onblur="this.form.requestSubmit()">
         </form>
         {{end}}
@@ -57,7 +58,7 @@
                 hx-get="/admin/t/{{$config.Name | lower}}/records/{{$id}}?page={{$page}}&per_page={{$perPage}}"
                 {{end}}
                 hx-target="#record-drawer"
-                hx-swap="innerHTML"
+                hx-swap="innerHTML" hx-sync="#record-drawer:replace"
                 type="button">
             {{cellValue $record $field}}
         </button>

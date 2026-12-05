@@ -69,8 +69,8 @@ Standard pages that wrap in `base.html`:
 ```
 
 **Rendered as:**
-- Browser request → Full HTML with header, footer, navigation
-- HTMX request → Just the `content` block
+- Browser request or HTMX request with `HX-Request-Type: full` → Full HTML with header, footer, and navigation
+- HTMX request with `HX-Request-Type: partial` or no request type → The `content` block
 
 ### Partial Templates
 
@@ -285,35 +285,35 @@ data.CurrentPath = req.URL.Path
 
 ### How the Renderer Detects HTMX
 
-HTMX adds a header to all requests:
+HTMX identifies a request and the expected page response:
 
 ```
 HX-Request: true
+HX-Request-Type: partial
 ```
 
-The renderer checks this header:
+The renderer checks both headers. Responses vary on both headers so caches
+can distinguish a fragment from a full page.
 
 ```go
 data.IsHX = req.Header.Get("HX-Request") == "true"
+fragmentRequest := data.IsHX && req.Header.Get("HX-Request-Type") != "full"
 ```
 
 ### Smart Rendering Logic
 
 ```go
-// 1. HTMX request for a partial?
-if data.IsHX && strings.Contains(name, ".partial.html") {
-    // Render just the partial
+// An explicit partial renders without a layout.
+if strings.Contains(name, ".partial.html") {
     return tmpl.Execute(w, data)
 }
 
-// 2. HTMX request for full page?
-if data.IsHX {
-    // Render just the "content" block (no base.html wrapper)
+// An element-targeted page request uses the content block.
+if fragmentRequest {
     return tmpl.ExecuteTemplate(w, "content", data)
 }
 
-// 3. Regular browser request
-// Render full page with base.html
+// Direct and full HTMX requests use the layout.
 return tmpl.ExecuteTemplate(w, "base.html", data)
 ```
 
@@ -326,8 +326,11 @@ return tmpl.ExecuteTemplate(w, "base.html", data)
 // User clicks "New Post" button with hx-get="/posts/new"
 // → Returns just the form partial (injected into modal)
 
-// User clicks nav link with hx-boost="true"
-// → Returns just the content block (swapped into main area)
+// User clicks an HTMX link targeting a page section
+// → Returns the content block for that section
+//
+// HTMX requests the full document for a body swap or response selection
+// → Returns the layout so HTMX can extract the requested content
 ```
 
 ---
@@ -574,10 +577,8 @@ func (h *PostHandler) New(w http.ResponseWriter, r *http.Request) {
 func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
     // Create post...
     
-    w.Header().Set("HX-Trigger", "closeModal")
-    w.Header().Set("HX-Retarget", "#posts-list")
-    
-    h.Renderer.Render(w, r, "posts/list.partial.html", data)
+    // Buffer a multi-target success response: refresh list and clear modal.
+    h.renderUpdatedList(w, r, data)
 }
 ```
 
@@ -678,3 +679,8 @@ The Gojang renderer provides:
 - Thread safety is handled automatically via RWMutex
 
 Happy rendering! 🎨
+
+## HTMX 4 rendering
+
+See [the migration guide](htmx4-migration.md) for full-page negotiation and
+multi-target mutation responses.

@@ -29,7 +29,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
-	"github.com/justinas/nosurf"
 )
 
 func main() {
@@ -163,7 +162,7 @@ func main() {
 	r.Use(middleware.SecurityHeaders(cfg))
 	r.Use(sessionManager.LoadAndSave)
 	r.Use(middleware.LoadUser(sessionManager, client)) // Load user from session on all pages
-	r.Use(nosurf.NewPure)                              // CSRF protection on all routes
+	r.Use(middleware.CSRF)                             // CSRF protection on all routes
 
 	// Static files (CSS and assets in views/static)
 	staticFS, err := fs.Sub(views.StaticFiles, "static")

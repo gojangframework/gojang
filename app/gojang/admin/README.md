@@ -26,7 +26,7 @@ app/gojang/admin/
 - **Generic CRUD**: Automatic admin interface for discovered Ent models
 - **Reflection-based**: Auto-discovers model fields and types
 - **Smart field detection**: Automatically detects email, password, text, bool, int, time fields
-- **HTMX-powered**: Inline grid edits and drawer saves without page reloads
+- **HTMX 4**: Inline grid edits and drawer saves without page reloads
 - **Type-safe**: Uses Ent's generated code for database operations
 
 ## Usage
@@ -97,7 +97,7 @@ Navigate to `http://localhost:8080/admin` (requires staff user).
 ### Base Template (`admin_base.html`)
 - Separate from public site's `base.html`
 - Admin-specific header with navigation
-- Record drawer target and HTMX CSRF setup
+- Embedded HTMX 4 with the shared CSRF bootstrap, record drawer, and error target
 - Custom admin styling
 
 ### Full Pages
@@ -106,8 +106,23 @@ Navigate to `http://localhost:8080/admin` (requires staff user).
 
 ### Fragments
 - `workspace_grid.partial.html`: Resource grid
+- `grid_response.partial.html`: Grid and toolbar count as two HTMX partials
+- `mutation.partial.html`: Grid and count refresh plus drawer dismissal
 - `grid_cell.partial.html`: Inline editable cell
 - `record_drawer.partial.html`: Create/edit drawer
+
+### Requests and validation
+
+Grid GETs and drawer GETs use separate `hx-sync` groups. The grid uses
+`innerMorph`; inline cells use `outerMorph` with stable row and cell IDs.
+Open or replace the drawer with `innerHTML` and close it with
+`gojangCloseEditor('record-drawer')`. A successful drawer write refreshes the
+latest grid selection, even when the filters or page changed while it was
+pending.
+
+Return HTTP 422 with the populated drawer or cell for validation errors.
+Use the shared `#request-errors` target for request-wide failures.
+See the [HTMX integration guide](../../../docs/htmx-patterns.md).
 
 ## Customization
 

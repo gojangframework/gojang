@@ -6,14 +6,14 @@
     <td class="actions">
         <button 
             hx-get="/admin/posts/{{.Data.Post.ID}}/edit" 
-            hx-target="#modal" 
+            hx-target="#modal" hx-sync="#modal:replace"
             hx-swap="innerHTML"
             class="btn-sm btn-secondary">
             {{t . "edit"}}
         </button>
         <button 
             hx-get="/admin/posts/{{.Data.Post.ID}}/delete" 
-            hx-target="#modal" 
+            hx-target="#modal" hx-sync="#modal:replace"
             hx-swap="innerHTML"
             class="btn-sm btn-danger">
             {{t . "delete"}}

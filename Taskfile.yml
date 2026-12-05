@@ -82,6 +82,11 @@ tasks:
       - go generate ./app/gojang/models
       - go test -v ./...
 
+  test-ui:
+    desc: Run isolated HTMX browser tests (requires npm ci and Playwright browsers)
+    cmds:
+      - npm run test:ui
+
   run:
     desc: Build and run the server
     deps: [build]

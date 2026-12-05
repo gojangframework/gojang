@@ -1,11 +1,13 @@
 package posts
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
@@ -71,11 +73,9 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 	// Validate
 	errors := forms.Validate(form)
 	if len(errors) > 0 {
-		w.Header().Set("HX-Retarget", "#modal")
-		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "posts/new.partial.html", &renderers.TemplateData{
-			Errors: errors,
+		h.renderValidation(w, r, "posts/new.partial.html", &renderers.TemplateData{
 			Data:   map[string]interface{}{"Subject": form.Subject, "Body": form.Body},
+			Errors: errors,
 		})
 		return
 	}
@@ -166,9 +166,7 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 	// Validate
 	errors := forms.Validate(form)
 	if len(errors) > 0 {
-		w.Header().Set("HX-Retarget", "#modal")
-		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "posts/edit.partial.html", &renderers.TemplateData{
+		h.renderValidation(w, r, "posts/edit.partial.html", &renderers.TemplateData{
 			Errors: errors,
 			Data: map[string]interface{}{
 				"Post": map[string]interface{}{
@@ -301,13 +299,31 @@ func (h *PostHandler) refreshPosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Close the modal and replace the list after the refresh succeeds.
-	w.Header().Set("HX-Trigger", "closeModal")
-	w.Header().Set("HX-Retarget", "#posts-list")
-	w.Header().Set("HX-Reswap", "innerHTML")
-	h.Renderer.Render(w, r, "posts/list.partial.html", &renderers.TemplateData{
+	// Refresh the list and close the modal only after rendering succeeds.
+	h.renderUpdatedList(w, r, &renderers.TemplateData{
 		Data: map[string]interface{}{
 			"Posts": posts,
 		},
 	})
+}
+
+func (h *PostHandler) renderValidation(w http.ResponseWriter, r *http.Request, name string, data *renderers.TemplateData) {
+	w.Header().Set("HX-Retarget", "#modal")
+	w.Header().Set("HX-Reswap", "innerHTML")
+	if err := htmxresponse.Render(w, http.StatusUnprocessableEntity, func(out http.ResponseWriter) error { return h.Renderer.RenderPartial(out, r, name, data) }); err != nil {
+		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render form")
+	}
+}
+func (h *PostHandler) renderUpdatedList(w http.ResponseWriter, r *http.Request, data *renderers.TemplateData) {
+	err := htmxresponse.Render(w, http.StatusOK, func(out http.ResponseWriter) error {
+		fmt.Fprint(out, `<hx-partial hx-target="#posts-list" hx-swap="innerMorph">`)
+		if err := h.Renderer.RenderPartial(out, r, "posts/list.partial.html", data); err != nil {
+			return err
+		}
+		fmt.Fprint(out, `</hx-partial><hx-partial hx-target="#modal" hx-swap="innerHTML"></hx-partial>`)
+		return nil
+	})
+	if err != nil {
+		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to refresh posts")
+	}
 }

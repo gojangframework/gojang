@@ -15,6 +15,7 @@ Prefer Taskfile commands when Task is available:
 task dev
 task build
 task test
+task test-ui
 task schema-gen
 task migrate
 task migrate-down
@@ -40,6 +41,9 @@ go run ./app/cmd/seed/main.go
 4. Read `docs/deployment-guide.md` or `docs/distributed-deployment.md` for production deployment work.
 5. Read `docs/logging-guide.md` before changing logging behavior.
 6. Run the narrowest useful test first, then `go test ./...` before finishing code changes.
+7. For HTMX changes, use `npm ci`, `npx playwright install`, and `task test-ui`.
+   The browser fixture uses in-memory SQLite and stubbed email and reCAPTCHA.
+   Use `docs/htmx4-migration.md` for rollout and smoke test steps.
 
 ## Migration And Generation Rules
 

@@ -588,8 +588,8 @@ func TestRenderCellErrorReturnsSwappablePartial(t *testing.T) {
 
 	handler.renderCellError(w, req, config, FieldConfig{Name: "Name", Label: "Name", Type: FieldTypeString, Editable: true, Visible: true, Width: 120}, id, "Name is invalid")
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected swappable 200 response, got %d", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected swappable 422 response, got %d", w.Code)
 	}
 	if !strings.Contains(w.Body.String(), "Name is invalid") {
 		t.Fatalf("expected rendered cell error, got %s", w.Body.String())
@@ -829,4 +829,75 @@ func (b *fakeTimeUpdateBuilder) ClearLastLogin() *fakeTimeUpdateBuilder {
 func (b *fakeTimeUpdateBuilder) SetLastLogin(value time.Time) *fakeTimeUpdateBuilder {
 	b.lastLogin = &value
 	return b
+}
+
+func TestResourcePageDataClampsPagesAfterDeletion(t *testing.T) {
+	for _, total := range []int{0, 20} {
+		t.Run(fmt.Sprint(total), func(t *testing.T) {
+			registry := &Registry{models: map[string]*ModelConfig{}}
+			offsets := []int{}
+			registry.register(&ModelConfig{Name: "Thing", NamePlural: "Things", Fields: []FieldConfig{{Name: "Name", Visible: true, Type: FieldTypeString}}, ListFields: []string{"Name"},
+				CountAll: func(context.Context) (int, error) { return total, nil },
+				QueryAllPaginated: func(_ context.Context, limit, offset int) ([]interface{}, error) {
+					offsets = append(offsets, offset)
+					if offset < 0 {
+						t.Fatal("negative pagination offset")
+					}
+					if offset >= total {
+						return nil, nil
+					}
+					return []interface{}{struct{ Name string }{"Remaining row"}}, nil
+				},
+			})
+			handler := NewHandler(registry, nil, nil)
+			for _, page := range []string{"2", "9223372036854775807"} {
+				req := httptest.NewRequest("GET", "/admin/t/thing?view=grid&per_page=20&page="+page, nil)
+				grid, err := handler.resourcePageData(req, "Thing")
+				if err != nil {
+					t.Fatal(err)
+				}
+				if grid.Page != 1 || grid.TotalPages != 1 {
+					t.Fatalf("page %s after deletion: got page %d of %d", page, grid.Page, grid.TotalPages)
+				}
+				if offsets[len(offsets)-1] != 0 {
+					t.Fatalf("did not requery the valid page: %v", offsets)
+				}
+			}
+		})
+	}
+}
+
+func TestGridResponseNegotiatesPartialCommands(t *testing.T) {
+	registry := &Registry{models: map[string]*ModelConfig{}}
+	registry.register(&ModelConfig{Name: "Thing", NamePlural: "Things", Fields: []FieldConfig{{Name: "Name", Visible: true, Type: FieldTypeString}}, ListFields: []string{"Name"}, CountAll: func(context.Context) (int, error) { return 0, nil }, QueryAllPaginated: func(context.Context, int, int) ([]interface{}, error) { return nil, nil }})
+	renderer, err := NewAdminRenderer(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := NewHandler(registry, renderer, nil)
+	for _, hx := range []bool{false, true} {
+		t.Run(fmt.Sprint(hx), func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/admin/t/thing/grid", nil)
+			route := chi.NewRouteContext()
+			route.URLParams.Add("resource", "Thing")
+			req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, route))
+			if hx {
+				req.Header.Set("HX-Request", "true")
+			}
+			w := httptest.NewRecorder()
+			handler.Grid(w, req)
+			if w.Code != 200 {
+				t.Fatalf("grid response: %d %s", w.Code, w.Body.String())
+			}
+			if strings.Contains(w.Body.String(), "<hx-partial") != hx {
+				t.Fatal("wrong grid response format")
+			}
+			if hx && !strings.Contains(w.Body.String(), "#workspace-record-count") {
+				t.Fatal("missing toolbar count update")
+			}
+			if !strings.Contains(w.Header().Get("Vary"), "HX-Request") {
+				t.Fatal("missing Vary")
+			}
+		})
+	}
 }

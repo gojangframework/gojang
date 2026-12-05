@@ -1,8 +1,8 @@
-<div class="modal-backdrop" onclick="this.parentElement.innerHTML = ''">
+<div class="modal-backdrop" onclick="gojangCloseEditor('modal')">
     <div class="modal-content" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h3>{{t . "delete_post"}}</h3>
-            <button onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="modal-close">&times;</button>
+            <button onclick="gojangCloseEditor('modal')" class="modal-close">&times;</button>
         </div>
 
         <div class="modal-body">
@@ -12,7 +12,7 @@
         </div>
 
         <div class="modal-footer">
-            <button type="button" onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="btn btn-secondary">
+            <button type="button" onclick="gojangCloseEditor('modal')" class="btn btn-secondary">
                 {{t . "cancel"}}
             </button>
             <button 

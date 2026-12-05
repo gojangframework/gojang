@@ -645,6 +645,25 @@ func TestUserRegistrationFlow(t *testing.T) {
 
 ---
 
+## HTMX 4 browser tests
+
+Run the end-to-end suite after changing shared request handlers, templates,
+or admin grid behavior.
+
+```bash
+npm ci
+npx playwright install
+task test-ui
+```
+
+The Playwright configuration runs Chromium, Firefox, and WebKit against the
+server in `tests/ui/server`. The fixture uses in-memory SQLite and stubs email
+and reCAPTCHA. The suite covers post CRUD, 422 form validation, authentication
+redirects, CSRF rejection, inline admin edits, and overlapping grid and drawer
+requests. Use deterministic held responses when testing request ordering.
+See [HTMX migration verification](htmx4-migration.md#verification-and-release)
+for deployment checks.
+
 ## Test Fixtures and Helpers
 
 ### Reusable Test Setup

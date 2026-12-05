@@ -101,7 +101,7 @@ func SecurityHeadersWithOptions(opts SecurityOptions) func(http.Handler) http.Ha
 func defaultSecurityOptions() SecurityOptions {
 	return SecurityOptions{
 		DefaultSrc:     []string{"'self'"},
-		ScriptSrc:      []string{"'self'", "'unsafe-inline'", "https://unpkg.com"},
+		ScriptSrc:      []string{"'self'", "'unsafe-inline'"},
 		StyleSrc:       []string{"'self'", "'unsafe-inline'"},
 		ImgSrc:         []string{"'self'", "data:", "https:"},
 		FontSrc:        []string{"'self'"},

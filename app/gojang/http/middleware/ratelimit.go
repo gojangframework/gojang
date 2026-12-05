@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/utils"
 	"golang.org/x/time/rate"
 )
@@ -113,9 +114,7 @@ func RateLimit(limiter *IPRateLimiter) func(next http.Handler) http.Handler {
 
 				// Check if it's an HTMX request
 				if r.Header.Get("HX-Request") == "true" {
-					w.Header().Set("HX-Reswap", "innerHTML")
-					w.WriteHeader(http.StatusTooManyRequests)
-					w.Write([]byte(`<div class="alert alert-error">Too many requests. Please wait a moment and try again.</div>`))
+					htmxresponse.Error(w, r, http.StatusTooManyRequests, "Too many requests. Please wait a moment and try again.")
 					return
 				}
 
