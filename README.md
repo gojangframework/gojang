@@ -1,12 +1,13 @@
 # Gojang Framework
 
-Gojang is a Go web framework for server-rendered applications with built-in
-authentication, Ent models, and a staff admin. The latest release, **v0.5.0**,
-requires **Go 1.26.0 or newer** and serves **HTMX 4.0.2** from embedded assets.
+Gojang is a Go web framework for building interactive, server-rendered
+applications with HTMX. It includes built-in authentication and generates a
+staff-only admin panel from your Ent models.
 
+[v0.5.1 changelog](CHANGELOG.md#v051-2026-12-05) ·
 [Releases](https://github.com/gojangframework/gojang/releases) ·
 [Release checks](https://github.com/gojangframework/gojang/actions/workflows/test.yml) ·
-[Upgrade guide](docs/htmx4-migration.md) ·
+[HTMX 4 upgrade guide](docs/htmx4-migration.md) ·
 [PostgreSQL deployment](docs/deployment-guide.md#postgresql-release-workflow)
 
 ## 🌟 Why Gojang?
@@ -35,7 +36,7 @@ requires **Go 1.26.0 or newer** and serves **HTMX 4.0.2** from embedded assets.
 | Technology | Purpose |
 |------------|---------|
 | **Go 1.26.0+** | Backend language |
-| **HTMX 4.0.2** | Dynamic interactions from embedded assets |
+| **HTMX 4** | Dynamic interactions from embedded assets |
 | **Ent** | Type-safe ORM |
 | **Chi** | HTTP router |
 | **Custom CSS** | Clean, semantic styling |
@@ -67,7 +68,7 @@ to follow the steps below.
 
 1. **Clone the repository and open it:**
    ```bash
-   git clone --branch v0.5.0 --depth 1 https://github.com/gojangframework/gojang.git
+   git clone https://github.com/gojangframework/gojang.git
    cd gojang
    ```
 
@@ -88,8 +89,8 @@ to follow the steps below.
 4. Open http://localhost:8080.
 
 Ent creates the database schema on first run by default. For a new app that uses
-versioned SQL migrations, set `AUTO_MIGRATE=false` in `.env` and run
-`go run ./app/cmd/migrate up` with `CGO_ENABLED=0` before starting the web server.
+versioned SQL migrations, set `AUTO_MIGRATE=false` in `.env` and run `task migrate`
+before starting the web server.
 See the [migration guide](docs/taskfile-guide.md#database-migration-commands).
 
 ## 🌱 First Admin Login (Seed)
@@ -198,6 +199,7 @@ registry.RegisterModel(ModelRegistration{
     Icon:           "📦",
     NamePlural:     "Products",
     ListFields:     []string{"ID", "Name", "Price"},
+    SearchFields:   []string{"Name"},
     ReadonlyFields: []string{"ID", "CreatedAt"},
 })
 ```
@@ -208,7 +210,7 @@ Includes:
 - ✅ Delete with confirmation
 - ✅ Relationship handling
 - ✅ Field filters and pagination
-- ✅ Opt-in record search on the development branch, configured per model
+- ✅ Opt-in record search on text fields configured per model
 
 ### HTMX Integration
 

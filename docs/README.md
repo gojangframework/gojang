@@ -1,6 +1,7 @@
 # Gojang Documentation
 
-Welcome to the Gojang v0.5.0 documentation. This guide covers building web applications with Go and HTMX 4.
+Build and deploy applications with Gojang v0.5.1 and HTMX 4. See the
+[v0.5.1 changelog](../CHANGELOG.md#v051-2026-12-05) for release changes.
 
 ## Core Concepts
 
@@ -146,6 +147,9 @@ Perfect for:
 ### 6. [Deployment Guide](./deployment-guide.md)
 
 **Deploy your Gojang application to production**
+
+Follow the [v0.5.0 to v0.5.1 PostgreSQL walkthrough](./postgres-example.md)
+to rehearse the release with a populated database.
 
 Perfect for:
 - Docker containerization

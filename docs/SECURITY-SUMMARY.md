@@ -217,14 +217,15 @@ The public and admin layouts load the same HTMX 4 bootstrap. It sends
    - Scans for common security issues
    - Runs on every pull request
 
-2. **govulncheck** - Vulnerability scanner
-   - Checks for known vulnerabilities in dependencies
-   - Runs on every pull request
+2. **govulncheck** - Go vulnerability scanner
+   - Checks application code for calls affected by known vulnerabilities
+   - Uses the latest Go 1.26 patch in CI
+   - Fails the workflow when the scan reports reachable vulnerabilities
 
 ### CI/CD Integration
-- Location: `.github/workflows/test.yml`
-- Runs automatically on pull requests
-- Reports findings in GitHub Actions
+
+The test workflow runs on pull requests to `main`, pushes to `main`, and version
+tags. Findings are available in [GitHub Actions](https://github.com/gojangframework/gojang/actions/workflows/test.yml).
 
 ---
 
@@ -305,4 +306,4 @@ Essential security items for production:
 
 **Last Updated:** 2026-12-05
 
-**Framework Version:** Gojang v0.5.0
+**Framework Version:** Gojang v0.5.1

@@ -1,9 +1,13 @@
-## Unreleased
+## v0.5.1 (2026-12-05)
 
-- Run HTMX browser tests in CI and verify a PostgreSQL upgrade from v0.5.0 with existing data.
-- Check reachable Go vulnerabilities on the latest Go 1.26 patch and fail CI when the scan reports findings.
-- Query the database for supported admin filters and sorts before pagination. Add opt-in record search for configured text fields.
-- Fix the Task migration entry point and document the PostgreSQL release workflow.
+- Fix `task migrate` and `task migrate-down` so they run the full migration command. Verify that a fresh PostgreSQL database can migrate and seed a UUID-backed superuser. [#12](https://github.com/gojangframework/gojang/issues/12)
+- Apply supported admin filters and sorts in the database before pagination. Enable record search on configured text fields, including user email and post subject and body.
+- Run HTMX tests in Chromium, Firefox, and WebKit in CI. Add route tests for staff access and post ownership, and verify that a PostgreSQL database upgraded from v0.5.0 retains its existing records.
+- Run `govulncheck` on the latest Go 1.26 patch and fail CI when it reports reachable vulnerabilities.
+- Document the PostgreSQL release workflow and add a [worked upgrade example](docs/postgres-example.md).
+
+When upgrading from v0.5.0, reuse the existing migration history. This release
+bundles HTMX 4.0.2.
 
 ## v0.5.0
 

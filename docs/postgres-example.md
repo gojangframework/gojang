@@ -5,7 +5,7 @@ The registry discovers it automatically. The model registration configures
 the grid and supplies the signed-in staff member as the author when a record
 is created. Use a disposable PostgreSQL database to try the full workflow.
 
-## Start the previous release
+## Start v0.5.0
 
 Install a supported, patched Go toolchain and PostgreSQL. Use a database and
 role you can discard. These shell commands assume PostgreSQL is running
@@ -45,14 +45,15 @@ uses TLS and runs the migration job separately.
 4. Visit http://127.0.0.1:8080/posts and confirm the post appears on the
    public list.
 
-## Run the release upgrade
+## Upgrade to v0.5.1
 
-Stop the local web process. Change to the checkout of the release candidate
-you want to deploy, or fetch its tag in the same clone. Keep the PostgreSQL
-URL and `AUTO_MIGRATE=false` set in the same shell.
+Stop the local web process. Keep the PostgreSQL URL and `AUTO_MIGRATE=false`
+set in the same shell.
 
 ~~~bash
 pg_dump -Fc "$DATABASE_URL" > gojang-walkthrough-before-upgrade.dump
+git fetch origin tag v0.5.1
+git switch --detach v0.5.1
 go build -o ./gojang-migrate ./app/cmd/migrate
 go build -o ./gojang-web ./app/cmd/web
 ./gojang-migrate up
@@ -60,13 +61,11 @@ go build -o ./gojang-web ./app/cmd/web
 ~~~
 
 In production, run the migration binary as the release job before starting
-new web instances. When the candidate uses the same schema, the migration
-reports that there are no pending changes. The web process still checks the
-schema at startup.
+new web instances. The v0.5.1 migration reports no pending changes on the
+v0.5.0 schema. The web process checks the schema at startup.
 
 Sign back in after restarting. Verify that the post, its edited body, and its
-author survived. In the release candidate, open the grid's **Search** control
-and search for the subject. Edit the record once more, then delete it and
+author survived. Open the grid's **Search** control and search for the subject. Edit the record once more, then delete it and
 confirm it disappears from the public list.
 
 CI rehearses the same migration with the v0.5.0 binary, an existing post and
