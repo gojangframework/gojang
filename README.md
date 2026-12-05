@@ -55,11 +55,13 @@ app/
 
 Install Go 1.26 or newer. SQLite ships with the application through the pure Go
 driver, so building, running, testing, migrating, and seeding require no C compiler.
-The example database URL is `sqlite://./dev.db`.
+The example database URL is `sqlite://./dev.db`. Install [Task](https://taskfile.dev/installation/)
+to follow the steps below.
 
-1. **Clone the repository:**
+1. **Clone the repository and open it:**
    ```bash
    git clone https://github.com/gojangframework/gojang
+   cd gojang
    ```
 
 2. **Copy environment file:**
@@ -76,10 +78,12 @@ The example database URL is `sqlite://./dev.db`.
    ```bash
    task schema-gen
    ```
-5. **Run the application in dev mode:**
+5. **Run the application:**
    ```bash
-   task dev
+   task run
    ```
+
+   If you installed Air, use `task dev` for live reload.
 
 6. **Visit:** http://localhost:8080
 
@@ -89,10 +93,8 @@ before starting the web server. See the [migration guide](docs/taskfile-guide.md
 
 ## 🌱 First Admin Login (Seed)
 
-You need to run seed program to insert the first admin account
-   ```bash
-   task seed
-   ```
+Run `task seed` after Ent startup or `task migrate` has initialized the schema.
+It prompts for the first admin account.
 
 ## ⚒️ Installation
 

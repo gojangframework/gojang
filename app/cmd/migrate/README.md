@@ -2,8 +2,9 @@
 
 The command applies versioned SQL to SQLite or PostgreSQL using golang-migrate.
 It reads `DATABASE_URL` from the environment or `.env` and embeds the SQL migrations
-in the binary. Migration jobs only need database configuration. SQLite uses `modernc.org/sqlite` through golang-migrate's
-`database/sqlite` adapter. Go 1.26 or newer is sufficient to build either driver.
+in the binary. Migration jobs only need database configuration. SQLite uses
+`modernc.org/sqlite` through golang-migrate's `database/sqlite` adapter. Go 1.26.0
+or newer can build the migration command without a C compiler.
 
 ## Usage
 
@@ -27,10 +28,11 @@ Run the command directly with `go run ./app/cmd/migrate up` or
 | PostgreSQL | `postgres://user:password@localhost:5432/gojang?sslmode=disable` |
 
 For SQLite URI options such as `mode` or `cache`, include `file:` after
-`sqlite://` and specify each URI option once. Use `cache=shared` for in-memory databases so every pooled connection
-can see the same data. Gojang enables foreign keys on each connection and writes SQLite
-timestamps with fractional seconds and a numeric offset. The default busy
-timeout is 5,000 milliseconds and synchronous mode is `NORMAL`. See the
+`sqlite://` and specify each URI option once. Use `cache=shared` for in-memory
+databases so every pooled connection sees the same data. Gojang enables foreign
+keys on each connection and writes SQLite timestamps with fractional seconds
+and a numeric offset. The default busy timeout is 5,000 milliseconds and
+synchronous mode is `NORMAL`. See the
 [modernc driver documentation](https://pkg.go.dev/modernc.org/sqlite@v1.64.0#Driver.Open)
 for driver options.
 
@@ -39,7 +41,11 @@ for driver options.
 Choose a schema workflow when configuring a new database. Startup migration
 uses Ent by default. For versioned SQL, set `AUTO_MIGRATE=false` and apply
 migrations before starting the web server or seeding the first admin. With
-`AUTO_MIGRATE=false`, the web server checks the schema at startup without applying changes.
+`AUTO_MIGRATE=false`, the web server checks the schema before serving requests.
+
+The bundled SQL baselines target fresh databases. If your app already has
+versioned migrations, keep its applied files and migration history. Back up the
+database before making schema changes.
 
 The CLI selects `app/gojang/models/migrations/sqlite/` or
 `app/gojang/models/migrations/postgres/` from the configured database.
@@ -48,8 +54,10 @@ uses the `schema_migrations` table to record applied versions.
 
 Use `task migrate-create name=add_products` for SQLite or
 `task migrate-create name=add_products dialect=postgres` for PostgreSQL. Edit
-both the up and down SQL files. SQLite migrations run inside a transaction
-supplied by golang-migrate, so omit explicit transaction statements.
+both the up and down SQL files. The command checks that every migration has
+both files before it runs. SQLite migrations run inside a transaction supplied
+by golang-migrate, so omit explicit transaction statements. A failed migration
+can leave the version marked dirty, which blocks subsequent runs until repaired.
 
 See the [Taskfile guide](../../../docs/taskfile-guide.md#database-migration-commands)
 for standalone CLI installation and troubleshooting.

@@ -855,8 +855,9 @@ with `DATABASE_URL=sqlite://./dev.db`.
 
 Set `AUTO_MIGRATE=false` when versioned SQL owns the schema. Apply migrations
 against the target database once per release before starting the web processes.
-From the release source, use `task migrate`. You can also ship a standalone
-migration binary to run in the same environment as the web binary.
+The web application checks the schema before serving requests. From the release
+source, use `task migrate`. You can also build a standalone migration binary for
+a job that has access to the database.
 
 ```bash
 CGO_ENABLED=0 go build -o gojang-migrate ./app/cmd/migrate

@@ -523,14 +523,8 @@ Install Air:
 go install github.com/air-verse/air@latest
 ```
 
-Then run:
-```bash
-task dev
-# or
-air
-```
-
-Air will automatically restart your server when you save changes to your Go files!
+Run `task dev` to select the appropriate Air configuration for your platform
+and restart the server when Go files change.
 
 ### 3. Database Migrations
 
