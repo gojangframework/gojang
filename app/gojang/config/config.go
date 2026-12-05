@@ -10,6 +10,7 @@ import (
 
 type Config struct {
 	DatabaseURL  string   `env:"DATABASE_URL,required"`
+	AutoMigrate  bool     `env:"AUTO_MIGRATE" envDefault:"true"`
 	SessionKey   string   `env:"SESSION_KEY,required"`
 	Debug        bool     `env:"DEBUG" envDefault:"false"`
 	DevHost      string   `env:"DEVHOST" envDefault:"0.0.0.0"`
@@ -60,15 +61,25 @@ type Config struct {
 	RecaptchaAllowedHostnames    []string `env:"RECAPTCHA_ALLOWED_HOSTNAMES" envSeparator:","`
 }
 
-func Load() (*Config, error) {
-	// Try to load .env file, fall back to .env.example for development
+func loadDotEnv() {
+	// Use the example file as a development fallback.
 	if err := godotenv.Load(); err != nil {
-		// If .env doesn't exist, try .env.example
-		if err := godotenv.Load(".env.example"); err != nil {
-			// Silently use environment variables only
-		}
+		_ = godotenv.Load(".env.example")
 	}
+}
 
+// LoadDatabaseURL loads database configuration for commands that only need a connection.
+func LoadDatabaseURL() (string, error) {
+	loadDotEnv()
+	var cfg struct {
+		DatabaseURL string `env:"DATABASE_URL,required,notEmpty"`
+	}
+	err := env.Parse(&cfg)
+	return cfg.DatabaseURL, err
+}
+
+func Load() (*Config, error) {
+	loadDotEnv()
 	cfg := &Config{}
 	if err := env.Parse(cfg); err != nil {
 		return nil, err

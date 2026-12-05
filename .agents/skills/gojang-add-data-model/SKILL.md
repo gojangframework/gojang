@@ -35,8 +35,8 @@ Use this skill to add an application resource with database-backed behavior.
 
 - Keep auth token fields on `app/schema/user.go`: `is_email_verified`, sensitive nullable `email_verification_token`, nullable `email_verification_expiry`, sensitive nullable `password_reset_token`, and nullable `password_reset_expiry`.
 - Add unique indexes for token fields when adding auth-token columns so verification and reset lookup stays direct and unambiguous.
-- Mark existing users verified in migrations that introduce email verification so current accounts are not locked out.
-- Run `go generate ./app/gojang/models` after auth schema changes and include matching SQL migrations under `app/gojang/models/migrations/`.
+- Run `go generate ./app/gojang/models` after auth schema changes. If the app uses versioned SQL, add matching files in `app/gojang/models/migrations/sqlite/` and `app/gojang/models/migrations/postgres/` for the backends it supports.
+- Test the SQL against the Ent schema and keep already-applied migrations stable.
 
 ## Admin Integration
 

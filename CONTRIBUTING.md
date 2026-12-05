@@ -32,7 +32,7 @@ What actually happened.
 
 **Environment:**
 - OS: [e.g. Windows 11, macOS 13, Ubuntu 22.04]
-- Go Version: [e.g. 1.21.5]
+- Go Version: [e.g. 1.26.0]
 - Gojang Version: [e.g. commit hash or tag]
 
 **Additional Context:**
@@ -65,16 +65,19 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 ### Running Tests
 
+Use Go 1.26 or newer. `task test` runs the suite with cgo disabled.
+
 ```bash
-# Run all tests
+export CGO_ENABLED=0
 go test ./...
-
-# Run with coverage
 go test -cover ./...
-
-# Run specific package
-go test ./gojang/http/handlers
+go test ./app/gojang/http/handlers
 ```
+
+In PowerShell, set `$env:CGO_ENABLED = '0'` before the same Go commands.
+The separate Linux race job uses `CGO_ENABLED=1` and a C compiler.
+To run the PostgreSQL migration test locally, set `GOJANG_TEST_POSTGRES_URL`
+to a test database URL whose user can create schemas.
 
 ### Code Style
 

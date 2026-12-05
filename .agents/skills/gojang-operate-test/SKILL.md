@@ -21,7 +21,7 @@ task migrate-down
 task seed
 ```
 
-Use plain Go fallbacks when needed:
+Use Go 1.26 or newer. Task sets `CGO_ENABLED=0`. For plain Go commands, set it in the shell first (`export CGO_ENABLED=0` in Bash or `$env:CGO_ENABLED = '0'` in PowerShell):
 
 ```bash
 go run ./app/cmd/web
@@ -44,15 +44,16 @@ go run ./app/cmd/seed/main.go
 ## Migration And Generation Rules
 
 - Run `go generate ./app/gojang/models` after Ent schema changes.
-- Use `task migrate-create name=<snake_case_name>` for new SQL migration files when explicit migrations are needed.
-- Auto-migration runs on app startup through `db.AutoMigrate`.
+- Use `task migrate-create name=<snake_case_name>` for SQLite and add `dialect=postgres` for PostgreSQL. Each dialect has an embedded SQL migration directory.
+- Start with a new database and choose either Ent startup migration (the default) or versioned SQL. For versioned SQL, set `AUTO_MIGRATE=false` and apply `task migrate` before running web or seed.
+- Ordinary builds and tests use pure Go SQLite. The separate race suite uses `CGO_ENABLED=1` and a C compiler.
 - Do not delete or rewrite existing migrations unless the user explicitly asks and the change is safe for the current project state.
 
 ## Environment Checks
 
 - Local config comes from `.env`; example defaults live in `.env.example`.
 - Server address is built from `DEVHOST` and `PORT`.
-- SQLite and PostgreSQL are supported through `DATABASE_URL`.
+- Use `DATABASE_URL=sqlite://./dev.db` for the pure Go SQLite driver, or a `postgres://` URL for PostgreSQL.
 - Auth email links use `APP_BASE_URL`.
 - Email delivery uses SES first when `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_REGION`, and `AWS_SES_FROM_EMAIL_ADDRESS` are configured.
 - SMTP remains the fallback when SES is incomplete and `SMTP_HOST` is configured.

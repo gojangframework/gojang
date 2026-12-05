@@ -5,7 +5,7 @@
             <button onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="modal-close">&times;</button>
         </div>
 
-        <form hx-put="/posts/{{.Data.Post.ID}}" hx-target="#post-{{.Data.Post.ID}}" hx-swap="outerHTML" hx-on::after-request="if(event.detail.successful) document.getElementById('modal').innerHTML = ''" class="form">
+        <form hx-put="/posts/{{.Data.Post.ID}}" hx-target="#post-{{.Data.Post.ID}}" hx-swap="outerHTML" class="form">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             
             <div class="form-group">

@@ -4,6 +4,10 @@ This guide provides documentation for the Taskfile commands available in the Goj
 
 ## Prerequisites
 
+Use Go 1.26 or newer. Task sets `CGO_ENABLED=0` for builds, development, regular
+tests, migrations, and seeding. For direct Go commands, use `export CGO_ENABLED=0`
+in Bash or `$env:CGO_ENABLED = '0'` in PowerShell.
+
 Install Task (if not already installed):
 
 **macOS/Linux:**
@@ -33,6 +37,13 @@ Run `task --list` to see all available tasks.
 ---
 
 ## Database Migration Commands
+
+Choose one schema workflow per new database. Use `AUTO_MIGRATE=true` (the default)
+to let Ent create and update the schema at web startup. For versioned SQL, set
+`AUTO_MIGRATE=false` and run `task migrate` before starting the web server or
+seeding the admin. SQLite and PostgreSQL each have a baseline that matches the
+current Ent schema. See the [migration command guide](../app/cmd/migrate/README.md)
+for connection examples.
 
 ### task migrate
 
@@ -83,53 +94,21 @@ task: [migrate-down] go run ./app/cmd/migrate/main.go down
 
 ### task migrate-create
 
-Creates a new migration file pair (up and down).
+Creates an up and down SQL file in the selected database dialect's directory.
+Install the standalone `migrate` command first. Its `create` command needs no
+database build tags.
 
-**Usage:**
 ```bash
-task migrate-create name=<migration_name>
+go install github.com/golang-migrate/migrate/v4/cmd/migrate@v4.19.0
+task migrate-create name=add_products
+task migrate-create name=add_products dialect=postgres
 ```
 
-**Parameters:**
-- `name` - Name for the migration (e.g., `add_products_table`, `add_user_status_field`)
-
-**Output:**
-Creates two files in `app/gojang/models/migrations/`:
-- `NNNNNN_<name>.up.sql` - Migration to apply changes
-- `NNNNNN_<name>.down.sql` - Migration to rollback changes
-
-**Example:**
-```bash
-$ task migrate-create name=add_products_table
-task: [migrate-create] migrate create -ext sql -dir app/gojang/models/migrations -seq add_products_table
-/home/runner/work/gojang-dev/gojang-dev/app/gojang/models/migrations/000002_add_products_table.up.sql
-/home/runner/work/gojang-dev/gojang-dev/app/gojang/models/migrations/000002_add_products_table.down.sql
-```
-
-**Next Steps:**
-1. Edit the `.up.sql` file to add your schema changes
-2. Edit the `.down.sql` file to add the rollback logic
-3. Run `task migrate` to apply the new migration
-
-**Example Migration Files:**
-
-`000002_add_products_table.up.sql`:
-```sql
-CREATE TABLE IF NOT EXISTS products (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    description TEXT,
-    price REAL NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX IF NOT EXISTS idx_products_name ON products(name);
-```
-
-`000002_add_products_table.down.sql`:
-```sql
-DROP TABLE IF EXISTS products;
-```
+SQLite is the default dialect. The files go under
+`app/gojang/models/migrations/sqlite/` or `app/gojang/models/migrations/postgres/`.
+Write SQL for the selected backend and match the generated Ent schema. Commit
+both migration files and test applying and rolling them back on a development
+database managed by versioned SQL.
 
 ---
 
@@ -186,102 +165,30 @@ task run
 
 ---
 
-## Migration Workflow
+## Versioned Migration Workflow
 
-### 1. Creating a New Migration
+1. Update `app/schema/`, run `task schema-gen`, and generate a migration pair for each backend your app supports.
+2. Write and review the SQL. Follow the existing initial migration for that dialect, including UUIDs and indexes.
+3. Run `task migrate` against a fresh or already versioned test database. Test `task migrate-down` and then reapply.
+4. Back up the target database before deployment. Apply `task migrate` once before starting the new web processes with `AUTO_MIGRATE=false`.
 
-When you need to add or modify database schema:
+Keep applied migration files stable. Commit a new pair for each subsequent schema change.
+For SQLite backups you can optionally use the standalone `sqlite3` shell with
+`sqlite3 app.db ".backup backup.db"`. PostgreSQL has `pg_dump`.
 
-```bash
-# Create migration files
-task migrate-create name=add_email_verification
+### Inspecting a migration version
 
-# Edit the generated files
-# - app/gojang/models/migrations/NNNNNN_add_email_verification.up.sql
-# - app/gojang/models/migrations/NNNNNN_add_email_verification.down.sql
-
-# Apply the migration
-task migrate
-```
-
-### 2. Rolling Back a Migration
-
-If something goes wrong or you need to undo changes:
+For version or dirty-state inspection, install the standalone migration CLI
+with the relevant pure Go drivers. The build tags are `sqlite` and `postgres`.
 
 ```bash
-# Rollback the last migration
-task migrate-down
-
-# Fix the migration files if needed
-# Then reapply
-task migrate
+go install -tags 'sqlite postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.19.0
+migrate -path app/gojang/models/migrations/sqlite -database "sqlite://app.db" version
 ```
 
-### 3. Development to Production
-
-**Development:**
-- Use `task migrate` to apply migrations
-- Test thoroughly
-- Commit migration files to version control
-
-**Production:**
-- Pull latest code with migration files
-- Run `task migrate` to apply new migrations
-- Backup database before running migrations!
-
----
-
-## Tips and Best Practices
-
-### Migration Best Practices
-
-1. **Always create both up and down migrations** - This allows you to rollback if needed
-
-2. **Use IF EXISTS / IF NOT EXISTS** - Makes migrations idempotent and safer to rerun
-
-3. **Test migrations locally first** - Always test on a development database before production
-
-4. **Backup before migrating** - Especially in production environments
-   ```bash
-   # SQLite backup
-   sqlite3 app.db ".backup backup.db"
-   
-   # PostgreSQL backup
-   pg_dump -U gojang gojang > backup.sql
-   ```
-
-5. **Never modify existing migrations** - Once a migration is applied, create a new one to make changes
-
-6. **Use sequential naming** - The `migrate-create` command automatically creates sequential numbers
-
-7. **Keep migrations small and focused** - One logical change per migration
-
-### Troubleshooting
-
-**Problem:** `migrate` command not found when running `task migrate-create`
-
-**Solution:** Install golang-migrate CLI:
-```bash
-go install -tags 'sqlite3' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
-```
-
-**Problem:** Migration fails with "dirty database"
-
-**Solution:** This happens when a migration partially fails. You can force the version:
-```bash
-# Check current version
-migrate -path app/gojang/models/migrations -database "sqlite://app.db" version
-
-# Force to a specific version (use with caution!)
-migrate -path app/gojang/models/migrations -database "sqlite://app.db" force VERSION
-```
-
-**Problem:** Need to see migration status
-
-**Solution:** You can use the migrate CLI directly:
-```bash
-migrate -path app/gojang/models/migrations -database "sqlite://app.db" version
-```
+Use the `postgres` directory and PostgreSQL URL for a PostgreSQL database. If
+a database is marked dirty, inspect and repair the schema before using the CLI's
+`force VERSION` command. `force` sets the recorded version without running SQL.
 
 ---
 

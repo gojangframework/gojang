@@ -5,9 +5,64 @@ on:
     branches: [ main ]
 
 jobs:
-  test:
-    name: Run Tests
+  cgo-free:
+    name: Compiler-free build and tests (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build web, migrate, and seed
+        run: go build ./app/cmd/...
+      - name: Run tests
+        run: go test ./...
+      - name: Check for the old SQLite driver
+        shell: bash
+        run: |
+          deps=$(go list -deps -test ./...)
+          if grep -Fxq 'github.com/mattn/go-sqlite3' <<< "$deps"; then
+            echo "Application or test code still imports the old SQLite driver"
+            exit 1
+          fi
+
+  postgres:
+    name: PostgreSQL migrations without cgo
     runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: '0'
+      GOJANG_TEST_POSTGRES_URL: postgres://gojang:gojang@127.0.0.1:5432/gojang?sslmode=disable
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gojang
+          POSTGRES_PASSWORD: gojang
+          POSTGRES_DB: gojang
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gojang -d gojang"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -v -run '^TestPostgresMigrationBaseline$' ./app/cmd/migrate
+
+  test:
+    name: Race tests and security checks
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: '1'
     
     steps:
     - name: Checkout code
@@ -16,7 +71,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.26.0'
+        go-version-file: go.mod
     
     - name: Cache Go modules
       uses: actions/cache@v4

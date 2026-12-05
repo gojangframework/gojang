@@ -343,66 +343,57 @@ func TestAuthHandler_LoginPOST(t *testing.T) {
 
 ### Setup Test Database
 
-```go
-// app/gojang/models/testing.go
-package models
+Use the same database client as the app. A unique named SQLite URI gives each
+test an isolated in-memory database shared by its pooled connections.
 
+```go
 import (
-    "context"
     "testing"
-    
-    "entgo.io/ent/dialect"
-    _ "github.com/mattn/go-sqlite3"
+
+    "github.com/gojangframework/gojang/app/gojang/models"
+    "github.com/gojangframework/gojang/app/gojang/models/db"
+    "github.com/gojangframework/gojang/app/gojang/utils"
+    "github.com/google/uuid"
 )
 
-// NewTestClient creates a test database client
-func NewTestClient(t *testing.T) *Client {
+func NewTestClient(t *testing.T) *models.Client {
     t.Helper()
-    
-    // Use in-memory SQLite for tests
-    client, err := NewClient(Options{
-        Driver: dialect.SQLite,
-        DSN:    "file:ent?mode=memory&cache=shared&_fk=1",
-    })
+
+    databaseURL := "sqlite://file:" + uuid.NewString() + "?mode=memory&cache=shared"
+    client, err := db.NewClient(databaseURL)
     if err != nil {
-        t.Fatalf("Failed to create test client: %v", err)
+        t.Fatal(err)
     }
-    
-    // Run migrations
-    ctx := context.Background()
-    if err := client.Schema.Create(ctx); err != nil {
-        t.Fatalf("Failed to create schema: %v", err)
+    t.Cleanup(func() { client.Close() })
+    if err := db.AutoMigrate(t.Context(), client); err != nil {
+        t.Fatal(err)
     }
-    
-    // Cleanup after test
-    t.Cleanup(func() {
-        client.Close()
-    })
-    
+
     return client
 }
 
-// CreateTestUser creates a user for testing
-func CreateTestUser(t *testing.T, client *Client) *User {
+func CreateTestUser(t *testing.T, client *models.Client) *models.User {
     t.Helper()
-    
-    hash, err := utils.HashPassword("password123")
+
+    hash, err := utils.HashPassword("TestPassword!")
     if err != nil {
-        t.Fatalf("Failed to hash password: %v", err)
+        t.Fatal(err)
     }
-    
-    user, err := client.User.Create().
+    created, err := client.User.Create().
         SetEmail("test@example.com").
         SetPasswordHash(hash).
-        Save(context.Background())
-    
+        Save(t.Context())
     if err != nil {
-        t.Fatalf("Failed to create test user: %v", err)
+        t.Fatal(err)
     }
-    
-    return user
+    return created
 }
 ```
+
+Use `task test` for compiler-free tests. For direct Go commands, set
+`CGO_ENABLED=0` and run `go test ./...`. CI also checks migrations against
+PostgreSQL. To run that test locally, set `GOJANG_TEST_POSTGRES_URL` to a test
+database whose user can create schemas.
 
 ### Database Operation Tests
 
@@ -682,7 +673,7 @@ func NewTestSetup(t *testing.T) *TestSetup {
     t.Helper()
     
     return &TestSetup{
-        Client:         models.NewTestClient(t),
+        Client:         NewTestClient(t),
         SessionManager: scs.New(),
         Renderer:       mustRenderer(t),
     }
@@ -1135,12 +1126,14 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: '1.21'
+        go-version-file: go.mod
     
     - name: Install dependencies
       run: go mod download
     
-    - name: Run tests
+    - name: Run race tests
+      env:
+        CGO_ENABLED: '1'
       run: go test -v -race -coverprofile=coverage.out ./...
     
     - name: Check coverage

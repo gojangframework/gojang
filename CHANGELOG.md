@@ -1,3 +1,7 @@
+Unreleased
+- Build, run, test, migrate, and seed Gojang without a C compiler using modernc.org/sqlite.
+- Bootstrap new SQLite and PostgreSQL databases with Ent or matching versioned SQL migrations.
+
 v0.3.3 - 11/1/2026
 - Bump golang.org/x/crypto from 0.42.0 to 0.52.0
 
