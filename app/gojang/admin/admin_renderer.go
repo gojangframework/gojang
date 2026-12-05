@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"reflect"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
 	"github.com/gojangframework/gojang/app/gojang/models"
 
+	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/justinas/nosurf"
 )
 
@@ -57,6 +59,23 @@ func NewAdminRenderer(debug bool) (*AdminRenderer, error) {
 
 func parseAdminTemplates() (map[string]*template.Template, error) {
 	funcMap := template.FuncMap{
+		"submittedInput": func(values interface{}, name, fallback string) string {
+			if v, ok := values.(url.Values); ok {
+				return v.Get(name)
+			}
+			return fallback
+		},
+		"submittedBool": func(values interface{}, name string, fallback bool) bool {
+			if v, ok := values.(url.Values); ok {
+				for _, value := range v[name] {
+					if value == "true" {
+						return true
+					}
+				}
+				return false
+			}
+			return fallback
+		},
 		"add": func(a, b int) int { return a + b },
 		"sub": func(a, b int) int { return a - b },
 		"mul": func(a, b int) int { return a * b },
@@ -267,12 +286,7 @@ func (r *AdminRenderer) Render(w http.ResponseWriter, req *http.Request, name st
 
 // RenderError renders an error message (as a simple fragment)
 func (r *AdminRenderer) RenderError(w http.ResponseWriter, req *http.Request, status int, message string) {
-	w.WriteHeader(status)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprintf(w, `<div class="error">
-		<h2>Error %d</h2>
-		<p>%s</p>
-	</div>`, status, message)
+	htmxresponse.Error(w, req, status, message)
 }
 
 // extractFieldValue extracts a field value from a struct using reflection

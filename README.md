@@ -193,6 +193,9 @@ Includes:
 
 ### HTMX Integration
 
+Gojang bundles HTMX 4.0.2 locally. See the [migration guide](docs/htmx4-migration.md)
+for response contracts, browser tests, and upgrade instructions.
+
 Dynamic interactions without writing JavaScript:
 
 ```html

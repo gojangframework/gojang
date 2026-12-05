@@ -388,3 +388,38 @@ func TestTemplateFuncContains(t *testing.T) {
 		})
 	}
 }
+
+func TestHTMX4FullPageNegotiation(t *testing.T) {
+	renderer, err := NewRenderer(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"", "partial", "full"} {
+		t.Run(mode, func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/", nil)
+			req.Header.Set("HX-Request", "true")
+			req.Header.Set("HX-Request-Type", mode)
+			w := httptest.NewRecorder()
+			if err := renderer.Render(w, req, "home.html", nil); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(w.Body.String(), "<!DOCTYPE html>") != (mode == "full") {
+				t.Fatalf("incorrect full/partial rendering for %q", mode)
+			}
+			if !strings.Contains(w.Header().Get("Vary"), "HX-Request-Type") {
+				t.Fatal("missing Vary")
+			}
+		})
+	}
+}
+func TestErrorContentTypeCommittedBeforeStatus(t *testing.T) {
+	renderer, err := NewRenderer(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	renderer.RenderError(w, httptest.NewRequest("GET", "/", nil), 404, "<script>bad</script>")
+	if w.Code != 404 || !strings.HasPrefix(w.Result().Header.Get("Content-Type"), "text/html") || strings.Contains(w.Body.String(), "<script>bad") {
+		t.Fatal("invalid error response")
+	}
+}

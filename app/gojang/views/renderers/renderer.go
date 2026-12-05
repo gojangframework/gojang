@@ -20,6 +20,7 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/views"
 
+	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/justinas/nosurf"
 )
 
@@ -432,14 +433,16 @@ func formatNumber(value interface{}) string {
 
 // Render renders a template
 func (r *Renderer) Render(w http.ResponseWriter, req *http.Request, name string, data *TemplateData) error {
+	htmxresponse.Vary(w)
 	data = r.prepareTemplateData(req, data, false)
+	fragmentRequest := data.IsHX && req.Header.Get("HX-Request-Type") != "full"
 	r.reloadTemplates()
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 	// Check if htmx request for partial
 	partialName := name + ".partial.html"
-	if data.IsHX {
+	if fragmentRequest {
 		r.mu.RLock()
 		tmpl, ok := r.templates[partialName]
 		r.mu.RUnlock()
@@ -458,15 +461,15 @@ func (r *Renderer) Render(w http.ResponseWriter, req *http.Request, name string,
 	}
 
 	// Fragment templates (partials) render directly
-	isFragment := data.IsHX && strings.Contains(name, ".partial.html")
+	isFragment := strings.Contains(name, ".partial.html")
 
 	if isFragment {
 		// Execute the fragment template directly (no base.html wrapper)
 		return tmpl.Execute(w, data)
 	}
 
-	// For htmx requests to full pages, render only the content block
-	if data.IsHX {
+	// Element-targeted HTMX requests receive only the content block.
+	if fragmentRequest {
 		// Execute just the "content" block without base.html wrapper
 		return tmpl.ExecuteTemplate(w, "content", data)
 	}
@@ -571,13 +574,12 @@ func (r *Renderer) reloadTemplates() {
 
 // RenderError renders an error page
 func (r *Renderer) RenderError(w http.ResponseWriter, req *http.Request, status int, message string) {
-	w.WriteHeader(status)
-	data := &TemplateData{
-		Title: fmt.Sprintf("Error %d", status),
-		Data: map[string]interface{}{
-			"Status":  status,
-			"Message": message,
-		},
+	if req.Header.Get("HX-Request") == "true" {
+		htmxresponse.Error(w, req, status, message)
+		return
 	}
-	_ = r.Render(w, req, "error.html", data)
+	data := &TemplateData{Title: fmt.Sprintf("Error %d", status), Data: map[string]interface{}{"Status": status, "Message": message}}
+	if err := htmxresponse.Render(w, status, func(out http.ResponseWriter) error { return r.Render(out, req, "error.html", data) }); err != nil {
+		htmxresponse.Error(w, req, http.StatusInternalServerError, "Failed to render error")
+	}
 }

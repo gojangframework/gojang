@@ -81,7 +81,7 @@ This document outlines the security features currently implemented in the Gojang
 
 1. **Content-Security-Policy (CSP)**
    - `default-src 'self'` - Only load resources from same origin
-   - `script-src 'self' 'unsafe-inline' https://unpkg.com` - Script sources
+   - `script-src 'self' 'unsafe-inline'` - Script sources
    - `style-src 'self' 'unsafe-inline'` - Style sources
    - `img-src 'self' data: https:` - Image sources
    - `frame-ancestors 'none'` - Clickjacking protection

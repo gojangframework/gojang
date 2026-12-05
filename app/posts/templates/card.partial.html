@@ -12,7 +12,7 @@
         <div class="post-actions">
             <button 
                 hx-get="/posts/{{.Data.Post.ID}}/edit" 
-                hx-target="#modal" 
+                hx-target="#modal" hx-sync="#modal:replace"
                 hx-swap="innerHTML"
                 class="btn-sm btn-secondary">
                 {{t . "edit"}}

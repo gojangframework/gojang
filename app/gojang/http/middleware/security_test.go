@@ -21,7 +21,7 @@ func TestSecurityHeaders_DefaultCSP(t *testing.T) {
 	csp := rec.Header().Get("Content-Security-Policy")
 	for _, want := range []string{
 		"default-src 'self'",
-		"script-src 'self' 'unsafe-inline' https://unpkg.com",
+		"script-src 'self' 'unsafe-inline'",
 		"frame-src 'self'",
 		"frame-ancestors 'none'",
 	} {
@@ -135,7 +135,7 @@ func TestSecurityHeaders_RecaptchaCSP(t *testing.T) {
 
 	csp := rec.Header().Get("Content-Security-Policy")
 	for _, want := range []string{
-		"script-src 'self' 'unsafe-inline' https://unpkg.com https://www.google.com https://www.gstatic.com",
+		"script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com",
 		"connect-src 'self' https://www.google.com https://www.gstatic.com",
 		"frame-src 'self' https://www.google.com",
 	} {

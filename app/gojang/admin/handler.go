@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/models"
 )
 
@@ -106,18 +107,24 @@ func (h *Handler) Workspace(w http.ResponseWriter, r *http.Request) {
 	h.renderWorkspace(w, r, chi.URLParam(r, "resource"))
 }
 
-// Grid renders only the data grid partial for a resource.
+// Grid renders the grid and, for HTMX, its associated toolbar count.
 func (h *Handler) Grid(w http.ResponseWriter, r *http.Request) {
+	htmxresponse.Vary(w)
 	data, err := h.resourcePageData(r, chi.URLParam(r, "resource"))
 	if err != nil {
 		h.Renderer.RenderError(w, r, http.StatusNotFound, err.Error())
 		return
 	}
 	data.View = workspaceViewGrid
-	h.Renderer.Render(w, r, "workspace_grid.partial.html", &TemplateData{
-		Title: data.Config.NamePlural,
-		Data:  map[string]interface{}{"Grid": data},
-	})
+	name := "workspace_grid.partial.html"
+	if r.Header.Get("HX-Request") == "true" {
+		name = "grid_response.partial.html"
+	}
+	if err := htmxresponse.Render(w, http.StatusOK, func(out http.ResponseWriter) error {
+		return h.Renderer.Render(out, r, name, &TemplateData{Title: data.Config.NamePlural, Data: map[string]interface{}{"Grid": data}})
+	}); err != nil {
+		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render grid")
+	}
 }
 
 // RecordDrawer renders the full record editor drawer.
@@ -210,7 +217,7 @@ func (h *Handler) SaveRecord(w http.ResponseWriter, r *http.Request) {
 	if len(errors) > 0 {
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "record_drawer.partial.html", &TemplateData{
+		h.renderDrawerValidation(w, r, &TemplateData{
 			Title:  "Edit " + config.Name,
 			Errors: errors,
 			Data: map[string]interface{}{
@@ -226,7 +233,7 @@ func (h *Handler) SaveRecord(w http.ResponseWriter, r *http.Request) {
 	if err := h.rejectProtectedRecordMutations(config, record, data); err != nil {
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "record_drawer.partial.html", &TemplateData{
+		h.renderDrawerValidation(w, r, &TemplateData{
 			Title:  "Edit " + config.Name,
 			Errors: map[string]string{"_general": err.Error()},
 			Data: map[string]interface{}{
@@ -242,7 +249,7 @@ func (h *Handler) SaveRecord(w http.ResponseWriter, r *http.Request) {
 	if err := config.UpdateFunc(r.Context(), id, data); err != nil {
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "record_drawer.partial.html", &TemplateData{
+		h.renderDrawerValidation(w, r, &TemplateData{
 			Title:  "Edit " + config.Name,
 			Errors: map[string]string{"_general": err.Error()},
 			Data: map[string]interface{}{
@@ -255,8 +262,7 @@ func (h *Handler) SaveRecord(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	w.Header().Set("HX-Trigger", "closeRecordDrawer")
-	h.Grid(w, r)
+	h.renderMutation(w, r)
 }
 
 // CreateRecord creates a record from the drawer/new-row form and refreshes the grid.
@@ -269,7 +275,7 @@ func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) {
 	if len(errors) > 0 {
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "record_drawer.partial.html", &TemplateData{
+		h.renderDrawerValidation(w, r, &TemplateData{
 			Title:  "New " + config.Name,
 			Errors: errors,
 			Data: map[string]interface{}{
@@ -284,7 +290,7 @@ func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) {
 	if err := h.rejectProtectedRecordMutations(config, nil, data); err != nil {
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "record_drawer.partial.html", &TemplateData{
+		h.renderDrawerValidation(w, r, &TemplateData{
 			Title:  "New " + config.Name,
 			Errors: map[string]string{"_general": err.Error()},
 			Data: map[string]interface{}{
@@ -299,7 +305,7 @@ func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) {
 	if _, err := config.CreateFunc(r.Context(), data); err != nil {
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
-		h.Renderer.Render(w, r, "record_drawer.partial.html", &TemplateData{
+		h.renderDrawerValidation(w, r, &TemplateData{
 			Title:  "New " + config.Name,
 			Errors: map[string]string{"_general": err.Error()},
 			Data: map[string]interface{}{
@@ -311,8 +317,7 @@ func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	w.Header().Set("HX-Trigger", "closeRecordDrawer")
-	h.Grid(w, r)
+	h.renderMutation(w, r)
 }
 
 // NewRecordDrawer renders an empty drawer for record creation.
@@ -356,8 +361,7 @@ func (h *Handler) DeleteRecord(w http.ResponseWriter, r *http.Request) {
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, fmt.Sprintf("Failed to delete %s", config.Name))
 		return
 	}
-	w.Header().Set("HX-Trigger", "closeRecordDrawer")
-	h.Grid(w, r)
+	h.renderMutation(w, r)
 }
 
 // LegacyRedirect redirects old /admin/{model} URLs into the workspace route.
@@ -396,7 +400,13 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 	}
 	page := parsePositiveInt(r.URL.Query().Get("page"), 1)
 	perPage := parseAllowedPerPage(r.URL.Query().Get("per_page"), 50)
-	offset := (page - 1) * perPage
+	// Saturate untrusted page numbers before multiplying, including requests
+	// far beyond the available records. The actual page is clamped below.
+	maxInt := int(^uint(0) >> 1)
+	offset := maxInt - perPage
+	if page <= maxInt/perPage {
+		offset = (page - 1) * perPage
+	}
 	allFields := allWorkspaceFields(config)
 	defaultFields := workspaceFields(config)
 	selectedFields := parseSelectedGridFields(r.URL.Query()["fields"], allFields, defaultFields)
@@ -408,9 +418,18 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 	if err != nil {
 		return nil, err
 	}
-	totalPages := (totalCount + perPage - 1) / perPage
-	if totalPages < 1 {
-		totalPages = 1
+	totalPages := 1
+	if totalCount > 0 {
+		totalPages = (totalCount-1)/perPage + 1
+	}
+	// Deleting the last row on the final page must not strand the user on
+	// an empty page beyond the remaining results.
+	if page > totalPages {
+		page = totalPages
+		records, totalCount, err = h.queryWorkspaceRecords(r, config, filter, sortState, related, perPage, (page-1)*perPage)
+		if err != nil {
+			return nil, err
+		}
 	}
 	return &resourcePageData{
 		Config:         config,
@@ -1328,7 +1347,7 @@ func (h *Handler) editableFormData(r *http.Request, config *ModelConfig, isCreat
 
 func (h *Handler) renderCellError(w http.ResponseWriter, r *http.Request, config *ModelConfig, field FieldConfig, id uuid.UUID, message string) {
 	record, _ := config.QueryByID(r.Context(), id)
-	h.Renderer.Render(w, r, "grid_cell.partial.html", &TemplateData{
+	h.renderCellValidation(w, r, &TemplateData{
 		Errors: map[string]string{field.Name: message},
 		Data: map[string]interface{}{
 			"Config": config,
@@ -1384,4 +1403,42 @@ func (h *Handler) SaveModelOrderPreference(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(`{"success": true}`))
+}
+
+func (h *Handler) renderMutation(w http.ResponseWriter, r *http.Request) {
+	grid, err := h.resourcePageData(r, chi.URLParam(r, "resource"))
+	if err != nil {
+		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to refresh workspace")
+		return
+	}
+	grid.View = workspaceViewGrid
+	err = htmxresponse.Render(w, http.StatusOK, func(out http.ResponseWriter) error {
+		return h.Renderer.Render(out, r, "mutation.partial.html", &TemplateData{Data: map[string]interface{}{"Grid": grid}})
+	})
+	if err != nil {
+		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render workspace")
+	}
+}
+func (h *Handler) renderDrawerValidation(w http.ResponseWriter, r *http.Request, data *TemplateData) {
+	submitted := make(url.Values)
+	for key, values := range r.PostForm {
+		submitted[key] = append([]string(nil), values...)
+	}
+	for _, field := range data.Data["Config"].(*ModelConfig).Fields {
+		if field.Type == FieldTypePassword {
+			delete(submitted, field.Name)
+		}
+	}
+	data.Data["Submitted"] = submitted
+	if err := htmxresponse.Render(w, http.StatusUnprocessableEntity, func(out http.ResponseWriter) error {
+		return h.Renderer.Render(out, r, "record_drawer.partial.html", data)
+	}); err != nil {
+		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render editor")
+	}
+}
+func (h *Handler) renderCellValidation(w http.ResponseWriter, r *http.Request, data *TemplateData) {
+	data.Data["Submitted"] = r.PostForm
+	if err := htmxresponse.Render(w, http.StatusUnprocessableEntity, func(out http.ResponseWriter) error { return h.Renderer.Render(out, r, "grid_cell.partial.html", data) }); err != nil {
+		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render cell")
+	}
 }

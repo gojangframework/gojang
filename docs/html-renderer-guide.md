@@ -574,10 +574,8 @@ func (h *PostHandler) New(w http.ResponseWriter, r *http.Request) {
 func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
     // Create post...
     
-    w.Header().Set("HX-Trigger", "closeModal")
-    w.Header().Set("HX-Retarget", "#posts-list")
-    
-    h.Renderer.Render(w, r, "posts/list.partial.html", data)
+    // Buffer a multi-target success response: refresh list and clear modal.
+    h.renderUpdatedList(w, r, data)
 }
 ```
 
@@ -678,3 +676,8 @@ The Gojang renderer provides:
 - Thread safety is handled automatically via RWMutex
 
 Happy rendering! 🎨
+
+## HTMX 4 rendering
+
+See [the migration guide](htmx4-migration.md) for full-page negotiation and
+multi-target mutation responses.

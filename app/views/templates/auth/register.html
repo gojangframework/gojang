@@ -161,7 +161,7 @@
                     }
                 }
 
-                form.addEventListener('htmx:afterRequest', function() {
+                form.addEventListener('htmx:finally:request', function() {
                     resetRecaptchaState(form.querySelector('button[type="submit"]'));
                 });
             })();

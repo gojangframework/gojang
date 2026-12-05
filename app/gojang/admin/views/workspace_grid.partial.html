@@ -2,7 +2,7 @@
 {{$config := $grid.Config}}
 {{$fields := $grid.Fields}}
 
-<div class="sheet-meta">
+<div class="sheet-meta" data-grid-query="{{gridQuery $grid $grid.Page}}">
     <div class="sheet-view-tabs">
         <a class="sheet-view"
            href="/admin/t/{{$config.Name | lower}}?page={{$grid.Page}}&per_page={{$grid.PerPage}}">Overview</a>
@@ -19,7 +19,7 @@
             <a href="/admin/t/{{$config.Name | lower}}?{{gridQueryWithoutRelated $grid 1}}"
                hx-get="/admin/t/{{$config.Name | lower}}/grid?{{gridQueryWithoutRelated $grid 1}}"
                hx-target="#workspace-grid"
-               hx-swap="innerHTML">Clear</a>
+               hx-swap="innerMorph" hx-sync="#workspace-grid:replace">Clear</a>
         </span>
         {{end}}
     </div>
@@ -32,7 +32,7 @@
                       action="/admin/t/{{$config.Name | lower}}"
                       hx-get="/admin/t/{{$config.Name | lower}}/grid"
                       hx-target="#workspace-grid"
-                      hx-swap="innerHTML">
+                      hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
@@ -72,7 +72,7 @@
                       action="/admin/t/{{$config.Name | lower}}"
                       hx-get="/admin/t/{{$config.Name | lower}}/grid"
                       hx-target="#workspace-grid"
-                      hx-swap="innerHTML">
+                      hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
@@ -106,7 +106,7 @@
                            href="/admin/t/{{$config.Name | lower}}?{{gridQueryWithoutFilter $grid 1}}"
                            hx-get="/admin/t/{{$config.Name | lower}}/grid?{{gridQueryWithoutFilter $grid 1}}"
                            hx-target="#workspace-grid"
-                           hx-swap="innerHTML">Reset</a>
+                           hx-swap="innerMorph" hx-sync="#workspace-grid:replace">Reset</a>
                         {{end}}
                     </div>
                 </form>
@@ -119,7 +119,7 @@
                       action="/admin/t/{{$config.Name | lower}}"
                       hx-get="/admin/t/{{$config.Name | lower}}/grid"
                       hx-target="#workspace-grid"
-                      hx-swap="innerHTML">
+                      hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
@@ -157,7 +157,7 @@
             <button class="primary-toolbar-button"
                 hx-get="/admin/t/{{$config.Name | lower}}/records/new?{{gridQuery $grid $grid.Page}}"
                 hx-target="#record-drawer"
-                hx-swap="innerHTML">+ Add record</button>
+                hx-swap="innerHTML" hx-sync="#record-drawer:replace">+ Add record</button>
             {{end}}
         </div>
 
@@ -166,7 +166,7 @@
               action="/admin/t/{{$config.Name | lower}}"
               hx-get="/admin/t/{{$config.Name | lower}}/grid"
               hx-target="#workspace-grid"
-              hx-swap="innerHTML">
+              hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
             <input type="hidden" name="view" value="grid">
             <input type="hidden" name="page" value="1">
             {{if $grid.Related.Valid}}
@@ -210,7 +210,7 @@
         <tbody>
             {{if $grid.Records}}
                 {{range $index, $record := $grid.Records}}
-                <tr>
+                <tr id="record-{{$config.Name | lower}}-{{getID $record}}">
                     <td class="row-number-col">{{add (mul (sub $grid.Page 1) $grid.PerPage) (add $index 1)}}</td>
                     {{range $fields}}
                         {{template "grid_cell.partial.html" (dict "Config" $config "Field" . "Record" $record "Errors" $.Errors "Page" $grid.Page "PerPage" $grid.PerPage "GridQuery" (gridQuery $grid $grid.Page))}}
@@ -219,7 +219,7 @@
                         <button class="icon-cell-button"
                             hx-get="/admin/t/{{$config.Name | lower}}/records/{{getID $record}}?{{gridQuery $grid $grid.Page}}"
                             hx-target="#record-drawer"
-                            hx-swap="innerHTML">Open</button>
+                            hx-swap="innerHTML" hx-sync="#record-drawer:replace">Open</button>
                     </td>
                 </tr>
                 {{end}}
@@ -237,7 +237,7 @@
                     <button class="add-row-button"
                         hx-get="/admin/t/{{$config.Name | lower}}/records/new?{{gridQuery $grid $grid.Page}}"
                         hx-target="#record-drawer"
-                        hx-swap="innerHTML">Add a new {{$config.Name | lower}}</button>
+                        hx-swap="innerHTML" hx-sync="#record-drawer:replace">Add a new {{$config.Name | lower}}</button>
                 </td>
             </tr>
             {{end}}
@@ -255,7 +255,7 @@
            href="/admin/t/{{$config.Name | lower}}?{{gridQuery $grid (sub $grid.Page 1)}}"
            hx-get="/admin/t/{{$config.Name | lower}}/grid?{{gridQuery $grid (sub $grid.Page 1)}}"
            hx-target="#workspace-grid"
-           hx-swap="innerHTML">Prev</a>
+           hx-swap="innerMorph" hx-sync="#workspace-grid:replace">Prev</a>
         {{else}}
         <span class="sheet-page-button disabled" aria-disabled="true">Prev</span>
         {{end}}
@@ -264,7 +264,7 @@
            href="/admin/t/{{$config.Name | lower}}?{{gridQuery $grid (add $grid.Page 1)}}"
            hx-get="/admin/t/{{$config.Name | lower}}/grid?{{gridQuery $grid (add $grid.Page 1)}}"
            hx-target="#workspace-grid"
-           hx-swap="innerHTML">Next</a>
+           hx-swap="innerMorph" hx-sync="#workspace-grid:replace">Next</a>
         {{else}}
         <span class="sheet-page-button disabled" aria-disabled="true">Next</span>
         {{end}}

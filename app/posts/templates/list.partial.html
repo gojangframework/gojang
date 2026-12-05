@@ -13,14 +13,14 @@
     <div class="post-actions">
         <button 
             hx-get="/posts/{{.ID}}/edit" 
-            hx-target="#modal" 
+            hx-target="#modal" hx-sync="#modal:replace"
             hx-swap="innerHTML"
             class="btn-sm btn-secondary">
             {{t $ "edit"}}
         </button>
         <button 
             hx-get="/posts/{{.ID}}/delete"
-            hx-target="#modal" 
+            hx-target="#modal" hx-sync="#modal:replace"
             hx-swap="innerHTML"
             class="btn-sm btn-danger">
             {{t $ "delete"}}

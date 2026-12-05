@@ -23,7 +23,11 @@ Use this skill to build public server-rendered interfaces and HTMX interactions.
 
 - Open modals with `hx-get`, `hx-target="#modal"` or the existing modal target, and `hx-swap="innerHTML"`.
 - Submit creates with `hx-post`; submit edits with `hx-put`; submit deletes with `hx-delete`.
-- Use `HX-Trigger: closeModal` after successful modal actions.
+- Use HTMX 4.0.2 from the embedded static assets.
+- Return successful multi-target updates with `<hx-partial>`; clear the modal only after success.
+- Return validation fragments with HTTP 422, preserving non-sensitive submitted values.
+- Use `htmx:config:request` and `event.detail.ctx.request.headers` for request headers.
+- Use explicit `:inherited` attributes only when descendants need inherited behavior.
 - Use `HX-Retarget` and `HX-Reswap` when a handler needs to update a list or card different from the original form target.
 - Return validation errors by re-rendering the form partial with `TemplateData.Errors`.
 - Prevent direct browser access to modal-only endpoints when the existing feature does so, by redirecting non-HTMX requests back to the index.

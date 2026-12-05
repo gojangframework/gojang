@@ -6,7 +6,8 @@
     <title>{{block "title" .}}{{t . "app_name"}}{{end}}</title>
     <link rel="icon" type="image/x-icon" href="/static/images/gojang_favicon.png">
     <link rel="stylesheet" href="/static/css/style.css">
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="/static/vendor/htmx/4.0.2/htmx.min.js"></script>
+    <script src="/static/js/gojang-htmx.js"></script>
     <meta name="csrf-token" content="{{.CSRFToken}}">
     {{if .GoogleAnalyticsMeasurementID}}
     <script async src="https://www.googletagmanager.com/gtag/js?id={{.GoogleAnalyticsMeasurementID}}"></script>
@@ -18,33 +19,10 @@
     </script>
     {{end}}
     {{block "head" .}}{{end}}
-    <script>
-        document.addEventListener('htmx:configRequest', function(evt) {
-            const token = document.querySelector('meta[name="csrf-token"]');
-            if (token) {
-                evt.detail.headers['X-CSRF-Token'] = token.content;
-            }
-        });
 
-        document.addEventListener('closeModal', function() {
-            const modal = document.getElementById('modal');
-            if (modal) {
-                modal.innerHTML = '';
-            }
-        });
-
-        document.addEventListener('htmx:afterSwap', function(evt) {
-            const triggerHeader = evt.detail.xhr.getResponseHeader('HX-Trigger');
-            if (triggerHeader && triggerHeader.includes('closeModal')) {
-                const modal = document.getElementById('modal');
-                if (modal) {
-                    modal.innerHTML = '';
-                }
-            }
-        });
-    </script>
 </head>
 <body>
+    <div id="request-errors" aria-live="assertive" class="container"></div>
     {{template "header" .}}
     
     {{if .Flash}}

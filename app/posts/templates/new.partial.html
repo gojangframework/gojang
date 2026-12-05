@@ -1,16 +1,16 @@
-<div class="modal-backdrop" onclick="this.parentElement.innerHTML = ''">
+<div class="modal-backdrop" onclick="gojangCloseEditor('modal')">
     <div class="modal-content" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h3>{{t . "create_new_post"}}</h3>
-            <button onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="modal-close">&times;</button>
+            <button onclick="gojangCloseEditor('modal')" class="modal-close">&times;</button>
         </div>
 
-        <form hx-post="/posts" hx-target=".posts-container" hx-swap="afterbegin" hx-on::after-request="if(event.detail.successful) document.getElementById('modal').innerHTML = ''" class="form">
+        <form hx-post="/posts" hx-target=".posts-container" hx-swap="afterbegin" hx-sync="this:drop" hx-disable="find button[type=submit]" class="form">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             
             <div class="form-group">
                 <label for="subject">{{t . "subject"}}</label>
-                <input type="text" id="subject" name="subject" required maxlength="255">
+                <input type="text" id="subject" name="subject" value="{{.Data.Subject}}" required maxlength="255">
                 {{if index .Errors "Subject"}}
                     <span class="error">{{index .Errors "Subject"}}</span>
                 {{end}}
@@ -18,7 +18,7 @@
 
             <div class="form-group">
                 <label for="body">{{t . "body"}}</label>
-                <textarea id="body" name="body" rows="15" required></textarea>
+                <textarea id="body" name="body" rows="15" required>{{.Data.Body}}</textarea>
                 {{if index .Errors "Body"}}
                     <span class="error">{{index .Errors "Body"}}</span>
                 {{end}}
@@ -31,7 +31,7 @@
             {{end}}
 
             <div class="modal-footer">
-                <button type="button" onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="btn btn-secondary">
+                <button type="button" onclick="gojangCloseEditor('modal')" class="btn btn-secondary">
                     {{t . "cancel"}}
                 </button>
                 <button type="submit" class="btn btn-primary">{{t . "create_post"}}</button>
