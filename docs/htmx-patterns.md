@@ -126,7 +126,6 @@ Create the modal form (e.g., `posts/new.partial.html`):
         <form hx-post="/posts" 
               hx-target=".posts-container" 
               hx-swap="afterbegin"
-              hx-on::after-request="if(event.detail.successful) document.getElementById('modal').innerHTML = ''"
               class="form">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             
@@ -290,8 +289,7 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 ```html
 <form hx-put="/posts/{{.Data.Post.ID}}" 
       hx-target="#post-{{.Data.Post.ID}}" 
-      hx-swap="outerHTML"
-      hx-on::after-request="if(event.detail.successful) document.getElementById('modal').innerHTML = ''">
+      hx-swap="outerHTML">
     <!-- form fields with values -->
 </form>
 ```
@@ -562,12 +560,9 @@ The main target receives normal content, other divs with `hx-swap-oob="true"` up
 
 ### Custom Events
 
-Trigger actions after request completes:
-
-```html
-<form hx-post="/posts"
-      hx-on::after-request="if(event.detail.successful) showSuccessMessage()">
-```
+Send a named event in the success response, such as `HX-Trigger: closeModal`.
+The base template listens for that event and closes the modal. For new
+client-side actions, register a named listener in the page template.
 
 ### HTMX Events
 
@@ -829,7 +824,6 @@ func (h *Handler) RequireAuth(next http.Handler) http.Handler {
 **Problem:** Modal stays open after successful submission
 
 **Solutions:**
-- ✅ Add `hx-on::after-request` to form
 - ✅ Set `HX-Trigger: closeModal` header in handler
 - ✅ Check modal event listener is registered (in `base.html`)
 
@@ -924,7 +918,6 @@ Here's a complete CRUD example combining all patterns:
         <form hx-post="/todos" 
               hx-target="#todos-list" 
               hx-swap="innerHTML"
-              hx-on::after-request="if(event.detail.successful) document.getElementById('modal').innerHTML = ''"
               class="form">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
             

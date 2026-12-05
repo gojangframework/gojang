@@ -79,7 +79,10 @@ Run these commands:
 go generate ./app/gojang/models
 ```
 
-This creates all the database code automatically.
+This generates the Ent model code. By default, the web server applies the schema
+at startup with Ent, including when you use the pure Go SQLite default. If your
+app uses versioned SQL, follow the [migration workflow](taskfile-guide.md#versioned-migration-workflow)
+before restarting the server.
 
 ---
 

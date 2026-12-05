@@ -1,65 +1,55 @@
 # Database Migration Command
 
-This command handles database migrations for the Gojang framework using golang-migrate.
+The command applies versioned SQL to SQLite or PostgreSQL using golang-migrate.
+It reads `DATABASE_URL` from the environment or `.env` and embeds the SQL migrations
+in the binary. Migration jobs only need database configuration. SQLite uses `modernc.org/sqlite` through golang-migrate's
+`database/sqlite` adapter. Go 1.26 or newer is sufficient to build either driver.
 
 ## Usage
 
 ```bash
-# Apply all pending migrations
-go run ./app/cmd/migrate/main.go up
-
-# Rollback the last migration
-go run ./app/cmd/migrate/main.go down
-```
-
-Or using Task:
-
-```bash
-# Apply all pending migrations
 task migrate
-
-# Rollback the last migration
 task migrate-down
 ```
 
-## How It Works
+Run the command directly with `go run ./app/cmd/migrate up` or
+`go run ./app/cmd/migrate down` after setting `CGO_ENABLED=0` in your shell.
+`down` reverses the latest migration and may remove data.
 
-The migration command:
-1. Reads the database URL from your `.env` file
-2. Connects to the database (supports both SQLite and PostgreSQL)
-3. Executes migrations from the `app/gojang/models/migrations/` directory
-4. Keeps track of which migrations have been applied
+## Database URLs
 
-## Migration Files
+| Backend | Example |
+|---------|---------|
+| SQLite relative file | `sqlite://./dev.db` |
+| SQLite Linux or macOS absolute file | `sqlite:///var/lib/gojang/app.db` |
+| SQLite Windows absolute file | `sqlite://C:/Projects/My App/dev.db` |
+| SQLite shared test database | `sqlite://file:example?mode=memory&cache=shared` |
+| PostgreSQL | `postgres://user:password@localhost:5432/gojang?sslmode=disable` |
 
-Migration files are located in `app/gojang/models/migrations/` and follow this naming pattern:
-- `NNNNNN_description.up.sql` - Migration to apply
-- `NNNNNN_description.down.sql` - Migration to rollback
+For SQLite URI options such as `mode` or `cache`, include `file:` after
+`sqlite://` and specify each URI option once. Use `cache=shared` for in-memory databases so every pooled connection
+can see the same data. Gojang enables foreign keys on each connection and writes SQLite
+timestamps with fractional seconds and a numeric offset. The default busy
+timeout is 5,000 milliseconds and synchronous mode is `NORMAL`. See the
+[modernc driver documentation](https://pkg.go.dev/modernc.org/sqlite@v1.64.0#Driver.Open)
+for driver options.
 
-Example:
-```
-000001_create_users.up.sql
-000001_create_users.down.sql
-```
+## Migration files
 
-## Creating New Migrations
+Choose a schema workflow when configuring a new database. Startup migration
+uses Ent by default. For versioned SQL, set `AUTO_MIGRATE=false` and apply
+migrations before starting the web server or seeding the first admin. With
+`AUTO_MIGRATE=false`, the web server checks the schema at startup without applying changes.
 
-Use the `task migrate-create` command:
+The CLI selects `app/gojang/models/migrations/sqlite/` or
+`app/gojang/models/migrations/postgres/` from the configured database.
+Each directory starts with an initial migration matching the Ent models and
+uses the `schema_migrations` table to record applied versions.
 
-```bash
-task migrate-create name=add_products_table
-```
+Use `task migrate-create name=add_products` for SQLite or
+`task migrate-create name=add_products dialect=postgres` for PostgreSQL. Edit
+both the up and down SQL files. SQLite migrations run inside a transaction
+supplied by golang-migrate, so omit explicit transaction statements.
 
-This creates empty migration files that you can fill in with your SQL.
-
-## Dependencies
-
-- `github.com/golang-migrate/migrate/v4` - Migration library
-- `github.com/golang-migrate/migrate/v4/database/sqlite3` - SQLite driver
-- `github.com/golang-migrate/migrate/v4/database/postgres` - PostgreSQL driver
-- `github.com/golang-migrate/migrate/v4/source/iofs` - Embedded migration source driver
-
-## See Also
-
-- [Taskfile Commands Guide](../../../docs/taskfile-guide.md)
-- [Creating Data Models](../../../docs/creating-data-models.md)
+See the [Taskfile guide](../../../docs/taskfile-guide.md#database-migration-commands)
+for standalone CLI installation and troubleshooting.

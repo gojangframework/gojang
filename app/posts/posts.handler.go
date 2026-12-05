@@ -71,8 +71,11 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 	// Validate
 	errors := forms.Validate(form)
 	if len(errors) > 0 {
+		w.Header().Set("HX-Retarget", "#modal")
+		w.Header().Set("HX-Reswap", "innerHTML")
 		h.Renderer.Render(w, r, "posts/new.partial.html", &renderers.TemplateData{
 			Errors: errors,
+			Data:   map[string]interface{}{"Subject": form.Subject, "Body": form.Body},
 		})
 		return
 	}
@@ -95,27 +98,7 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Close modal and return updated posts list
-	w.Header().Set("HX-Trigger", "closeModal")
-
-	// Query all posts to return updated list
-	posts, err := h.Client.Post.Query().
-		WithAuthor().
-		Order(models.Desc(post.FieldCreatedAt)).
-		All(r.Context())
-	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to load posts")
-		return
-	}
-
-	// Return the updated posts list (user site only)
-	w.Header().Set("HX-Retarget", "#posts-list")
-	w.Header().Set("HX-Reswap", "innerHTML")
-	h.Renderer.Render(w, r, "posts/list.partial.html", &renderers.TemplateData{
-		Data: map[string]interface{}{
-			"Posts": posts,
-		},
-	})
+	h.refreshPosts(w, r)
 }
 
 // Edit shows the edit post form
@@ -183,6 +166,8 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 	// Validate
 	errors := forms.Validate(form)
 	if len(errors) > 0 {
+		w.Header().Set("HX-Retarget", "#modal")
+		w.Header().Set("HX-Reswap", "innerHTML")
 		h.Renderer.Render(w, r, "posts/edit.partial.html", &renderers.TemplateData{
 			Errors: errors,
 			Data: map[string]interface{}{
@@ -224,27 +209,7 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Close modal and return updated posts list (user site only)
-	w.Header().Set("HX-Trigger", "closeModal")
-
-	// Query all posts to return updated list
-	posts, err := h.Client.Post.Query().
-		WithAuthor().
-		Order(models.Desc(post.FieldCreatedAt)).
-		All(r.Context())
-	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to load posts")
-		return
-	}
-
-	// Return the updated posts list
-	w.Header().Set("HX-Retarget", "#posts-list")
-	w.Header().Set("HX-Reswap", "innerHTML")
-	h.Renderer.Render(w, r, "posts/list.partial.html", &renderers.TemplateData{
-		Data: map[string]interface{}{
-			"Posts": posts,
-		},
-	})
+	h.refreshPosts(w, r)
 }
 
 // DeleteConfirm shows the delete confirmation modal
@@ -323,10 +288,10 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Close modal and return updated posts list (user site only)
-	w.Header().Set("HX-Trigger", "closeModal")
+	h.refreshPosts(w, r)
+}
 
-	// Query all posts to return updated list
+func (h *PostHandler) refreshPosts(w http.ResponseWriter, r *http.Request) {
 	posts, err := h.Client.Post.Query().
 		WithAuthor().
 		Order(models.Desc(post.FieldCreatedAt)).
@@ -336,7 +301,8 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Return the updated posts list
+	// Close the modal and replace the list after the refresh succeeds.
+	w.Header().Set("HX-Trigger", "closeModal")
 	w.Header().Set("HX-Retarget", "#posts-list")
 	w.Header().Set("HX-Reswap", "innerHTML")
 	h.Renderer.Render(w, r, "posts/list.partial.html", &renderers.TemplateData{

@@ -61,11 +61,19 @@ func main() {
 	}
 	defer client.Close()
 
-	// Run auto-migrations
-	ctx := context.Background()
-	if err := db.AutoMigrate(ctx, client); err != nil {
-		utils.Errorf("Failed to run migrations: %v", err)
-		os.Exit(1)
+	if cfg.AutoMigrate {
+		if err := db.AutoMigrate(context.Background(), client); err != nil {
+			utils.Errorf("Failed to run migrations: %v", err)
+			os.Exit(1)
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := db.CheckSchema(ctx, client)
+		cancel()
+		if err != nil {
+			utils.Errorf("Database schema check failed: %v", err)
+			os.Exit(1)
+		}
 	}
 
 	// Setup session manager
