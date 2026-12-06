@@ -1,0 +1,3 @@
+
+.gj-steps { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; color: var(--gj-muted); }
+.gj-steps [aria-current="step"] { color: var(--gj-blue-dark); font-weight: 750; }

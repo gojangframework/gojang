@@ -1,0 +1,12 @@
+{{define "gojang/fieldset/start"}}
+<fieldset class="gj-fieldset"><legend>{{.}}</legend>
+{{end}}
+{{define "gojang/fieldset/end"}}</fieldset>{{end}}
+{{define "gojang/fieldset"}}
+{{template "gojang/fieldset/start" .Legend}}
+<div class="gj-stack">
+    {{range .Checkboxes}}{{template "gojang/checkbox" .}}{{end}}
+    {{range .Radios}}{{template "gojang/radio" .}}{{end}}
+</div>
+{{template "gojang/fieldset/end" .}}
+{{end}}

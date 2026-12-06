@@ -1,0 +1,6 @@
+{{define "gojang/progress"}}
+<div class="gj-field">
+    {{template "gojang/label" (gojangLabel .ID .Label)}}
+    <progress class="gj-progress" id="{{.ID}}"{{if gt .Max 0.0}} max="{{.Max}}"{{end}}{{if ne .Value nil}} value="{{.Value}}"{{end}}></progress>
+</div>
+{{end}}

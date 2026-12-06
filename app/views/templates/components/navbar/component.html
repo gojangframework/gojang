@@ -1,0 +1,8 @@
+{{define "gojang/navbar"}}
+<header class="gj-navbar">
+    {{template "gojang/link" .Brand}}
+    <nav aria-label="{{.Label}}"><ul class="gj-navbar__links">
+        {{range .Links}}<li>{{template "gojang/link" .}}</li>{{end}}
+    </ul></nav>
+</header>
+{{end}}

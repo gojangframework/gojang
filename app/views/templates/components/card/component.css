@@ -1,0 +1,4 @@
+
+.gj-card { min-width: 0; padding: 1rem; border: 1px solid var(--gj-border); border-radius: var(--gj-radius); background: var(--gj-surface); overflow-wrap: anywhere; }
+.gj-card > * + * { margin-top: .375rem; }
+.gj-card h2 { color: var(--gj-ink); font-size: 1.125rem; line-height: 1.25; }

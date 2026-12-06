@@ -1,0 +1,5 @@
+{{define "gojang/steps"}}
+<ol class="gj-steps" aria-label="{{.Label}}">
+    {{range $i, $step := .Items}}<li{{if .Current}} aria-current="step"{{end}}><span>{{add $i 1}}.</span> {{$step.Label}}</li>{{end}}
+</ol>
+{{end}}

@@ -20,6 +20,82 @@
         </div>
     </div>
 </div>
+<section class="home-components" aria-labelledby="home-components-title">
+    <div class="container home-components-grid">
+        <div class="home-components-copy">
+            <h2 id="home-components-title">{{t . "home_components_title"}}</h2>
+            <p>{{t . "home_components_description"}}</p>
+            <div class="gj-actions">
+                <a class="gj-button" href="https://gojangframework.github.io/components/">{{t . "home_components_gallery"}}</a>
+                <a class="gj-link" href="/posts">{{t . "home_components_posts"}} <span aria-hidden="true">→</span></a>
+            </div>
+        </div>
+
+        <div class="home-components-stage">
+            <div class="home-components-workspace">
+                <header class="home-components-toolbar">
+                    <h3>{{t . "posts_heading"}}</h3>
+                </header>
+                <div class="home-components-draft">
+                    {{template "gojang/card/start" ""}}
+                        <div class="home-components-post-title">
+                            <h4>{{t . "home_components_draft_title"}}</h4>
+                            <span class="gj-badge gj-badge--neutral">{{t . "home_components_draft"}}</span>
+                        </div>
+                        <p>{{t . "home_components_draft_summary"}}</p>
+                        <div class="home-components-post-actions">
+                            <button type="button" class="gj-button gj-button--secondary"
+                                data-gojang-open="home-draft-preview" aria-haspopup="dialog">
+                                {{t . "home_components_preview"}}
+                            </button>
+                        </div>
+                    {{template "gojang/card/end" .}}
+                </div>
+            </div>
+        </div>
+        {{template "gojang/modal" (gojangModal "home-draft-preview" (t . "home_components_draft_title") (t . "home_components_draft_body") (t . "home_components_close"))}}
+    </div>
+</section>
+<section id="admin-workspace" class="home-admin" aria-labelledby="home-admin-title">
+    <div class="container">
+        <header class="home-admin-heading">
+            <div>
+                <h2 id="home-admin-title">{{t . "home_admin_title"}}</h2>
+                <p><strong>{{t . "home_admin_intro"}}</strong> {{t . "home_admin_description"}}</p>
+            </div>
+            <a class="gj-link" href="https://gojangframework.github.io/docs/admin-workspace/">
+                {{t . "home_admin_features"}} <span aria-hidden="true">→</span>
+            </a>
+        </header>
+
+        <div class="gj-tabs home-admin-gallery" data-gojang-tabs>
+            <div class="gj-tabs__links home-admin-tabs" data-gojang-tablist aria-label="{{t . "home_admin_screenshots"}}">
+                <a id="home-admin-grid-tab" href="#home-admin-grid" data-gojang-tab>{{t . "home_admin_grid"}}</a>
+                <a id="home-admin-record-tab" href="#home-admin-record" data-gojang-tab>{{t . "home_admin_record"}}</a>
+            </div>
+            <section class="home-admin-panel" id="home-admin-grid" data-gojang-panel>
+                <figure>
+                    <img src="/static/images/admin-projects-grid.png" width="2160" height="1350"
+                        loading="lazy" decoding="async" alt="{{t . "home_admin_grid_alt"}}">
+                    <figcaption>
+                        <p>{{t . "home_admin_grid_caption"}}</p>
+                        <a class="gj-link" href="/static/images/admin-projects-grid.png">{{t . "home_admin_full_size"}} <span aria-hidden="true">↗</span></a>
+                    </figcaption>
+                </figure>
+            </section>
+            <section class="home-admin-panel" id="home-admin-record" data-gojang-panel>
+                <figure>
+                    <img src="/static/images/admin-project-record.png" width="2160" height="1350"
+                        loading="lazy" decoding="async" alt="{{t . "home_admin_record_alt"}}">
+                    <figcaption>
+                        <p>{{t . "home_admin_record_caption"}}</p>
+                        <a class="gj-link" href="/static/images/admin-project-record.png">{{t . "home_admin_full_size"}} <span aria-hidden="true">↗</span></a>
+                    </figcaption>
+                </figure>
+            </section>
+        </div>
+    </div>
+</section>
 <section class="ai-skills-section">
     <div class="container">
         <div class="ai-skills-header">
@@ -190,6 +266,210 @@
     background: rgba(255, 255, 255, 0.3);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
+}
+
+.home-components {
+    padding-block: clamp(2.75rem, 7vw, 5.5rem);
+    background: var(--gj-surface);
+    border-bottom: 1px solid var(--gj-border);
+}
+
+.home-components-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: clamp(1.75rem, 5vw, 4rem);
+}
+
+.home-components-copy {
+    display: grid;
+    gap: 1rem;
+}
+
+.home-components-copy h2 {
+    color: var(--gj-ink);
+    font-size: clamp(2rem, 3.9vw, 3.15rem);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+}
+
+.home-components-copy p {
+    max-width: 42ch;
+    color: var(--gj-muted);
+    font-size: clamp(1rem, 1.5vw, 1.125rem);
+}
+
+.home-components-copy .gj-actions {
+    column-gap: 1.125rem;
+    margin-top: .25rem;
+}
+
+.home-components-stage {
+    min-width: 0;
+    padding: clamp(.875rem, 3.25vw, 2.5rem);
+    border: 1px solid #dce7f8;
+    border-radius: 1.25rem;
+    background-color: #eff5ff;
+    background-image: radial-gradient(#c5d7f3 1px, transparent 1px);
+    background-size: 16px 16px;
+}
+
+.home-components-workspace {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #cedaee;
+    border-radius: .875rem;
+    background: var(--gj-bg);
+    box-shadow: 0 .75rem 1.75rem #25446b16;
+}
+
+.home-components-toolbar {
+    padding: .7rem 1rem;
+    border-bottom: 1px solid var(--gj-border);
+    background: var(--gj-surface);
+}
+
+.home-components-toolbar h3 {
+    color: var(--gj-ink);
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.home-components-draft {
+    padding: clamp(.625rem, 2vw, 1.125rem);
+}
+
+.home-components-post-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: .375rem .875rem;
+}
+
+.home-components-post-title h4 {
+    color: var(--gj-ink);
+    font-size: 1.125rem;
+    line-height: 1.35;
+}
+
+.home-components-draft p {
+    color: var(--gj-muted);
+    font-size: .9rem;
+}
+
+.home-components-post-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: .875rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--gj-border);
+}
+
+@media (max-width: 760px) {
+    .home-components-grid { grid-template-columns: 1fr; }
+    .home-components-copy h2 { text-wrap: initial; }
+}
+
+.home-admin {
+    padding-block: clamp(2.75rem, 6vw, 4.75rem);
+    scroll-margin-top: 1rem;
+    background: var(--gj-bg);
+    border-bottom: 1px solid var(--gj-border);
+}
+
+.home-admin-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.home-admin-heading h2 {
+    margin-bottom: .625rem;
+    color: var(--gj-ink);
+    font-size: clamp(1.875rem, 4vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+}
+
+.home-admin-heading p {
+    max-width: 60ch;
+    color: var(--gj-muted);
+}
+
+.home-admin-heading strong {
+    color: var(--gj-ink);
+}
+
+.home-admin-heading > a {
+    font-weight: 650;
+}
+
+.home-admin-gallery {
+    overflow: hidden;
+    border: 1px solid var(--gj-border);
+    border-radius: 1rem;
+    background: var(--gj-surface);
+    box-shadow: 0 .875rem 2.5rem #17243b12;
+}
+
+.home-admin-tabs {
+    gap: .375rem;
+    padding: .625rem .875rem;
+}
+
+.home-admin-tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: .375rem .75rem;
+    font-size: .925rem;
+    font-weight: 650;
+}
+
+.home-admin-tabs a[role="tab"] {
+    border: 1px solid transparent;
+    border-radius: var(--gj-radius);
+}
+
+.home-admin-tabs a:hover {
+    background: var(--gj-bg);
+}
+
+.home-admin-tabs a[aria-selected="true"] {
+    border-color: #c7d9fa;
+    background: var(--gj-blue-soft);
+    color: var(--gj-blue-dark);
+}
+
+.home-admin-gallery > .home-admin-panel {
+    padding: 0;
+}
+
+.home-admin-panel img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.home-admin-panel figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .375rem 1rem;
+    padding: .75rem 1rem;
+    border-top: 1px solid var(--gj-border);
+    color: var(--gj-muted);
+    font-size: .875rem;
+}
+
+.home-admin-panel figcaption a {
+    font-weight: 650;
 }
 
 .features-section {

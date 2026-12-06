@@ -1,0 +1,6 @@
+{{define "gojang/footer"}}
+<footer class="gj-footer">
+    {{with .Text}}<p>{{.}}</p>{{end}}
+    {{with .Navigation.Links}}<nav aria-label="{{$.Navigation.Label}}"><ul>{{range .}}<li>{{template "gojang/link" .}}</li>{{end}}</ul></nav>{{end}}
+</footer>
+{{end}}

@@ -1,0 +1,4 @@
+
+.gj-menu { display: grid; gap: .125rem; list-style: none; }
+.gj-menu a { display: block; padding: .375rem .5rem; border-radius: .375rem; text-decoration: none; }
+.gj-menu a:hover, .gj-menu a[aria-current] { background: var(--gj-blue-soft); }

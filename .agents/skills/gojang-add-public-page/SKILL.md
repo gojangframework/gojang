@@ -28,7 +28,7 @@ Use this skill to add public site pages without creating a new Ent model.
 - Pass dynamic values through `TemplateData.Data` and read them as `.Data.Key` in templates.
 - Use `middleware.GetUser(r.Context())` in handlers only when the handler needs explicit user data beyond what the renderer injects as `.User`.
 - Keep public site code separate from admin code. Do not use admin templates, admin renderers, or `/admin` path checks in public handlers.
-- Prefer existing CSS classes and public layout structure over introducing one-off styling.
+- Start with the named public components and their typed view data in `docs/public-components.md`. Use native links and forms as fallback entry points when adding HTMX enhancements. Use stable IDs for independently swappable instances.
 
 ## Useful References
 

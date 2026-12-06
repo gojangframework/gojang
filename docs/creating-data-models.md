@@ -304,7 +304,7 @@ under `app/products/templates/`. Extend them with this model's fields:
   `value="true"` to the shared form. Set `checked` from the current value on
   edit and from the submitted value on a 422 response, including when unchecked.
 - Keep explicit request targets on the buttons and form. Keep the hidden CSRF
-  token and use `gojangCloseEditor('modal')` for the cancel action.
+  token and use `data-gojang-close` on a cancel button inside the public dialog.
 
 ---
 

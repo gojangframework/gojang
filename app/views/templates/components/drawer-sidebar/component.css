@@ -1,0 +1,3 @@
+
+.gj-dialog.gj-drawer { inset: 0 0 0 auto; width: min(21rem, 90%); height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+.gj-drawer .gj-menu a { min-height: 2.75rem; align-content: center; }

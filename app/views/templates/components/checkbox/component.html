@@ -1,0 +1,9 @@
+{{define "gojang/checkbox"}}
+<div class="gj-field">
+    <label class="gj-choice gj-checkbox">
+        <input type="checkbox" id="{{.ID}}" name="{{.Name}}"{{if .Required}} required{{end}}{{if .Disabled}} disabled{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}{{.ID}}-help{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}} value="{{or .Value "on"}}"{{if .Checked}} checked{{end}}>
+        <span>{{.Label}}</span>
+    </label>
+    {{template "gojang/field-description" .}}
+</div>
+{{end}}

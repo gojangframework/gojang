@@ -1,0 +1,5 @@
+{{define "gojang/button"}}
+<button type="{{or .Type "button"}}" class="gj-button{{with .Variant}} gj-button--{{.}}{{end}}"
+    {{with .ID}}id="{{.}}"{{end}}{{with .Name}} name="{{.}}" value="{{$.Value}}"{{end}}
+    {{if .Disabled}} disabled{{end}}{{with .OpenDialog}} data-gojang-open="{{.}}"{{end}}>{{.Text}}</button>
+{{end}}

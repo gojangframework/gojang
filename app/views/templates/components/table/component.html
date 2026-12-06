@@ -1,0 +1,24 @@
+{{define "gojang/table"}}
+<div class="gj-table-scroll" tabindex="0" role="region" aria-label="{{or .Caption "Table"}}">
+    <table class="gj-table">
+        {{with .Caption}}<caption>{{.}}</caption>{{end}}
+        {{template "gojang/table/body" .}}
+    </table>
+</div>
+{{with .Pagination}}{{template "gojang/pagination" .}}{{end}}
+{{end}}
+
+{{define "table"}}
+<div class="gj-table-scroll table-container" tabindex="0" role="region" aria-label="Table">
+    <table class="gj-table table">{{template "gojang/table/body" .}}</table>
+</div>
+{{with .Pagination}}{{template "gojang/pagination" (gojangLegacyPager .)}}{{end}}
+{{end}}
+
+{{define "gojang/table/body"}}
+<thead><tr>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+<tbody>
+    {{range .Rows}}<tr>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>
+    {{else}}<tr><td colspan="{{len .Columns}}">{{or .EmptyMessage "No records found"}}</td></tr>{{end}}
+</tbody>
+{{end}}

@@ -311,6 +311,10 @@ Find the navigation section and add your link:
 
 ---
 
+## Reuse public components
+
+Use built-in Go templates for form controls, cards, navigation, and dialogs. The public layout supplies their CSS and browser behavior. Find the template names and typed view data in [Public site components](./public-components.md).
+
 ## Adding HTMX Interactions (Optional)
 
 Want to make your static page interactive? Add HTMX attributes!

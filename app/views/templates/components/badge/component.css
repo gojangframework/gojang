@@ -1,0 +1,6 @@
+
+.gj-badge { display: inline-flex; width: fit-content; padding: .125rem .5rem; border-radius: 99rem; background: var(--gj-blue-soft); color: var(--gj-blue-dark); font-size: .8rem; font-weight: 700; }
+.gj-badge--success { background: var(--gj-green-soft); color: var(--gj-green); }
+.gj-badge--warning { background: var(--gj-gold-soft); color: var(--gj-gold); }
+.gj-badge--error { background: var(--gj-red-soft); color: var(--gj-red); }
+.gj-badge--neutral { background: #edf2f8; color: var(--gj-muted); }

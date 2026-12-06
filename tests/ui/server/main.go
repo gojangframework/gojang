@@ -13,6 +13,7 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
 	"github.com/gojangframework/gojang/app/gojang/models/db"
+	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/gojangframework/gojang/app/gojang/views"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
 	"github.com/gojangframework/gojang/app/posts"
@@ -49,7 +50,11 @@ func main() {
 	if err := client.Schema.Create(ctx); err != nil {
 		log.Fatal(err)
 	}
-	user, err := client.User.Create().SetEmail("ui@example.com").SetPasswordHash("fixture-unused").SetIsStaff(true).SetIsActive(true).SetIsEmailVerified(true).Save(ctx)
+	passwordHash, err := utils.HashPassword("component-review-password")
+	if err != nil {
+		log.Fatal(err)
+	}
+	user, err := client.User.Create().SetEmail("ui@example.com").SetPasswordHash(passwordHash).SetIsStaff(true).SetIsActive(true).SetIsEmailVerified(true).Save(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -72,6 +77,7 @@ func main() {
 	router.Use(sessions.LoadAndSave)
 	router.Use(middleware.LoadUser(sessions, client))
 	router.Use(middleware.CSRF)
+	setupComponentRoutes(router, renderer)
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	// Reset only this fixture's in-memory posts between browser cases.
 	router.Post("/test/reset", func(w http.ResponseWriter, r *http.Request) {
@@ -102,6 +108,12 @@ func main() {
 	router.Mount("/admin", admin.AdminRoutes(admin.NewHandler(registry, ar, client), sessions, client))
 	static, _ := fs.Sub(views.StaticFiles, "static")
 	router.Handle("/static/*", http.StripPrefix("/static", http.FileServer(http.FS(static))))
+	componentAssets, err := views.NewComponentAssets()
+	if err != nil {
+		log.Fatal(err)
+	}
+	router.Handle("/static/components.css", componentAssets)
+	router.Handle("/static/components.js", componentAssets)
 	adminStatic, _ := fs.Sub(admin.ViewFiles, "views")
 	router.Handle("/admin/static/*", http.StripPrefix("/admin/static", http.FileServer(http.FS(adminStatic))))
 	log.Fatal(http.ListenAndServe("127.0.0.1:18088", router))

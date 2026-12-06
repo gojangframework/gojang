@@ -1,0 +1,6 @@
+{{define "gojang/dropdown"}}
+<details class="gj-dropdown">
+    <summary class="gj-button gj-button--secondary">{{.Label}}</summary>
+    {{template "gojang/menu" .Menu}}
+</details>
+{{end}}

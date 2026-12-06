@@ -1,0 +1,4 @@
+
+.gj-footer, .gj-footer ul { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.gj-footer { justify-content: space-between; border-top: 1px solid var(--gj-border); padding: 1rem; color: var(--gj-muted); }
+.gj-footer ul { list-style: none; }

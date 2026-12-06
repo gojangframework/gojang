@@ -1,3 +1,20 @@
+## v0.6.0 (2026-12-06)
+
+- Add reusable public UI components for form controls, navigation, content, dialogs, and request feedback. Components use named Go templates, typed view data, plain CSS, and small browser scripts. See the [public component reference](docs/public-components.md).
+- Bundle public component CSS and JavaScript from embedded assets. Support feature-owned templates in `app/<feature>/templates/components/` and keep the existing `table` template and renderer table data types compatible.
+- Use shared form controls and a native dialog for public post creation, editing, and deletion. Preserve submitted values on HTTP 422 and keep stale editor responses from replacing a newer editor.
+- Update sign-in to support both native and HTMX submission. Preserve email and the requested destination on validation failure.
+- Add an interactive component showcase and an Airtable-style admin workspace preview to the app homepage.
+- Add renderer and browser coverage for public components. Update the docs and AI skills, and add a command that exports the rendered examples for the [documentation gallery](https://gojangframework.github.io/components/).
+
+### Upgrading from v0.5.1
+
+Deploy the binary and its matching public templates together. If you maintain a
+custom public layout, load `/static/components.css` and `/static/components.js`
+alongside the existing HTMX scripts before adopting the components. Continue
+with the existing database migration history. The bundled HTMX version remains
+4.0.2.
+
 ## v0.5.1 (2026-12-05)
 
 - Fix `task migrate` and `task migrate-down` so they run the full migration command. Verify that a fresh PostgreSQL database can migrate and seed a UUID-backed superuser. [#12](https://github.com/gojangframework/gojang/issues/12)

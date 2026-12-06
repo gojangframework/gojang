@@ -1,0 +1,8 @@
+{{define "gojang/drawer-sidebar"}}
+<dialog id="{{.ID}}" class="gj-dialog gj-drawer" aria-labelledby="{{.ID}}-title" data-gojang-overlay>
+    {{template "gojang/modal/header" (gojangModalHeading (printf "%s-title" .ID) .Title .CloseLabel)}}
+    <div class="gj-dialog-body">
+        <nav aria-label="{{.Navigation.Label}}">{{template "gojang/menu" .Navigation}}</nav>
+    </div>
+</dialog>
+{{end}}

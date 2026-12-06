@@ -1,0 +1,11 @@
+{{define "gojang/pagination"}}
+<nav class="gj-pagination pagination" aria-label="{{or .Label "Pagination"}}">
+    {{if .PrevURL}}
+        <a class="gj-button gj-button--secondary" rel="prev" href="{{.PrevURL}}">{{or .PrevLabel "Previous"}}</a>
+    {{else}}<button class="gj-button gj-button--secondary" type="button" disabled>{{or .PrevLabel "Previous"}}</button>{{end}}
+    <span class="pagination-info">{{.Summary}}</span>
+    {{if .NextURL}}
+        <a class="gj-button gj-button--secondary" rel="next" href="{{.NextURL}}">{{or .NextLabel "Next"}}</a>
+    {{else}}<button class="gj-button gj-button--secondary" type="button" disabled>{{or .NextLabel "Next"}}</button>{{end}}
+</nav>
+{{end}}

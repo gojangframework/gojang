@@ -1,0 +1,7 @@
+{{define "gojang/file-input"}}
+<div class="gj-field">
+    {{template "gojang/field-label" .}}
+    <input class="gj-control gj-file-input" type="file" id="{{.ID}}" name="{{.Name}}"{{if .Required}} required{{end}}{{if .Disabled}} disabled{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}{{.ID}}-help{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}{{with .Accept}} accept="{{.}}"{{end}}{{if .Multiple}} multiple{{end}}>
+    {{template "gojang/field-description" .}}
+</div>
+{{end}}

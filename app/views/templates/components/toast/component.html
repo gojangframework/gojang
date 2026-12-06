@@ -1,0 +1,6 @@
+{{define "gojang/toast"}}
+<div class="gj-toast{{with .Variant}} gj-toast--{{.}}{{end}}">
+    <p role="{{if eq .Variant "error"}}alert{{else}}status{{end}}">{{.Text}}</p>
+    <button type="button" class="gj-button gj-button--secondary" data-gojang-dismiss-toast>{{.DismissLabel}}</button>
+</div>
+{{end}}

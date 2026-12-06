@@ -1,0 +1,16 @@
+
+.gj-toggle { position: relative; min-height: 2.75rem; cursor: pointer; }
+.gj-toggle input { position: absolute; opacity: 0; }
+.gj-toggle-track {
+    display: inline-flex;
+    align-items: center;
+    width: 2.5rem;
+    height: 1.5rem;
+    padding: .1875rem;
+    border-radius: 2rem;
+    background: #64748b;
+}
+.gj-toggle-track::after { content: ""; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #fff; }
+.gj-toggle input:checked + .gj-toggle-track { justify-content: flex-end; background: var(--gj-blue); }
+.gj-toggle input:focus-visible + .gj-toggle-track { outline: 3px solid var(--gj-blue); outline-offset: 3px; }
+.gj-toggle input:disabled + .gj-toggle-track { opacity: .6; }

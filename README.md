@@ -1,12 +1,12 @@
 # Gojang Framework
 
 Gojang is a Go web framework for building interactive, server-rendered
-applications with HTMX. It includes built-in authentication and generates a
-staff-only admin panel from your Ent models.
+applications with HTMX. It includes reusable public UI components, built-in authentication, and a staff-only admin workspace generated from your Ent models.
 
-[v0.5.1 changelog](CHANGELOG.md#v051-2026-12-05) ·
+[v0.6.0 changelog](CHANGELOG.md#v060-2026-12-06) ·
 [Releases](https://github.com/gojangframework/gojang/releases) ·
 [Release checks](https://github.com/gojangframework/gojang/actions/workflows/test.yml) ·
+[Component gallery](https://gojangframework.github.io/components/) ·
 [HTMX 4 upgrade guide](docs/htmx4-migration.md) ·
 [PostgreSQL deployment](docs/deployment-guide.md#postgresql-release-workflow)
 
@@ -14,7 +14,8 @@ staff-only admin panel from your Ent models.
 
 - **AI Skills:** Start AI development from strong boilerplate, save time and tokens - Claude and Codex compatible
 - **Batteries Included:** Authentication, admin panel, ORM, security - ready to go
-- **HTMX 4:** Modern interactions without heavy JavaScript frameworks
+- **HTMX 4** powers partial updates with server-rendered HTML.
+- **Reusable public UI** saves development time with typed Go templates for forms, navigation, and dialogs. AI coding agents can reuse the documented APIs and generate less UI code.
 - **Developer Joy:** Minimal boilerplate, maximum productivity
 - **Type Safe:** Ent ORM catches errors at compile time
 - **Deployment:** Versioned PostgreSQL migrations, startup schema checks, and structured logs
@@ -47,6 +48,7 @@ staff-only admin panel from your Ent models.
 ```
 app/
 ├── cmd/               # Application commands
+│   ├── component-gallery/ # Export rendered examples for the docs site
 │   ├── migrate/
 │   ├── seed/
 │   └── web/
@@ -55,7 +57,8 @@ app/
 ├── posts/             # App-owned post handlers, routes, and templates
 └── views/
     ├── i18n/          # Public translation files
-    └── static/        # Public CSS, images
+    ├── static/        # Public CSS, images, and bundled HTMX
+    └── templates/     # Public pages and reusable components
 ```
 
 ## 🚀 Quick Start
@@ -173,6 +176,7 @@ Ready to start building? Check out our comprehensive guides:
 
 - **[Creating Static Pages](./docs/creating-static-pages.md)** - Add simple pages like About, Contact (~5 minutes)
 - **[Creating Data Models](./docs/creating-data-models.md)** - Full CRUD with database models (~20 minutes)
+- **[Public UI Components](./docs/public-components.md)** with template calls, typed data, and examples
 - **[HTMX Integration Patterns](./docs/htmx-patterns.md)** - Master dynamic interactions with HTMX (~15 minutes)
 - **[HTMX 4 Migration](./docs/htmx4-migration.md)** - Update existing templates, scripts, and deployment checks
 - **[Documentation Index](./docs/README.md)** - Complete guide with all tutorials
@@ -220,15 +224,20 @@ for response contracts, browser tests, and upgrade instructions.
 The public and admin layouts share CSRF handling. The app uses partial
 responses to update post lists, editors, and admin grids.
 
-This button opens the built-in post form for a signed-in user:
+### Reusable public components
+
+Pass typed component data in `TemplateData.Data`. To render a submit button,
+put `components.ButtonData{Text: "Save post", Type: "submit"}` at `Data.Save`
+and call its named template inside the form.
 
 ```html
-<button type="button" hx-get="/posts/new" hx-target="#modal"
-        hx-swap="innerHTML" hx-sync="#modal:replace">
-    New Post
-</button>
-<div id="modal" class="modal"></div>
+{{template "gojang/button" .Data.Save}}
 ```
+
+Shared component files live under `app/views/templates/components/`. The public
+layout loads the embedded CSS and JavaScript once, so components also work in
+HTMX fragments. See the [component guide](docs/public-components.md) for examples
+of validation, paginated lists, and dialogs.
 
 ### Type-Safe Database
 

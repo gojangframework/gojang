@@ -43,7 +43,7 @@ go run ./app/cmd/seed/main.go
 6. Run the narrowest useful test first, then `go test ./...` before finishing code changes.
 7. For HTMX changes, use `npm ci`, `npx playwright install`, and `task test-ui`.
    The browser fixture uses in-memory SQLite and stubbed email and reCAPTCHA.
-   Use `docs/htmx4-migration.md` for rollout and smoke test steps.
+   Use `docs/htmx4-migration.md` for rollout and smoke test steps. For public component changes, verify the embedded assets and rerender the gallery snapshot when the docs checkout is part of the task.
 
 ## Migration And Generation Rules
 

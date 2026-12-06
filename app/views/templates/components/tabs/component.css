@@ -1,0 +1,6 @@
+
+.gj-tabs__links { display: flex; flex-wrap: wrap; gap: .25rem .75rem; border-bottom: 1px solid var(--gj-border); }
+.gj-tabs__links a { padding: .375rem .5rem; color: var(--gj-muted); }
+.gj-tabs__links a[role="tab"] { border-bottom: 2px solid transparent; text-decoration: none; }
+.gj-tabs__links a[aria-selected="true"] { border-color: var(--gj-blue); color: var(--gj-blue-dark); font-weight: 650; }
+.gj-tabs > section { padding-block: .625rem; }

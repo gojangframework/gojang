@@ -1,41 +1,14 @@
-<div class="modal-backdrop" onclick="gojangCloseEditor('modal')">
-    <div class="modal-content" onclick="event.stopPropagation()">
-        <div class="modal-header">
-            <h3>{{t . "create_new_post"}}</h3>
-            <button onclick="gojangCloseEditor('modal')" class="modal-close">&times;</button>
-        </div>
-
-        <form hx-post="/posts" hx-target=".posts-container" hx-swap="afterbegin" hx-sync="this:drop" hx-disable="find button[type=submit]" class="form">
-            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-            
-            <div class="form-group">
-                <label for="subject">{{t . "subject"}}</label>
-                <input type="text" id="subject" name="subject" value="{{if .Data}}{{.Data.Subject}}{{end}}" required maxlength="255">
-                {{if index .Errors "Subject"}}
-                    <span class="error">{{index .Errors "Subject"}}</span>
-                {{end}}
-            </div>
-
-            <div class="form-group">
-                <label for="body">{{t . "body"}}</label>
-                <textarea id="body" name="body" rows="15" required>{{if .Data}}{{.Data.Body}}{{end}}</textarea>
-                {{if index .Errors "Body"}}
-                    <span class="error">{{index .Errors "Body"}}</span>
-                {{end}}
-            </div>
-
-            {{if index .Errors "general"}}
-                <div class="alert alert-error">
-                    {{index .Errors "general"}}
-                </div>
-            {{end}}
-
-            <div class="modal-footer">
-                <button type="button" onclick="gojangCloseEditor('modal')" class="btn btn-secondary">
-                    {{t . "cancel"}}
-                </button>
-                <button type="submit" class="btn btn-primary">{{t . "create_post"}}</button>
-            </div>
-        </form>
+{{$subject := ""}}{{$body := ""}}
+{{with .Data}}{{$subject = .Subject}}{{$body = .Body}}{{end}}
+{{template "gojang/modal/header" (gojangModalHeading "post-editor-title" (t . "create_new_post") (t . "cancel"))}}
+<form hx-post="/posts" hx-target="#posts-list" hx-swap="none"
+    hx-sync="this:drop" hx-disable="find button[type=submit]" class="gj-dialog-body gj-stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    {{template "gojang/text-input" (gojangField "subject" (t . "subject") "text" $subject (index .Errors "Subject") 255 0)}}
+    {{template "gojang/textarea" (gojangField "body" (t . "body") "textarea" $body (index .Errors "Body") 0 15)}}
+    {{template "gojang/alert" (gojangNotice (index .Errors "general") "error")}}
+    <div class="gj-actions gj-actions-end">
+        <button type="button" class="gj-button gj-button--secondary" data-gojang-close>{{t . "cancel"}}</button>
+        <button type="submit" class="gj-button">{{t . "create_post"}}</button>
     </div>
-</div>
+</form>

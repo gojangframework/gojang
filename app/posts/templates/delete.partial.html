@@ -1,28 +1,11 @@
-<div class="modal-backdrop" onclick="gojangCloseEditor('modal')">
-    <div class="modal-content" onclick="event.stopPropagation()">
-        <div class="modal-header">
-            <h3>{{t . "delete_post"}}</h3>
-            <button onclick="gojangCloseEditor('modal')" class="modal-close">&times;</button>
-        </div>
-
-        <div class="modal-body">
-            <p>{{t . "confirm_delete_post"}}</p>
-            <p><strong>{{.Data.Post.Subject}}</strong></p>
-            <p class="text-muted">{{t . "action_cannot_undone"}}</p>
-        </div>
-
-        <div class="modal-footer">
-            <button type="button" onclick="gojangCloseEditor('modal')" class="btn btn-secondary">
-                {{t . "cancel"}}
-            </button>
-            <button 
-                type="button"
-                hx-delete="/posts/{{.Data.Post.ID}}" 
-                hx-target="#post-{{.Data.Post.ID}}" 
-                hx-swap="outerHTML"
-                class="btn btn-danger">
-                {{t . "delete_post"}}
-            </button>
-        </div>
+{{template "gojang/modal/header" (gojangModalHeading "post-editor-title" (t . "delete_post") (t . "cancel"))}}
+<div class="gj-dialog-body gj-stack">
+    <p>{{t . "confirm_delete_post"}}</p>
+    <p><strong>{{.Data.Post.Subject}}</strong></p>
+    <p class="text-muted">{{t . "action_cannot_undone"}}</p>
+    <div class="gj-actions gj-actions-end">
+        <button type="button" class="gj-button gj-button--secondary" data-gojang-close>{{t . "cancel"}}</button>
+        <button type="button" hx-delete="/posts/{{.Data.Post.ID}}" hx-target="#posts-list" hx-swap="none"
+            hx-sync="this:drop" hx-disable="this" class="gj-button gj-button--danger">{{t . "delete_post"}}</button>
     </div>
 </div>

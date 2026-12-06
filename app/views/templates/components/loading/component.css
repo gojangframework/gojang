@@ -1,0 +1,8 @@
+
+.gj-loading { display: none; align-items: center; gap: .5rem; color: var(--gj-muted); }
+.htmx-request.gj-loading, .htmx-request .gj-loading { display: inline-flex; }
+.gj-spinner { width: 1.125rem; height: 1.125rem; border: 2px solid #b9ccf7; border-top-color: var(--gj-blue-dark); border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+    .gj-spinner { animation: gj-spin .8s linear infinite; }
+}
+@keyframes gj-spin { to { transform: rotate(1turn); } }

@@ -1,5 +1,7 @@
 # HTMX Integration Guide
 
+See the [Public site components](./public-components.md) reference for named templates and worked form, pagination, and dialog examples.
+
 Gojang bundles **HTMX 4.0.2** and uses Go templates for pages and fragments.
 See [migration and verification](htmx4-migration.md) for defaults, browser tests,
 upstream checksums, and release instructions.
@@ -41,18 +43,20 @@ Canonical admin resource routes are `/admin/t/{resource}`.
 
 ## Opening an editor
 
+Render `gojang/modal` with a `components.ModalData` value whose `ContentID` matches the opener’s target. For the built-in posts routes, use `ID: "posts-dialog"`, `Title: "Posts"`, `ContentID: "modal"`, and `ManagedEditor: true` in `.Data.Editor`.
+
 ```html
 <button type="button" hx-get="/posts/new" hx-target="#modal" hx-swap="innerHTML"
         hx-sync="#modal:replace">
     New post
 </button>
-<div id="modal" class="modal"></div>
+{{template "gojang/modal" .Data.Editor}}
 ```
 
-A form inside the modal can submit asynchronously:
+The fragment supplies the editor heading and the form. The posts handler reroutes a validation error to the dialog body.
 
 ```html
-<form hx-post="/posts" hx-target="#modal" hx-swap="innerHTML"
+<form hx-post="/posts" hx-target="#posts-list" hx-swap="none"
       hx-sync="this:drop" hx-disable="find button[type=submit]">
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
     <input name="subject" required maxlength="255">
@@ -133,8 +137,7 @@ Grid GETs share `hx-sync="#workspace-grid:replace"` so a stale response cannot
 overwrite newer filters. Drawer GETs use their own
 `hx-sync="#record-drawer:replace"` group and replace the editor with `innerHTML`.
 Opening a drawer must neither cancel grid updates nor preserve another record's
-unsaved form values. Close editors through `gojangCloseEditor(id)` to invalidate
-pending responses. Stale editor responses may update their associated list or
+unsaved form values. Close public dialogs with `data-gojang-close`. Managed editors use `gojangCloseEditor(id)` to invalidate pending responses. Stale editor responses may update their associated list or
 grid but cannot replace or close the current editor. Drawer mutations use the
 current grid query. If the selection changes during a write, the client fetches
 fresh results for the latest filters or pagination and updates the toolbar count.

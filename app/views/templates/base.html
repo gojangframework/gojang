@@ -6,8 +6,10 @@
     <title>{{block "title" .}}{{t . "app_name"}}{{end}}</title>
     <link rel="icon" type="image/x-icon" href="/static/images/gojang_favicon.png">
     <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/components.css">
     <script src="/static/vendor/htmx/4.0.2/htmx.min.js"></script>
     <script src="/static/js/gojang-htmx.js"></script>
+    <script defer src="/static/components.js"></script>
     <meta name="csrf-token" content="{{.CSRFToken}}">
     {{if .GoogleAnalyticsMeasurementID}}
     <script async src="https://www.googletagmanager.com/gtag/js?id={{.GoogleAnalyticsMeasurementID}}"></script>

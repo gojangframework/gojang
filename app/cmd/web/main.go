@@ -173,6 +173,14 @@ func main() {
 	fileServer := http.FileServer(http.FS(staticFS))
 	r.Handle("/static/*", http.StripPrefix("/static", fileServer))
 
+	componentAssets, err := views.NewComponentAssets()
+	if err != nil {
+		utils.Errorf("Failed to prepare component assets: %v", err)
+		os.Exit(1)
+	}
+	r.Handle("/static/components.css", componentAssets)
+	r.Handle("/static/components.js", componentAssets)
+
 	// Admin static files (keep admin assets in admin folder)
 	adminFS, err := fs.Sub(admin.ViewFiles, "views")
 	if err != nil {

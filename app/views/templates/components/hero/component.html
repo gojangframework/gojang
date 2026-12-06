@@ -1,0 +1,7 @@
+{{define "gojang/hero"}}
+<section class="gj-hero">
+    <h1>{{.Title}}</h1>
+    {{with .Text}}<p>{{.}}</p>{{end}}
+    {{with .Link}}<p><a class="gj-button" href="{{.URL}}">{{.Text}}</a></p>{{end}}
+</section>
+{{end}}

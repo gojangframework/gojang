@@ -1,0 +1,4 @@
+
+.gj-skeleton { display: grid; gap: .5rem; }
+.gj-skeleton > span { height: .625rem; border-radius: .5rem; background: #dce7f5; }
+.gj-skeleton > span:nth-child(odd) { width: 60%; }
