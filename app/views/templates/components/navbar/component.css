@@ -1,0 +1,5 @@
+
+.gj-navbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .625rem 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--gj-border); background: var(--gj-surface); }
+.gj-navbar > a { color: var(--gj-ink); font-size: 1.2rem; font-weight: 750; text-decoration: none; }
+.gj-navbar__links { display: flex; flex-wrap: wrap; align-items: center; list-style: none; gap: .25rem 1rem; }
+.gj-navbar__links a { display: inline-flex; align-items: center; min-height: 2.5rem; }

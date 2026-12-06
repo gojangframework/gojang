@@ -119,6 +119,7 @@ import (
     "github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
     "github.com/gojangframework/gojang/app/gojang/models"
     "github.com/gojangframework/gojang/app/gojang/models/product"
+    "github.com/gojangframework/gojang/app/gojang/views/components"
     "github.com/gojangframework/gojang/app/gojang/views/renderers"
     "github.com/gojangframework/gojang/app/views/forms"
 )
@@ -139,7 +140,13 @@ func (h *ProductHandler) Index(w http.ResponseWriter, r *http.Request) {
         return
     }
     h.Renderer.Render(w, r, "products/index.html", &renderers.TemplateData{
-        Data: map[string]interface{}{"Products": products},
+        Data: map[string]any{
+            "Products": products,
+            "Editor": components.ModalData{
+                ID: "product-editor", Title: "Product editor", ContentID: "product-editor-body",
+                FocusFallback: "add-product",
+            },
+        },
     })
 }
 
@@ -251,6 +258,24 @@ func (h *ProductHandler) productID(w http.ResponseWriter, r *http.Request) (int,
 }
 
 func (h *ProductHandler) renderForm(w http.ResponseWriter, r *http.Request, status int, data *renderers.TemplateData) {
+    if data.Data == nil {
+        data.Data = make(map[string]any)
+    }
+    title := "New Product"
+    if id, _ := data.Data["ID"].(int); id != 0 {
+        title = "Edit Product"
+    }
+    data.Data["EditorHeading"] = components.ModalHeadingData{
+        ID: "product-editor-title", Title: title, CloseLabel: "Close",
+    }
+    name, _ := data.Data["Name"].(string)
+    description, _ := data.Data["Description"].(string)
+    data.Data["NameField"] = components.FieldData{
+        ID: "product-name", Name: "name", Label: "Name", Value: name, Required: true,
+    }
+    data.Data["DescriptionField"] = components.FieldData{
+        ID: "product-description", Name: "description", Label: "Description", Value: description,
+    }
     err := htmxresponse.Render(w, status, func(out http.ResponseWriter) error {
         return h.Renderer.RenderPartial(out, r, "products/form.partial.html", data)
     })
@@ -341,8 +366,8 @@ loads the embedded HTMX 4 scripts and supplies CSRF headers.
 <div class="page-header">
     <h1>Products</h1>
     {{if and .User .User.IsStaff}}
-    <button type="button" class="btn btn-primary" hx-get="/products/new"
-            hx-target="#modal" hx-swap="innerHTML" hx-sync="#modal:replace">
+    <button id="add-product" type="button" class="gj-button" hx-get="/products/new"
+            hx-target="#product-editor-body" hx-swap="innerHTML" hx-sync="#product-editor-body:replace">
         Add Product
     </button>
     {{end}}
@@ -369,11 +394,11 @@ loads the embedded HTMX 4 scripts and supplies CSRF headers.
             {{if and $.User $.User.IsStaff}}
             <td>
                 <button type="button" class="btn btn-secondary" hx-get="/products/{{.ID}}/edit"
-                        hx-target="#modal" hx-swap="innerHTML" hx-sync="#modal:replace">
+                        hx-target="#product-editor-body" hx-swap="innerHTML" hx-sync="#product-editor-body:replace">
                     Edit
                 </button>
                 <button type="button" class="btn btn-danger" hx-delete="/products/{{.ID}}"
-                        hx-target="#modal" hx-sync="this:drop" hx-disable="this"
+                        hx-target="#product-editor-body" hx-sync="this:drop" hx-disable="this"
                         hx-confirm="Delete this product?">
                     Delete
                 </button>
@@ -387,49 +412,46 @@ loads the embedded HTMX 4 scripts and supplies CSRF headers.
 <p>No products found.</p>
 {{end}}
 
-<div id="modal" class="modal"></div>
+{{template "gojang/modal" .Data.Editor}}
 {{end}}
 ```
 
 ### Create `app/products/templates/form.partial.html`
 
 ```html
-<div class="modal-backdrop" onclick="gojangCloseEditor('modal')">
-    <div class="modal-content" onclick="event.stopPropagation()">
-        <h2>{{if .Data.ID}}Edit Product{{else}}New Product{{end}}</h2>
-        <form class="form"
-              {{if .Data.ID}}hx-put="/products/{{.Data.ID}}"{{else}}hx-post="/products"{{end}}
-              hx-target="#modal" hx-swap="innerHTML" hx-sync="this:drop"
-              hx-disable="find button[type=submit]">
-            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+{{template "gojang/modal/header" .Data.EditorHeading}}
+<form class="gj-dialog-body gj-stack"
+    {{if .Data.ID}}hx-put="/products/{{.Data.ID}}"{{else}}hx-post="/products"{{end}}
+    hx-target="#product-editor-body" hx-swap="innerHTML" hx-sync="this:drop"
+    hx-disable="find button[type=submit]">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 
-            {{if .Errors}}
-            <ul class="alert alert-error" role="alert">
-                {{range .Errors}}<li>{{.}}</li>{{end}}
-            </ul>
-            {{end}}
+    {{if .Errors}}
+    <ul class="gj-alert gj-alert--error" role="alert">
+        {{range .Errors}}<li>{{.}}</li>{{end}}
+    </ul>
+    {{end}}
 
-            <label for="name">Name</label>
-            <input id="name" name="name" value="{{.Data.Name}}" required>
+    {{template "gojang/text-input" .Data.NameField}}
 
-            <label for="price">Price</label>
-            <input id="price" name="price" type="number" min="0.01" step="0.01"
-                   value="{{.Data.Price}}" required>
-
-            <label for="stock">Stock</label>
-            <input id="stock" name="stock" type="number" min="0"
-                   value="{{.Data.Stock}}" required>
-
-            <label for="description">Description</label>
-            <textarea id="description" name="description">{{.Data.Description}}</textarea>
-
-            <button type="submit" class="btn btn-primary">Save Product</button>
-            <button type="button" class="btn btn-secondary" onclick="gojangCloseEditor('modal')">
-                Cancel
-            </button>
-        </form>
+    <div class="gj-field">
+        <label class="gj-label" for="product-price">Price</label>
+        <input class="gj-control" id="product-price" name="price" type="number" min="0.01"
+            step="0.01" value="{{.Data.Price}}" required>
     </div>
-</div>
+    <div class="gj-field">
+        <label class="gj-label" for="product-stock">Stock</label>
+        <input class="gj-control" id="product-stock" name="stock" type="number" min="0"
+            value="{{.Data.Stock}}" required>
+    </div>
+
+    {{template "gojang/textarea" .Data.DescriptionField}}
+
+    <div class="gj-actions">
+        <button type="submit" class="gj-button">Save Product</button>
+        <button type="button" class="gj-button gj-button--secondary" data-gojang-close>Cancel</button>
+    </div>
+</form>
 ```
 
 The delete button uses the shared CSRF header and sends the product ID in its URL.

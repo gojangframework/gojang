@@ -1,0 +1,22 @@
+{{define "posts/list"}}
+{{range .Data.Posts}}
+<article class="gj-card post-card" id="post-{{.ID}}">
+    <h3>{{.Subject}}</h3>
+    <div class="post-meta">
+        <span class="author">{{if .Edges.Author}}{{t $ "by_author" .Edges.Author.Email}}{{else}}{{t $ "by_author" (t $ "unknown")}}{{end}}</span>
+        <span class="date">{{.CreatedAt.Format "Jan 2, 2006 at 3:04 PM"}}</span>
+    </div>
+    <div class="post-body">{{.Body}}</div>
+    {{if and $.User (or $.User.IsStaff (and .Edges.Author (eq $.User.ID .Edges.Author.ID)))}}
+    <div class="post-actions gj-actions">
+        <button id="edit-post-{{.ID}}" type="button" hx-get="/posts/{{.ID}}/edit" hx-target="#modal"
+            hx-sync="#modal:replace" hx-swap="innerHTML" class="gj-button gj-button--secondary">{{t $ "edit"}}</button>
+        <button id="delete-post-{{.ID}}" type="button" hx-get="/posts/{{.ID}}/delete" hx-target="#modal"
+            hx-sync="#modal:replace" hx-swap="innerHTML" class="gj-button gj-button--danger">{{t $ "delete"}}</button>
+    </div>
+    {{end}}
+</article>
+{{else}}
+<div class="gj-card"><p class="text-center">{{t . "no_posts"}}</p></div>
+{{end}}
+{{end}}

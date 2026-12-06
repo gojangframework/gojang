@@ -29,7 +29,7 @@ app/
 
 **User Site Renderer** (`renderers.Renderer`):
 - Located in `app/gojang/views/renderers/renderer.go`
-- Uses `base.html` as layout
+- Uses `base.html` as layout and loads the [public UI component library](./public-components.md) with its embedded assets
 - Handles user-facing templates only
 
 **Admin Renderer** (`admin.AdminRenderer`):

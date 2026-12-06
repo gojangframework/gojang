@@ -34,8 +34,8 @@ renderer, err := renderers.NewRenderer(debug)
 **What happens:**
 1. Finds all `.html` files recursively
 2. Identifies partials (files with `.partial.html`)
-3. Parses full pages with `base.html` wrapper
-4. Parses partials standalone (no wrapper)
+3. Parses full pages with `base.html` and the shared and feature-owned components
+4. Parses partials with the same component scope and without the base layout
 5. Stores templates in memory map
 
 ```
@@ -49,6 +49,8 @@ templates/
 ```
 
 ---
+
+The public renderer discovers shared components in `app/views/templates/components/` and feature-owned components in `app/<feature>/templates/components/`. The public layout loads the embedded component CSS and JavaScript. See [Public site components](./public-components.md).
 
 ## 2. Template Types
 
@@ -434,6 +436,8 @@ func (h *PostHandler) Index(w http.ResponseWriter, r *http.Request) {
 
 ### Full Page Template
 
+Pass `components.ModalData` with `ContentID: "modal"` and `ManagedEditor: true` in `.Data.Editor` for the built-in posts routes. Define the shared post list as `posts/list` in `app/posts/templates/components/list.html` and reuse it from the page and partial.
+
 ```html
 <!-- posts/index.html -->
 {{define "title"}}{{.Title}}{{end}}
@@ -451,11 +455,11 @@ func (h *PostHandler) Index(w http.ResponseWriter, r *http.Request) {
     </div>
 
     <div id="posts-list">
-        {{template "posts/list.partial.html" .}}
+        {{template "posts/list" .}}
     </div>
 </div>
 
-<div id="modal"></div>
+{{template "gojang/modal" .Data.Editor}}
 {{end}}
 ```
 
@@ -463,19 +467,7 @@ func (h *PostHandler) Index(w http.ResponseWriter, r *http.Request) {
 
 ```html
 <!-- posts/list.partial.html -->
-{{range .Data.Posts}}
-<div class="card">
-    <h2>{{.Subject}}</h2>
-    <p>{{.Body}}</p>
-    <small>by {{.Edges.Author.Email}}</small>
-    
-    <button hx-get="/posts/{{.ID}}/edit" 
-            hx-target="#modal"
-            class="btn btn-sm">Edit</button>
-</div>
-{{else}}
-<p class="text-muted">No posts yet.</p>
-{{end}}
+{{template "posts/list" .}}
 ```
 
 ---
@@ -566,8 +558,9 @@ func (h *PostHandler) New(w http.ResponseWriter, r *http.Request) {
 
 ```html
 <!-- Template with HTMX -->
-<button hx-get="/posts/new" hx-target="#modal">New Post</button>
-<div id="modal"></div>
+<button type="button" hx-get="/posts/new" hx-target="#modal"
+    hx-swap="innerHTML" hx-sync="#modal:replace">New Post</button>
+{{template "gojang/modal" .Data.Editor}}
 ```
 
 ### Pattern 2: List Updates

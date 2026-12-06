@@ -1,0 +1,4 @@
+{{define "gojang/alert"}}
+{{if .Text}}<div class="gj-alert{{with .Variant}} gj-alert--{{.}}{{end}}"
+    role="{{if eq .Variant "error"}}alert{{else}}status{{end}}">{{.Text}}</div>{{end}}
+{{end}}

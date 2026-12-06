@@ -1,0 +1,7 @@
+{{define "gojang/list/start"}}<ul class="gj-list">{{end}}
+{{define "gojang/list/end"}}</ul>{{end}}
+{{define "gojang/list"}}
+    {{template "gojang/list/start" .}}
+        {{range .}}<li>{{if .URL}}{{template "gojang/link" .}}{{else}}{{.Text}}{{end}}</li>{{end}}
+    {{template "gojang/list/end" .}}
+{{end}}

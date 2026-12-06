@@ -1,0 +1,13 @@
+{{define "gojang/tabs"}}
+<div class="gj-tabs" data-gojang-tabs>
+    <div class="gj-tabs__links" data-gojang-tablist aria-label="{{.Label}}">
+        {{range $i, $tab := .Items}}<a id="{{$.ID}}-tab-{{$i}}" href="#{{$.ID}}-panel-{{$i}}" data-gojang-tab>{{$tab.Label}}</a>{{end}}
+    </div>
+    {{range $i, $tab := .Items}}
+    <section id="{{$.ID}}-panel-{{$i}}" data-gojang-panel>
+        <h3>{{$tab.Label}}</h3>
+        <p>{{$tab.Text}}</p>
+    </section>
+    {{end}}
+</div>
+{{end}}

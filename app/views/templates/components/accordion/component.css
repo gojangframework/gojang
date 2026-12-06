@@ -1,0 +1,4 @@
+
+.gj-accordion details { border-top: 1px solid var(--gj-border); padding-block: .5rem; }
+.gj-accordion summary { cursor: pointer; font-weight: 650; }
+.gj-accordion p { margin-top: .375rem; }

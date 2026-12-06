@@ -1,0 +1,6 @@
+
+.gj-avatar { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; overflow: hidden; background: var(--gj-blue-soft); color: var(--gj-blue-dark); vertical-align: middle; font-size: .875rem; font-weight: 750; }
+.gj-avatar > * { grid-area: 1 / 1; }
+.gj-avatar img { z-index: 1; width: 2.5rem; height: 2.5rem; object-fit: cover; }
+
+.gj-avatar img[hidden] { display: none; }

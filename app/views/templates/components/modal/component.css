@@ -1,0 +1,22 @@
+
+.gj-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(30rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 1px solid var(--gj-border);
+    border-radius: .625rem;
+    background: var(--gj-surface);
+    color: var(--gj-ink);
+    box-shadow: var(--gj-shadow);
+}
+.gj-dialog::backdrop { background: #10213baf; }
+.gj-dialog-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 1rem; border-bottom: 1px solid var(--gj-border); }
+.gj-dialog-header h2 { margin: 0; font-size: 1.375rem; line-height: 1.2; }
+.gj-dialog-body { padding: 1rem; }
+.gj-dialog .gj-dialog-close { position: static; min-width: 2.75rem; padding: .25rem; font-size: 1.25rem; line-height: 1; }
+
+.gj-dialog-errors { margin: .75rem 1rem 0; }

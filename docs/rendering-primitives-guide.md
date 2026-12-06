@@ -1,5 +1,7 @@
 # Rendering Primitives Guide
 
+See the [Public site components](./public-components.md) reference for named templates and worked form, pagination, and dialog examples.
+
 This guide explains the reusable rendering and template primitives in Gojang, including shared template functions, direct partial rendering, reusable components, and the generic table component.
 
 ## Overview
@@ -16,7 +18,7 @@ The Gojang renderer now supports:
 **Key Files:**
 - `app/gojang/views/renderers/renderer.go` - Public renderer and primitive APIs
 - `app/views/templates/components/` - Shared component templates
-- `app/views/templates/components/table.html` - Generic table component
+- `app/views/templates/components/table/component.html` - Generic table component
 - `app/gojang/views/renderers/renderer_test.go` - Renderer primitive tests
 
 ---
@@ -32,18 +34,18 @@ renderer, err := renderers.NewRenderer(debug)
 ```
 
 **What happens:**
-1. Reads component templates from `templates/components/`
+1. Reads shared named templates from `app/views/templates/components/` and feature templates from `app/<feature>/templates/components/`
 2. Walks all `.html` templates recursively
 3. Skips components as standalone pages
-4. Parses full pages with `base.html` and all components
-5. Parses partials standalone with all components
+4. Parses full pages with `base.html`, shared components, and the page’s feature components
+5. Parses fragments with the same component scope and without the base layout
 6. Stores each renderable template in the renderer cache
 
 ```
 templates/
 ├── base.html
 ├── components/
-│   └── table.html              ← Parsed into pages and partials
+│   └── table/component.html              ← Parsed into pages and partials
 ├── posts/
 │   ├── index.html              ← Can use {{template "table" .Data.Table}}
 │   └── list.partial.html       ← Can use the same component
@@ -224,7 +226,7 @@ func (h *PageHandler) TableFragment(w http.ResponseWriter, r *http.Request) {
 
 ## 5. Generic Table Component
 
-The built-in table component is named `table`.
+For new pages, use `gojang/table` with `components.TableData`, which supports a caption, custom empty text, and optional pagination. The `table` name and `renderers.TableData` remain available for existing templates. The examples below show the legacy data shape. See the [public component reference](./public-components.md) for the typed table and standalone pager.
 
 ### Data Shape
 

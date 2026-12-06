@@ -1,0 +1,3 @@
+
+.gj-fieldset { min-width: 0; padding: .5rem .75rem .75rem; border: 1px solid var(--gj-border); border-radius: var(--gj-radius); }
+.gj-fieldset legend { padding-inline: .25rem; font-weight: 650; }

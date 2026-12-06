@@ -1,0 +1,8 @@
+{{define "gojang/accordion"}}
+<div class="gj-accordion">
+    {{range .Items}}<details name="{{$.ID}}"{{with .ID}} id="{{.}}"{{end}}{{if .Open}} open{{end}}>
+        <summary>{{.Label}}</summary>
+        <p>{{.Text}}</p>
+    </details>{{end}}
+</div>
+{{end}}

@@ -1,0 +1,5 @@
+
+.gj-alert { padding: .625rem .75rem; border-radius: var(--gj-radius); background: var(--gj-blue-soft); color: var(--gj-blue-dark); }
+.gj-alert--success { background: var(--gj-green-soft); color: var(--gj-green); }
+.gj-alert--warning { background: var(--gj-gold-soft); color: var(--gj-gold); }
+.gj-alert--error { background: var(--gj-red-soft); color: var(--gj-red); }

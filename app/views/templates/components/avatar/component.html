@@ -1,0 +1,6 @@
+{{define "gojang/avatar"}}
+<span class="gj-avatar" role="img" aria-label="{{.Name}}">
+    {{if .ImageURL}}<img src="{{.ImageURL}}" alt="" width="40" height="40" loading="lazy">{{end}}
+    <span aria-hidden="true">{{or .Initials "?"}}</span>
+</span>
+{{end}}

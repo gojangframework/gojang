@@ -1,0 +1,6 @@
+{{define "gojang/tooltip"}}
+<span class="gj-tooltip">
+    <button type="button" class="gj-button gj-button--secondary" aria-describedby="{{.ID}}">{{.Label}}</button>
+    <span id="{{.ID}}" role="tooltip">{{.Text}}</span>
+</span>
+{{end}}

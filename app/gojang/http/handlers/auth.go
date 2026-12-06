@@ -77,34 +77,36 @@ func (h *AuthHandler) LoginPOST(w http.ResponseWriter, r *http.Request) {
 		Password: r.Form.Get("password"),
 	}
 
-	errors := forms.Validate(form)
-	if len(errors) > 0 {
+	next := r.Form.Get("next")
+	if next == "" {
+		next = r.URL.Query().Get("next")
+	}
+	renderErrors := func(errors map[string]string) {
 		h.Renderer.Render(w, r, "auth/login.html", &renderers.TemplateData{
+			Data:   map[string]interface{}{"Email": form.Email, "Next": next},
 			Errors: errors,
 		})
+	}
+	errors := forms.Validate(form)
+	if len(errors) > 0 {
+		renderErrors(errors)
 		return
 	}
 
 	u, err := h.Client.User.Query().Where(user.EmailEQ(form.Email)).Only(r.Context())
 	if err != nil {
-		h.Renderer.Render(w, r, "auth/login.html", &renderers.TemplateData{
-			Errors: map[string]string{"general": "Invalid email or password"},
-		})
+		renderErrors(map[string]string{"general": "Invalid email or password"})
 		return
 	}
 
 	ok, err := utils.CheckPassword(u.PasswordHash, form.Password)
 	if err != nil || !ok {
-		h.Renderer.Render(w, r, "auth/login.html", &renderers.TemplateData{
-			Errors: map[string]string{"general": "Invalid email or password"},
-		})
+		renderErrors(map[string]string{"general": "Invalid email or password"})
 		return
 	}
 
 	if !u.IsActive {
-		h.Renderer.Render(w, r, "auth/login.html", &renderers.TemplateData{
-			Errors: map[string]string{"general": "Your account is inactive"},
-		})
+		renderErrors(map[string]string{"general": "Your account is inactive"})
 		return
 	}
 
@@ -119,15 +121,10 @@ func (h *AuthHandler) LoginPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	redirectURL := r.Form.Get("next")
-	if redirectURL == "" {
-		redirectURL = r.URL.Query().Get("next")
+	if next == "" {
+		next = "/dashboard"
 	}
-	if redirectURL == "" {
-		redirectURL = "/dashboard"
-	}
-
-	h.redirect(w, r, redirectURL)
+	h.redirect(w, r, next)
 }
 
 // RegisterGET shows the registration form.

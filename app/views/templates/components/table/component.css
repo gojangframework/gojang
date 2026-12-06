@@ -1,0 +1,7 @@
+
+.gj-table-scroll { overflow: auto; max-width: 100%; border: 1px solid var(--gj-border); border-radius: var(--gj-radius); }
+.gj-table { width: 100%; border-collapse: collapse; text-align: start; }
+.gj-table :is(caption, th, td) { padding: .5rem .75rem; text-align: start; }
+.gj-table caption { font-weight: 650; }
+.gj-table th { background: var(--gj-bg); color: var(--gj-muted); }
+.gj-table :is(th, td) { border-top: 1px solid var(--gj-border); }

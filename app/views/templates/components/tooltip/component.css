@@ -1,0 +1,15 @@
+
+.gj-tooltip { position: relative; display: inline-flex; }
+.gj-tooltip [role="tooltip"] {
+    position: absolute;
+    z-index: 2;
+    inset: auto auto 100% 0;
+    width: min(12rem, 70vw);
+    visibility: hidden;
+    padding: .375rem .5rem;
+    border-radius: var(--gj-radius);
+    background: var(--gj-ink);
+    color: #fff;
+    font-size: .85rem;
+}
+.gj-tooltip:is(:hover, :focus-within):not([data-gojang-dismissed]) [role="tooltip"] { visibility: visible; }

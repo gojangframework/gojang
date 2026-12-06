@@ -1,0 +1,9 @@
+{{define "gojang/card/start"}}<article class="gj-card"{{with .}} id="{{.}}"{{end}}>{{end}}
+{{define "gojang/card/end"}}</article>{{end}}
+{{define "gojang/card"}}
+    {{template "gojang/card/start" ""}}
+        <h2>{{.Title}}</h2>
+        {{with .Text}}<p>{{.}}</p>{{end}}
+        {{with .Link}}{{template "gojang/link" .}}{{end}}
+    {{template "gojang/card/end" .}}
+{{end}}

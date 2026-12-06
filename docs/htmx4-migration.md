@@ -1,9 +1,8 @@
 # HTMX 4 migration
 
-Gojang introduced the bundled HTMX 4.0.2 distribution in v0.5.0. Both v0.5.0
-and v0.5.1 serve it locally from `/static/vendor/htmx/4.0.2/htmx.min.js`.
-The adjacent README records its source, license, and SHA-256 checksum.
-When upgrading from v0.5.0 to v0.5.1, reuse your existing HTMX 4 templates and scripts.
+Gojang has bundled HTMX 4.0.2 at `/static/vendor/htmx/4.0.2/htmx.min.js` since v0.5.0. The adjacent README records its source and SHA-256 checksum.
+
+Gojang v0.6.0 adds public component CSS and JavaScript. Add `/static/components.css` and `/static/components.js` to a custom public layout when adopting the [component templates](./public-components.md). Serve them from the same origin and load them once with the existing HTMX scripts.
 
 ## Upgrade existing templates and scripts
 
@@ -43,8 +42,7 @@ page returns to the remaining populated page.
 
 Editor requests carry a client-side revision. Closing/opening an editor invalidates
 older responses for that editor while preserving successful list/grid updates.
-Use `gojangCloseEditor('modal')` or `gojangCloseEditor('record-drawer')` when closing
-an editor so pending GETs cannot reopen it.
+Use `data-gojang-close` on a public modal’s close button. The posts dialog preserves revision-aware closing through its managed editor integration. The admin drawer still uses `gojangCloseEditor('record-drawer')`.
 
 Validation uses HTTP 422 and retains non-sensitive submitted values. Other HTTP
 errors, including CSRF 403 and rate-limit 429, swap escaped HTML into the persistent

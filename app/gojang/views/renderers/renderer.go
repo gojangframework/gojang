@@ -19,6 +19,7 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/views"
+	"github.com/gojangframework/gojang/app/gojang/views/components"
 
 	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/justinas/nosurf"
@@ -131,7 +132,7 @@ func parseTemplates(translator *i18n.Translator) (map[string]*template.Template,
 	if err != nil {
 		return nil, fmt.Errorf("reading base.html: %w", err)
 	}
-	componentContents, err := readComponentTemplates()
+	componentsByFeature, err := readComponentTemplates()
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +154,7 @@ func parseTemplates(translator *i18n.Translator) (map[string]*template.Template,
 		}
 
 		// Components are parsed into pages and fragments, not rendered as pages.
-		if strings.HasPrefix(relPath, "components/") {
+		if _, shared := componentScope(relPath); shared {
 			return nil
 		}
 
@@ -161,6 +162,9 @@ func parseTemplates(translator *i18n.Translator) (map[string]*template.Template,
 		if relPath == "base.html" {
 			return nil
 		}
+
+		feature, _, _ := strings.Cut(path, "/")
+		componentContents := append(append([]string(nil), componentsByFeature[""]...), componentsByFeature[feature]...)
 
 		// Determine if this is a fragment (any file with .partial.html)
 		isFragment := strings.Contains(relPath, ".partial.html")
@@ -234,6 +238,35 @@ func TemplateFuncMap(translator *i18n.Translator) template.FuncMap {
 		"formatNumber": formatNumber,
 		"toJSON":       toJSON,
 		"currentYear":  func() int { return time.Now().Year() },
+		"gojangLabel": func(id, text string) components.LabelData {
+			return components.LabelData{For: id, Text: text}
+		},
+		"gojangModalHeading": func(id, title, closeLabel string) components.ModalHeadingData {
+			return components.ModalHeadingData{ID: id, Title: title, CloseLabel: closeLabel}
+		},
+		"gojangModal": func(id, title, text, closeLabel string) components.ModalData {
+			return components.ModalData{ID: id, Title: title, Text: text, CloseLabel: closeLabel}
+		},
+		"gojangEditorDialog": func(id, title, contentID, focusFallback string) components.ModalData {
+			return components.ModalData{ID: id, Title: title, ContentID: contentID,
+				FocusFallback: focusFallback, ManagedEditor: true}
+		},
+		"gojangField": func(id, label, kind, value, fieldError string, maxLength, rows int) components.FieldData {
+			field := components.FieldData{ID: id, Name: id, Label: label, Type: kind, Value: value,
+				Error: fieldError, Required: true, MaxLength: maxLength, Rows: rows}
+			switch kind {
+			case "email":
+				field.Autocomplete = "email"
+				field.Autofocus = true
+			case "password":
+				field.Autocomplete = "current-password"
+			}
+			return field
+		},
+		"gojangNotice": func(text, variant string) components.NoticeData {
+			return components.NoticeData{Text: text, Variant: variant}
+		},
+		"gojangLegacyPager": legacyPagerData,
 		"t": func(data *TemplateData, key string, args ...interface{}) string {
 			lang := "en"
 			if data != nil && data.Lang != "" {
@@ -251,8 +284,29 @@ func TemplateFuncMap(translator *i18n.Translator) template.FuncMap {
 	}
 }
 
-func readComponentTemplates() ([]string, error) {
-	componentContents := []string{}
+func legacyPagerData(data *PaginationData) components.PagerData {
+	pager := components.PagerData{
+		Summary: fmt.Sprintf("Page %d of %d (%d total)", data.Page, data.TotalPages, data.TotalCount),
+	}
+	if data.HasPrev {
+		pager.PrevURL = data.PrevURL
+	}
+	if data.HasNext {
+		pager.NextURL = data.NextURL
+	}
+	return pager
+}
+
+func componentScope(name string) (string, bool) {
+	first, rest, _ := strings.Cut(name, "/")
+	if first == "components" {
+		return "", true
+	}
+	return first, strings.HasPrefix(rest, "components/")
+}
+
+func readComponentTemplates() (map[string][]string, error) {
+	componentContents := make(map[string][]string)
 	err := fs.WalkDir(views.TemplateFiles, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -261,14 +315,15 @@ func readComponentTemplates() ([]string, error) {
 			return nil
 		}
 		relPath, ok := templateNameForPath(path)
-		if !ok || !strings.HasPrefix(relPath, "components/") {
+		feature, isComponent := componentScope(relPath)
+		if !ok || !isComponent {
 			return nil
 		}
 		content, err := fs.ReadFile(views.TemplateFiles, path)
 		if err != nil {
 			return fmt.Errorf("reading component %s: %w", relPath, err)
 		}
-		componentContents = append(componentContents, string(content))
+		componentContents[feature] = append(componentContents[feature], string(content))
 		return nil
 	})
 	if err != nil {

@@ -1,0 +1,4 @@
+
+.gj-link { color: var(--gj-blue-dark); text-underline-offset: .2em; }
+.gj-link:hover { color: var(--gj-blue); }
+.gj-link[aria-current] { font-weight: 650; }

@@ -1,0 +1,5 @@
+{{define "gojang/breadcrumbs"}}
+<nav aria-label="{{.Label}}"><ol class="gj-breadcrumbs">
+    {{range .Links}}<li>{{if .Current}}<span aria-current="page">{{.Text}}</span>{{else}}{{template "gojang/link" .}}{{end}}</li>{{end}}
+</ol></nav>
+{{end}}

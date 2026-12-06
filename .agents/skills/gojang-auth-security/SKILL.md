@@ -35,7 +35,7 @@ Use this skill for authentication, authorization, and security-sensitive work.
 - Do not store or log plaintext passwords, password hashes, session IDs, CSRF tokens, email verification tokens, password reset tokens, SMTP secrets, or AWS secrets.
 - Use `utils.HashPassword`, `utils.CheckPassword`, and `utils.ValidatePasswordComplexity` instead of custom password logic.
 - Keep logout as POST-only.
-- Use generic login failure messages to avoid user enumeration.
+- Use generic login failure messages to avoid user enumeration. Keep native form submission available alongside HTMX, preserve the email and requested destination on failure, and keep the password field empty.
 - Use generic forgot-password success responses; only active matching users should receive reset email.
 - Renew session tokens after login or registration.
 - Renew session tokens after successful email verification.

@@ -1,0 +1,12 @@
+{{define "gojang/label"}}
+<label class="gj-label" for="{{.For}}">{{.Text}}</label>
+{{end}}
+
+{{define "gojang/field-label"}}
+{{if .Label}}<label class="gj-label" for="{{.ID}}">{{.Label}}</label>{{end}}
+{{end}}
+
+{{define "gojang/field-description"}}
+{{with .Help}}<small class="gj-field-help" id="{{$.ID}}-help">{{.}}</small>{{end}}
+{{with .Error}}<small class="gj-field-error error" id="{{$.ID}}-error">{{.}}</small>{{end}}
+{{end}}

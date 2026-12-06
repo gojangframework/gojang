@@ -1,0 +1,3 @@
+
+.gj-breadcrumbs { display: flex; flex-wrap: wrap; gap: .25rem .5rem; list-style: none; color: var(--gj-muted); font-size: .875rem; }
+.gj-breadcrumbs li + li::before { content: "/" / ""; margin-inline-end: .5rem; }

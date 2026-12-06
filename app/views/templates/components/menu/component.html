@@ -1,0 +1,7 @@
+{{define "gojang/menu/start"}}<ul class="gj-menu"{{with .}} aria-label="{{.}}"{{end}}>{{end}}
+{{define "gojang/menu/end"}}</ul>{{end}}
+{{define "gojang/menu"}}
+    {{template "gojang/menu/start" .Label}}
+        {{range .Links}}<li>{{template "gojang/link" .}}</li>{{end}}
+    {{template "gojang/menu/end" .}}
+{{end}}

@@ -1,0 +1,22 @@
+
+.gj-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: .5rem .875rem;
+    border: 1px solid transparent;
+    border-radius: var(--gj-radius);
+    background: var(--gj-blue);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+}
+.gj-button:hover:not(:disabled) { background: var(--gj-blue-dark); color: #fff; }
+.gj-button--secondary { border-color: var(--gj-control-border); background: var(--gj-surface); color: var(--gj-ink); }
+.gj-button--secondary:hover:not(:disabled) { background: var(--gj-bg); color: var(--gj-ink); }
+.gj-button--danger { background: var(--gj-red); }
+.gj-button--danger:hover:not(:disabled) { background: #8e1a12; }

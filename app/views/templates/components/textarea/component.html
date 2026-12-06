@@ -1,0 +1,8 @@
+{{define "gojang/textarea"}}
+<div class="gj-field">
+    {{template "gojang/field-label" .}}
+    <textarea class="gj-control gj-textarea" id="{{.ID}}" name="{{.Name}}"{{if .Required}} required{{end}}{{if .Disabled}} disabled{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}{{.ID}}-help{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}} rows="{{or .Rows 4}}"
+        {{with .MaxLength}}maxlength="{{.}}"{{end}}{{with .Placeholder}} placeholder="{{.}}"{{end}}>{{.Value}}</textarea>
+    {{template "gojang/field-description" .}}
+</div>
+{{end}}

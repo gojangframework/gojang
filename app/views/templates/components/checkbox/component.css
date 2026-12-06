@@ -1,0 +1,2 @@
+.gj-choice { display: flex; align-items: center; gap: .5rem; min-height: 1.75rem; width: fit-content; }
+.gj-choice input { inline-size: 1rem; block-size: 1rem; accent-color: var(--gj-blue); }

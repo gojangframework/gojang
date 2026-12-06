@@ -1,0 +1,9 @@
+{{define "gojang/text-input"}}
+<div class="gj-field">
+    {{template "gojang/field-label" .}}
+    <input class="gj-control" type="{{or .Type "text"}}" id="{{.ID}}" name="{{.Name}}"{{if .Required}} required{{end}}{{if .Disabled}} disabled{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}{{.ID}}-help{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}
+        {{if ne .Type "password"}} value="{{.Value}}"{{end}}{{with .Placeholder}} placeholder="{{.}}"{{end}}
+        {{with .Autocomplete}} autocomplete="{{.}}"{{end}}{{with .MaxLength}} maxlength="{{.}}"{{end}}>
+    {{template "gojang/field-description" .}}
+</div>
+{{end}}

@@ -1,0 +1,14 @@
+
+.gj-dropdown { position: relative; width: fit-content; }
+.gj-dropdown > summary { display: list-item; list-style-position: inside; }
+.gj-dropdown > .gj-menu {
+    position: absolute;
+    z-index: 2;
+    inset: calc(100% + .25rem) auto auto 0;
+    min-width: min(10rem, 80vw);
+    padding: .25rem;
+    border: 1px solid var(--gj-border);
+    border-radius: var(--gj-radius);
+    background: var(--gj-surface);
+    box-shadow: var(--gj-shadow);
+}

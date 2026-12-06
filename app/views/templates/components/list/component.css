@@ -1,0 +1,4 @@
+
+.gj-list { list-style: none; }
+.gj-list > li { padding-block: .5rem; }
+.gj-list > li + li { border-top: 1px solid var(--gj-border); }

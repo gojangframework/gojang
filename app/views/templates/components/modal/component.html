@@ -1,0 +1,19 @@
+{{define "gojang/modal/header"}}
+<header class="gj-dialog-header">
+    <h2{{with .ID}} id="{{.}}"{{end}}>{{.Title}}</h2>
+    <button type="button" class="gj-button gj-button--secondary gj-dialog-close modal-close"
+        aria-label="{{.CloseLabel}}" data-gojang-close>×</button>
+</header>
+{{end}}
+
+{{define "gojang/modal"}}
+<dialog id="{{.ID}}" class="gj-dialog" data-gojang-overlay{{with .FocusFallback}} data-gojang-focus-fallback="{{.}}"{{end}}{{if .ContentID}} aria-label="{{.Title}}"{{else}} aria-labelledby="{{.ID}}-title"{{end}}>
+    {{if .ContentID}}
+        {{if .ManagedEditor}}<div class="gj-dialog-errors gj-alert gj-alert--error" data-gojang-dialog-errors role="alert" hidden></div>{{end}}
+        <div id="{{.ContentID}}" data-gojang-overlay-remote{{if .ManagedEditor}} data-gojang-editor="true"{{end}}></div>
+    {{else}}
+        {{template "gojang/modal/header" (gojangModalHeading (printf "%s-title" .ID) .Title .CloseLabel)}}
+        <div class="gj-dialog-body"><p>{{.Text}}</p></div>
+    {{end}}
+</dialog>
+{{end}}
