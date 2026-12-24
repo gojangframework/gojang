@@ -7,12 +7,78 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
+  changes:
+    name: Select test coverage
+    runs-on: ubuntu-latest
+    outputs:
+      os: ${{ steps.matrix.outputs.os }}
+      browsers: ${{ steps.matrix.outputs.browsers }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          # The default PR checkout is the merge commit. Include its base parent.
+          fetch-depth: 2
+      - name: Select OS and browser matrices
+        id: matrix
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          native=false
+          browser=false
+          changed_files="$RUNNER_TEMP/gojang-changed-files"
+
+          if [[ "$EVENT_NAME" != pull_request ]]; then
+            native=true
+            browser=true
+          elif git diff --no-renames --name-only -z "$BASE_SHA" HEAD -- > "$changed_files"; then
+            # Include both paths of a rename so moving a file out of a watched
+            # directory still triggers the relevant checks.
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                .github/*|go.mod|go.sum|go.work|go.work.sum|app/assets.go|app/cmd/web/*|app/gojang/config/*)
+                  native=true
+                  browser=true
+                  ;;
+                app/cmd/component-gallery/*|app/views/*|app/pages/*|app/posts/*|app/gojang/views/*|app/gojang/http/*|app/gojang/admin/*|tests/ui/*|playwright.config.*|package.json|package-lock.json|.npmrc)
+                  browser=true
+                  ;;
+                app/cmd/*|app/gojang/models/db/*|Taskfile.yml|Taskfile.yaml|.air*.toml|.env.example)
+                  native=true
+                  ;;
+              esac
+            done < "$changed_files"
+          else
+            echo "::warning::Could not determine changed files. Running all test environments."
+            native=true
+            browser=true
+          fi
+
+          os='["ubuntu-latest"]'
+          browsers='["chromium"]'
+          if [[ "$native" == true ]]; then
+            os='["ubuntu-latest","windows-latest","macos-latest"]'
+          fi
+          if [[ "$browser" == true ]]; then
+            browsers='["chromium","firefox","webkit"]'
+          fi
+          echo "os=$os" >> "$GITHUB_OUTPUT"
+          echo "browsers=$browsers" >> "$GITHUB_OUTPUT"
+          echo "OS matrix: $os"
+          echo "Browser matrix: $browsers"
+
   cgo-free:
     name: Compiler-free build and tests (${{ matrix.os }})
+    needs: changes
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.changes.outputs.os) }}
     runs-on: ${{ matrix.os }}
     env:
       CGO_ENABLED: '0'
@@ -76,12 +142,13 @@ jobs:
 
   browser:
     name: HTMX browser tests (${{ matrix.browser }})
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        browser: ${{ fromJSON(needs.changes.outputs.browsers) }}
     env:
       CGO_ENABLED: '0'
     steps:
@@ -118,16 +185,6 @@ jobs:
       with:
         go-version-file: go.mod
     
-    - name: Cache Go modules
-      uses: actions/cache@v4
-      with:
-        path: |
-          ~/.cache/go-build
-          ~/go/pkg/mod
-        key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-        restore-keys: |
-          ${{ runner.os }}-go-
-    
     - name: Download dependencies
       run: go mod download
 
@@ -158,9 +215,7 @@ jobs:
     
     - name: Run gosec security scanner
       run: |
-        go install github.com/securego/gosec/v2/cmd/gosec@latest
-        gosec -fmt=json -out=gosec-report.json ./... || true
-        echo "## Security Scan (gosec)" >> $GITHUB_STEP_SUMMARY
+        go install github.com/securego/gosec/v2/cmd/gosec@v2.31.0
         gosec ./... || echo "Security issues found - check logs"
 
   vulnerabilities:
