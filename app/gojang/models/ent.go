@@ -13,8 +13,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/gojangframework/gojang/app/gojang/models/adminsetting"
+	"github.com/gojangframework/gojang/app/gojang/models/permission"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
+	"github.com/gojangframework/gojang/app/gojang/models/role"
+	"github.com/gojangframework/gojang/app/gojang/models/rolepermission"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
+	"github.com/gojangframework/gojang/app/gojang/models/userrole"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -75,9 +79,13 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			adminsetting.Table: adminsetting.ValidColumn,
-			post.Table:         post.ValidColumn,
-			user.Table:         user.ValidColumn,
+			adminsetting.Table:   adminsetting.ValidColumn,
+			permission.Table:     permission.ValidColumn,
+			post.Table:           post.ValidColumn,
+			role.Table:           role.ValidColumn,
+			rolepermission.Table: rolepermission.ValidColumn,
+			user.Table:           user.ValidColumn,
+			userrole.Table:       userrole.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

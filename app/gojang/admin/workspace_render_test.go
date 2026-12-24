@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -12,6 +13,8 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/go-chi/chi/v5"
+	"github.com/gojangframework/gojang/app/gojang/authz"
+	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/google/uuid"
 )
 
@@ -41,7 +44,7 @@ func TestWorkspaceRendersOverviewByDefault(t *testing.T) {
 	}
 	handler := NewHandler(registry, renderer, nil)
 
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/thing", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/thing", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "thing")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -92,7 +95,7 @@ func TestWorkspaceViewGridRendersGridShell(t *testing.T) {
 	}
 	handler := NewHandler(registry, renderer, nil)
 
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/thing?view=grid", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/thing?view=grid", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "thing")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -130,7 +133,7 @@ func TestInternalResourceWorkspaceIsNotAccessible(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, renderer, nil)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/adminsetting?view=grid", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/adminsetting?view=grid", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "adminsetting")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -145,7 +148,7 @@ func TestInternalResourceWorkspaceIsNotAccessible(t *testing.T) {
 
 func TestLegacyRedirectUsesWorkspaceRoute(t *testing.T) {
 	handler := NewHandler(nil, nil, nil)
-	req := httptest.NewRequest(http.MethodPost, "/admin/user", nil)
+	req := workspaceRequest(http.MethodPost, "/admin/user", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("model", "user")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -199,7 +202,7 @@ func TestRecordDrawerPreservesGridPagination(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, renderer, nil)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/thing/records/"+id.String()+"?page=3&per_page=20", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/thing/records/"+id.String()+"?page=3&per_page=20", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "thing")
 	rctx.URLParams.Add("id", id.String())
@@ -249,7 +252,7 @@ func TestReadonlyGridCellsPreserveGridPagination(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, renderer, nil)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/thing/grid?page=2&per_page=20", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/thing/grid?page=2&per_page=20", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "thing")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -350,7 +353,7 @@ func TestGridFieldSelectionFilterAndSortAffectRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, renderer, nil)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/thing/grid?fields=Name&filter_field=Name&filter_op=contains&filter_value=a&sort_field=Name&sort_dir=desc&page=1&per_page=20", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/thing/grid?fields=Name&filter_field=Name&filter_op=contains&filter_value=a&sort_field=Name&sort_dir=desc&page=1&per_page=20", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "thing")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -440,7 +443,7 @@ func TestGridCanOpenRelatedRecords(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, renderer, nil)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/item/grid?view=grid&fields=Name&page=2&per_page=20&related_from=Source&related_field=Items&related_id="+sourceID.String(), nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/item/grid?view=grid&fields=Name&page=2&per_page=20&related_from=Source&related_field=Items&related_id="+sourceID.String(), nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "item")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -527,7 +530,7 @@ func TestRelatedGridPushesFilterAndSortIntoQuery(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, renderer, nil)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/item/grid?view=grid&fields=Name&page=1&per_page=20&related_from=Source&related_field=Items&related_id="+sourceID.String()+"&filter_field=Name&filter_op=contains&filter_value=a&sort_field=Name&sort_dir=desc", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/item/grid?view=grid&fields=Name&page=1&per_page=20&related_from=Source&related_field=Items&related_id="+sourceID.String()+"&filter_field=Name&filter_op=contains&filter_value=a&sort_field=Name&sort_dir=desc", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "item")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -583,7 +586,7 @@ func TestRenderCellErrorReturnsSwappablePartial(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(nil, renderer, nil)
-	req := httptest.NewRequest(http.MethodPatch, "/admin/t/thing/records/"+id.String()+"/fields/Name", nil)
+	req := workspaceRequest(http.MethodPatch, "/admin/t/thing/records/"+id.String()+"/fields/Name", nil)
 	w := httptest.NewRecorder()
 
 	handler.renderCellError(w, req, config, FieldConfig{Name: "Name", Label: "Name", Type: FieldTypeString, Editable: true, Visible: true, Width: 120}, id, "Name is invalid")
@@ -597,7 +600,7 @@ func TestRenderCellErrorReturnsSwappablePartial(t *testing.T) {
 }
 
 func TestSubmittedFieldValuePrefersCheckedBoolValue(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPatch, "/admin/t/user/records/1/fields/IsActive", strings.NewReader("value=false&value=true"))
+	req := workspaceRequest(http.MethodPatch, "/admin/t/user/records/1/fields/IsActive", strings.NewReader("value=false&value=true"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if err := req.ParseForm(); err != nil {
 		t.Fatal(err)
@@ -633,7 +636,7 @@ func TestEditableFormDataOmitsAbsentBoolOnCreate(t *testing.T) {
 		},
 	}
 
-	createReq := httptest.NewRequest(http.MethodPost, "/admin/t/user/records", nil)
+	createReq := workspaceRequest(http.MethodPost, "/admin/t/user/records", nil)
 	createData, createErrors := handler.editableFormData(createReq, config, true)
 	if len(createErrors) != 0 {
 		t.Fatalf("expected no create errors, got %v", createErrors)
@@ -642,7 +645,7 @@ func TestEditableFormDataOmitsAbsentBoolOnCreate(t *testing.T) {
 		t.Fatal("expected absent create bool to be omitted so Ent defaults can apply")
 	}
 
-	presentCreateReq := httptest.NewRequest(http.MethodPost, "/admin/t/user/records", strings.NewReader("IsActive__present=true"))
+	presentCreateReq := workspaceRequest(http.MethodPost, "/admin/t/user/records", strings.NewReader("IsActive__present=true"))
 	presentCreateReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	presentCreateData, presentCreateErrors := handler.editableFormData(presentCreateReq, config, true)
 	if len(presentCreateErrors) != 0 {
@@ -652,7 +655,7 @@ func TestEditableFormDataOmitsAbsentBoolOnCreate(t *testing.T) {
 		t.Fatalf("expected present unchecked create bool to be false, got %#v", presentCreateData["IsActive"])
 	}
 
-	updateReq := httptest.NewRequest(http.MethodPut, "/admin/t/user/records/1", nil)
+	updateReq := workspaceRequest(http.MethodPut, "/admin/t/user/records/1", nil)
 	updateData, updateErrors := handler.editableFormData(updateReq, config, false)
 	if len(updateErrors) != 0 {
 		t.Fatalf("expected no update errors, got %v", updateErrors)
@@ -678,7 +681,7 @@ func TestRecordDrawerUsesBoolCreateDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, renderer, nil)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/thing/records/new", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/thing/records/new", nil)
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("resource", "thing")
 	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
@@ -851,7 +854,7 @@ func TestResourcePageDataClampsPagesAfterDeletion(t *testing.T) {
 			})
 			handler := NewHandler(registry, nil, nil)
 			for _, page := range []string{"2", "9223372036854775807"} {
-				req := httptest.NewRequest("GET", "/admin/t/thing?view=grid&per_page=20&page="+page, nil)
+				req := workspaceRequest("GET", "/admin/t/thing?view=grid&per_page=20&page="+page, nil)
 				grid, err := handler.resourcePageData(req, "Thing")
 				if err != nil {
 					t.Fatal(err)
@@ -877,7 +880,7 @@ func TestGridResponseNegotiatesPartialCommands(t *testing.T) {
 	handler := NewHandler(registry, renderer, nil)
 	for _, hx := range []bool{false, true} {
 		t.Run(fmt.Sprint(hx), func(t *testing.T) {
-			req := httptest.NewRequest("GET", "/admin/t/thing/grid", nil)
+			req := workspaceRequest("GET", "/admin/t/thing/grid", nil)
 			route := chi.NewRouteContext()
 			route.URLParams.Add("resource", "Thing")
 			req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, route))
@@ -900,4 +903,22 @@ func TestGridResponseNegotiatesPartialCommands(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Synthetic resources exercise the renderer outside the HTTP middleware.
+func init() {
+	for _, ns := range []string{"thing", "item", "source"} {
+		for _, action := range []string{"view", "create", "update", "delete"} {
+			authz.Register(ns+"."+action, "test fixture")
+		}
+	}
+}
+
+func workspaceRequest(method, path string, body io.Reader) *http.Request {
+	r := httptest.NewRequest(method, path, body)
+	p, err := authz.Resolve(r.Context(), nil, &models.User{IsActive: true, IsSuperuser: true, IsEmailVerified: true})
+	if err != nil {
+		panic(err)
+	}
+	return r.WithContext(authz.With(r.Context(), p))
 }

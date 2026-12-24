@@ -49,7 +49,7 @@ go run ./app/cmd/seed/main.go
 
 - Run `go generate ./app/gojang/models` after Ent schema changes.
 - Use `task migrate-create name=<snake_case_name>` for SQLite and add `dialect=postgres` for PostgreSQL. Each dialect has an embedded SQL migration directory.
-- Start with a new database and choose either Ent startup migration (the default) or versioned SQL. For versioned SQL, set `AUTO_MIGRATE=false` and apply `task migrate` before running web or seed.
+- Start with a new database and choose either Ent startup migration (the default) or versioned SQL. For versioned SQL, set `AUTO_MIGRATE=false` and apply `task migrate` and `task permissions-sync` before running web or seed.
 - Ordinary builds and tests use pure Go SQLite. The separate race suite uses `CGO_ENABLED=1` and a C compiler.
 - Do not delete or rewrite existing migrations unless the user explicitly asks and the change is safe for the current project state.
 
@@ -77,3 +77,7 @@ go run ./app/cmd/seed/main.go
 - Deployment guide: `docs/deployment-guide.md`
 - Distributed deployment: `docs/distributed-deployment.md`
 - Logging guide: `docs/logging-guide.md`
+
+## Authorization in 0.7
+
+For versioned deployments run task migrate, review task permissions-check, then run task permissions-sync once and recheck before startup. Verify a known superuser and review the legacy staff backfill. Run tests/ui/rbac.spec.mjs with two sessions. See `docs/authorization.md`.

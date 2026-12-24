@@ -65,6 +65,9 @@ func TestSQLiteRollbackReportsDirtyFirstVersion(t *testing.T) {
 	}
 	defer pool.Close()
 
+	if err := runMigration(databaseURL, "down"); err != nil {
+		t.Fatal(err)
+	}
 	// The dependent row prevents the baseline rollback from dropping users.
 	if _, err := pool.ExecContext(t.Context(), "CREATE TABLE dependents (user_id uuid REFERENCES users(id))"); err != nil {
 		t.Fatal(err)
@@ -197,7 +200,7 @@ func testMigrationBaseline(t *testing.T, databaseURL string) {
 		var version int
 		var dirty bool
 		err := pool.QueryRowContext(ctx, "SELECT version, dirty FROM schema_migrations").Scan(&version, &dirty)
-		if err != nil || version != 1 || dirty {
+		if err != nil || version != 2 || dirty {
 			t.Fatalf("migration version = %d, dirty = %v, err = %v", version, dirty, err)
 		}
 	}
@@ -238,6 +241,7 @@ func testMigrationBaseline(t *testing.T, databaseURL string) {
 	mustRun("up")
 	assertVersion()
 	assertEntSchema()
+	mustRun("down")
 	mustRun("down")
 	for _, table := range []string{"posts", "users", "admin_settings"} {
 		var count int

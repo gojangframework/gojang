@@ -12,16 +12,15 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/config"
-	"github.com/gojangframework/gojang/app/gojang/utils"
-	"github.com/gojangframework/gojang/app/views/i18n"
-
+	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
 	"github.com/gojangframework/gojang/app/gojang/models"
+	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/gojangframework/gojang/app/gojang/views"
 	"github.com/gojangframework/gojang/app/gojang/views/components"
-
-	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
+	"github.com/gojangframework/gojang/app/views/i18n"
 	"github.com/justinas/nosurf"
 )
 
@@ -82,6 +81,7 @@ type PaginationData struct {
 
 // TemplateData holds data for template rendering
 type TemplateData struct {
+	Auth                         *authz.Principal
 	Title                        string
 	Data                         map[string]interface{}
 	User                         *models.User
@@ -221,6 +221,7 @@ func parseTemplates(translator *i18n.Translator) (map[string]*template.Template,
 // TemplateFuncMap returns the common template functions used by Gojang views.
 func TemplateFuncMap(translator *i18n.Translator) template.FuncMap {
 	return template.FuncMap{
+		"can":       (*authz.Principal).Can,
 		"add":       func(a, b int) int { return a + b },
 		"sub":       func(a, b int) int { return a - b },
 		"subtract":  func(a, b int) int { return a - b },
@@ -591,6 +592,7 @@ func (r *Renderer) prepareTemplateData(req *http.Request, data *TemplateData, fo
 
 	data.CSRFToken = nosurf.Token(req)
 	data.User = middleware.GetUser(req.Context())
+	data.Auth = authz.From(req.Context())
 	data.IsHX = forceHX || req.Header.Get("HX-Request") == "true"
 	data.CurrentPath = req.URL.Path
 	data.GoogleAnalyticsMeasurementID = r.googleAnalyticsMeasurementID

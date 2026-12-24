@@ -5,9 +5,9 @@
             <button onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" class="modal-close">&times;</button>
         </div>
 
-        <form hx-post="/admin/users" hx-target="#user-table tbody" hx-swap="afterbegin" class="form">
+        <form hx-post="/users" hx-target="#user-table tbody" hx-swap="afterbegin" class="form">
             <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-            
+
             <div class="form-group">
                 <label for="email">{{t . "email"}}</label>
                 <input type="email" id="email" name="email" required>
@@ -31,19 +31,12 @@
                 </label>
             </div>
 
-            <div class="form-group">
-                <label class="checkbox">
-                    <input type="checkbox" name="is_staff" value="true">
-                    {{t . "staff"}}
-                </label>
-            </div>
-
-            <div class="form-group">
+            {{if and .User .User.IsSuperuser}}<div class="form-group">
                 <label class="checkbox">
                     <input type="checkbox" name="is_superuser" value="true">
                     {{t . "superuser"}}
                 </label>
-            </div>
+            </div>{{end}}
 
             {{if index .Errors "general"}}
                 <div class="alert alert-error">

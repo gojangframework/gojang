@@ -15,9 +15,11 @@ func AdminRoutes(adminHandler *Handler, sm *scs.SessionManager, client *models.C
 
 	// Admin dashboard
 	r.Get("/", adminHandler.Dashboard)
+	r.With(middleware.RequireAdmin).Get("/access", adminHandler.Access)
+	r.With(middleware.RequireAdmin).Post("/access", adminHandler.ChangeAccess)
 
 	// Admin preferences
-	r.Post("/preferences/model-order", adminHandler.SaveModelOrderPreference)
+	r.With(middleware.RequireAdmin).Post("/preferences/model-order", adminHandler.SaveModelOrderPreference)
 
 	// Airtable-style workspace routes
 	r.Route("/t/{resource}", func(resource chi.Router) {

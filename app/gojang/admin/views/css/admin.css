@@ -903,3 +903,15 @@
         width: 100%;
     }
 }
+
+.access-panel { max-width: 1100px; margin: auto; padding: 2rem; color: #20304a; }
+.access-panel nav { display:flex; flex-wrap:wrap; gap:1rem; margin:1rem 0; }
+.access-panel nav a { color:#244ea2; text-decoration:underline; }
+.access-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:1.5rem; }
+.access-columns > * { background:white; padding:1.4rem; border:1px solid #dae1ec; border-radius:12px; overflow-wrap:anywhere; }
+.access-panel fieldset { border:none; padding:0; min-width:0; }
+.access-panel fieldset fieldset, .access-panel section form { border-top:1px solid #dae1ec; margin:1rem 0; padding:.7rem 0; }
+.access-panel label { display:inline-flex; gap:.4rem; margin:.3rem .6rem .3rem 0; align-items:center; flex-wrap:wrap; }
+.access-panel input, .access-panel select { padding:.5rem; max-width:100%; width:auto; }
+.access-panel button { background:#244ea2; color:white; border:0; padding:.6rem .85rem; border-radius:6px; margin:.5rem 0; cursor:pointer; }
+.access-panel button[value="delete"], .access-panel button[value="revoke"] { background:#982b37; }

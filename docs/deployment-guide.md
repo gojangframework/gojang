@@ -105,19 +105,20 @@ task build
 
 ### PostgreSQL release workflow
 
-Use PostgreSQL with versioned SQL for production deployments. Build both
+Use PostgreSQL with versioned SQL for production deployments. Build all three
 binaries from the same tagged checkout using a patched Go toolchain:
 
 ```bash
 CGO_ENABLED=0 go build -o gojang-web ./app/cmd/web
 CGO_ENABLED=0 go build -o gojang-migrate ./app/cmd/migrate
+CGO_ENABLED=0 go build -o gojang-permissions ./app/cmd/permissions
 ```
 
 1. Rehearse the upgrade on a restored copy of the previous release's database.
    Confirm the expected migration history and that records survive. Take a
    fresh backup and verify you can restore it before changing production.
 2. Give a single release job the target PostgreSQL URL and permission to
-   change the schema. Run `./gojang-migrate up`. Once the database is
+   change the schema. Run `./gojang-migrate up`, review [pending permissions](authorization.md) and run `./gojang-permissions sync`. Once the database is
    initialized, use the same migration history for subsequent releases.
 3. When the job succeeds, start the new web instances with
    `AUTO_MIGRATE=false` and the PostgreSQL URL for that same database. Each
@@ -241,6 +242,7 @@ COPY . .
 
 # Build the web server and the release migration command
 RUN CGO_ENABLED=0 GOOS=linux go build -o gojang-migrate ./app/cmd/migrate
+RUN CGO_ENABLED=0 GOOS=linux go build -o gojang-permissions ./app/cmd/permissions
 RUN CGO_ENABLED=0 GOOS=linux go build -o gojang-app \
     -ldflags="-s -w" \
     ./app/cmd/web
@@ -259,7 +261,7 @@ RUN addgroup -g 1001 -S gojang && \
 WORKDIR /app
 
 # Copy binaries from builder
-COPY --from=builder /app/gojang-app /app/gojang-migrate ./
+COPY --from=builder /app/gojang-app /app/gojang-migrate /app/gojang-permissions ./
 
 # Templates, static assets, i18n files, and migrations are embedded in the binary.
 
@@ -365,6 +367,7 @@ Back up the database and review compatibility before running the migration.
 docker compose build --pull app
 docker compose up -d --wait db
 docker compose run --rm --no-deps --entrypoint /app/gojang-migrate app up
+docker compose run --rm --no-deps --entrypoint /app/gojang-permissions app sync
 docker compose up -d app nginx
 docker compose logs -f app
 ```
@@ -480,12 +483,13 @@ sudo chown gojang:gojang /opt/gojang
 cd /opt/gojang
 
 # Upload binary (from local machine)
-# scp gojang-app gojang-migrate gojang@your-server-ip:/opt/gojang/
+# scp gojang-app gojang-migrate gojang-permissions gojang@your-server-ip:/opt/gojang/
 
 # Or clone a release tag and build on the server
 git clone --branch "$RELEASE_TAG" https://github.com/yourusername/your-gojang-app.git .
 CGO_ENABLED=0 go build -o gojang-app ./app/cmd/web
 CGO_ENABLED=0 go build -o gojang-migrate ./app/cmd/migrate
+CGO_ENABLED=0 go build -o gojang-permissions ./app/cmd/permissions
 
 # Create .env file
 nano .env
@@ -495,6 +499,7 @@ nano .env
 # Apply versioned migrations once before starting the web service.
 # The web service .env sets AUTO_MIGRATE=false.
 ./gojang-migrate up
+./gojang-permissions sync
 
 # Test run
 ./gojang-app
@@ -890,7 +895,9 @@ a job that has access to the database.
 
 ```bash
 CGO_ENABLED=0 go build -o gojang-migrate ./app/cmd/migrate
+CGO_ENABLED=0 go build -o gojang-permissions ./app/cmd/permissions
 ./gojang-migrate up
+./gojang-permissions sync
 ```
 
 The command uses the same `DATABASE_URL` as the web application and selects the

@@ -3,54 +3,32 @@ package middleware
 import (
 	"net/http"
 
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/google/uuid"
 )
 
-// Permission constants
 const (
-	PermissionViewAnyPost   = "view_any_post"
-	PermissionEditAnyPost   = "edit_any_post"
-	PermissionDeleteAnyPost = "delete_any_post"
-	PermissionManageUsers   = "manage_users"
+	PermissionViewAnyPost   = "posts.view"
+	PermissionEditAnyPost   = "posts.update"
+	PermissionDeleteAnyPost = "posts.delete"
+	PermissionManageUsers   = "users.update"
 )
 
-// CanUser checks if the authenticated user can perform an action
-func CanUser(r *http.Request, permission string) bool {
-	user := GetUser(r.Context())
-	if user == nil {
-		return false
-	}
-
-	// Staff can do everything
-	if user.IsStaff {
-		return true
-	}
-
-	// Add more granular permission logic here
-	// For now, regular users have limited permissions
-	switch permission {
-	case PermissionViewAnyPost:
-		return true // Anyone can view posts
-	case PermissionEditAnyPost, PermissionDeleteAnyPost, PermissionManageUsers:
-		return false // Only staff
-	default:
-		return false
+func RequirePermission(key string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !authz.Can(r.Context(), key) {
+				http.Error(w, "Forbidden", http.StatusForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
 	}
 }
 
-// OwnsResource checks if user owns a resource (e.g., their own post)
-func OwnsResource(r *http.Request, resourceUserID uuid.UUID) bool {
-	user := GetUser(r.Context())
-	if user == nil {
-		return false
-	}
+func CanUser(r *http.Request, key string) bool { return authz.Can(r.Context(), key) }
 
-	return user.ID == resourceUserID || user.IsStaff
-}
+func OwnsResource(r *http.Request, owner uuid.UUID) bool { return authz.From(r.Context()).Owns(owner) }
 
-// GetUserFromRequest retrieves the authenticated user from the request context
-// This is a convenience wrapper around GetUser
-func GetUserFromRequest(r *http.Request) *models.User {
-	return GetUser(r.Context())
-}
+func GetUserFromRequest(r *http.Request) *models.User { return GetUser(r.Context()) }

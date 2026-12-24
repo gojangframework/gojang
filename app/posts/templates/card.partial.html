@@ -8,24 +8,23 @@
         {{.Data.Post.Body}}
     </div>
     {{if and .User .Data.Post.Edges.Author}}
-        {{if or .User.IsStaff (eq .User.ID .Data.Post.Edges.Author.ID)}}
+
         <div class="post-actions">
-            <button 
-                hx-get="/posts/{{.Data.Post.ID}}/edit" 
+            {{if .Auth.CanPost "update" .Data.Post.Edges.Author}}<button
+                hx-get="/posts/{{.Data.Post.ID}}/edit"
                 hx-target="#modal" hx-sync="#modal:replace"
                 hx-swap="innerHTML"
                 class="btn-sm btn-secondary">
                 {{t . "edit"}}
             </button>
-            <button 
-                hx-delete="/posts/{{.Data.Post.ID}}" 
-                hx-target="#post-{{.Data.Post.ID}}" 
+            {{end}}{{if .Auth.CanPost "delete" .Data.Post.Edges.Author}}<button
+                hx-delete="/posts/{{.Data.Post.ID}}"
+                hx-target="#post-{{.Data.Post.ID}}"
                 hx-swap="outerHTML"
                 hx-confirm='{{t . "confirm_delete_post"}}'
                 class="btn-sm btn-danger">
                 {{t . "delete"}}
             </button>
-        </div>
-        {{end}}
+        {{end}}</div>
     {{end}}
 </div>

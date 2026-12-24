@@ -181,7 +181,7 @@ r.Group(func(r chi.Router) {
 ```go
 r.Group(func(r chi.Router) {
 	r.Use(middleware.RequireAuth(sm, client))
-	r.Use(middleware.RequireStaff)
+	r.Use(middleware.RequirePermission("admin.access"))
 	r.Get("/staff-panel", handler.StaffPanel)
 })
 ```

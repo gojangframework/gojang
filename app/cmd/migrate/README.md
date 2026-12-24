@@ -1,5 +1,7 @@
 # Database Migration Command
 
+For v0.7, follow SQL migration 2 with `task permissions-sync` before serving requests. See [upgrade and rollback](../../../docs/authorization.md). Rolling back migration 2 drops role data.
+
 The command applies versioned SQL to SQLite or PostgreSQL using golang-migrate.
 It reads `DATABASE_URL` from the environment or `.env` and embeds the SQL migrations
 in the binary. Migration jobs only need database configuration. SQLite uses
@@ -69,7 +71,7 @@ backup. The regular `down` command reverses the current baseline and drops its t
 
 The CLI selects `app/gojang/models/migrations/sqlite/` or
 `app/gojang/models/migrations/postgres/` from the configured database.
-Each directory starts with an initial migration matching the Ent models and
+Each directory starts with an initial migration followed by versioned schema changes and
 uses the `schema_migrations` table to record applied versions.
 
 Use `task migrate-create name=add_products` for SQLite or

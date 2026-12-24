@@ -35,3 +35,7 @@ Use this skill to add public site pages without creating a new Ent model.
 - Static page guide: `docs/creating-static-pages.md`
 - Architecture separation: `docs/architecture-separation.md`
 - Renderer API: `app/gojang/views/renderers/renderer.go`
+
+## Authorization in 0.7
+
+For restricted features, register custom actions in app/access/permissions.go. Use RequireAuth and RequirePermission on the route. Use {{if can .Auth "reports.export"}} only after registering the key and protecting the handler. See `docs/authorization.md`.

@@ -6,9 +6,15 @@ package main
 import (
 	"context"
 	"fmt"
+	"io/fs"
+	"log"
+	"net/http"
+	"time"
+
 	"github.com/alexedwards/scs/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/gojangframework/gojang/app/gojang/admin"
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/http/handlers"
 	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
@@ -17,18 +23,16 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/views"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
 	"github.com/gojangframework/gojang/app/posts"
-	"io/fs"
-	"log"
-	"net/http"
-	"time"
 )
 
 type recaptcha struct{}
 
 func (recaptcha) SiteKey() string { return "test-site-key" }
+
 func (recaptcha) ScriptURL() string {
 	return "https://www.google.com/recaptcha/api.js?render=test-site-key"
 }
+
 func (recaptcha) Verify(_ context.Context, token, action, ip string) error {
 	if token != "test-token" {
 		return fmt.Errorf("invalid test token")
@@ -39,7 +43,9 @@ func (recaptcha) Verify(_ context.Context, token, action, ip string) error {
 type mailer struct{}
 
 func (mailer) SendHTMLEmail([]string, string, string) error { return nil }
-func (mailer) SendPasswordResetEmail(string, string) error  { return nil }
+
+func (mailer) SendPasswordResetEmail(string, string) error { return nil }
+
 func main() {
 	ctx := context.Background()
 	client, err := db.NewClient("sqlite://file:htmx-ui?mode=memory&cache=shared")
@@ -54,8 +60,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	user, err := client.User.Create().SetEmail("ui@example.com").SetPasswordHash(passwordHash).SetIsStaff(true).SetIsActive(true).SetIsEmailVerified(true).Save(ctx)
+	user, err := client.User.Create().SetEmail("ui@example.com").SetPasswordHash(passwordHash).SetIsStaff(true).SetIsSuperuser(true).SetIsActive(true).SetIsEmailVerified(true).Save(ctx)
 	if err != nil {
+		log.Fatal(err)
+	}
+	if _, err := client.User.Create().SetEmail("viewer@example.com").SetPasswordHash(passwordHash).SetIsActive(true).SetIsEmailVerified(true).Save(ctx); err != nil {
+		log.Fatal(err)
+	}
+	if _, err := authz.Sync(ctx, client, false); err != nil {
 		log.Fatal(err)
 	}
 	sessions := scs.New()

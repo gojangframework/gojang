@@ -259,11 +259,11 @@ func boolCreateValue(field FieldConfig) bool {
 }
 
 func canEditRecordField(config *ModelConfig, record interface{}, field FieldConfig) bool {
-	return canInlineEdit(field) && !isProtectedRecordField(config, record, field.Name)
+	return (config == nil || !config.DenyUpdate) && canInlineEdit(field) && !isProtectedRecordField(config, record, field.Name)
 }
 
 func fieldReadonlyForRecord(config *ModelConfig, record interface{}, field FieldConfig) bool {
-	return field.Readonly || !field.Editable || isProtectedRecordField(config, record, field.Name)
+	return (record != nil && config != nil && config.DenyUpdate) || field.Readonly || !field.Editable || isProtectedRecordField(config, record, field.Name)
 }
 
 func isProtectedRecordField(config *ModelConfig, record interface{}, fieldName string) bool {

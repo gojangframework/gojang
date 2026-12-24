@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"github.com/gojangframework/gojang/app/access"
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"io/fs"
 	"log"
 	"net"
@@ -32,6 +34,7 @@ import (
 )
 
 func main() {
+	access.Register()
 	// Load config from .env
 	cfg := config.MustLoad()
 
@@ -75,6 +78,13 @@ func main() {
 		}
 	}
 
+	changes, err := authz.Sync(context.Background(), client, !cfg.AutoMigrate)
+	if err != nil {
+		log.Fatalf("permission sync: %v", err)
+	}
+	if !cfg.AutoMigrate && len(changes) > 0 {
+		log.Fatal("pending permissions: run task permissions-sync")
+	}
 	// Setup session manager
 	sessionManager := middleware.NewSessionManager(cfg)
 

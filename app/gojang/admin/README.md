@@ -58,7 +58,7 @@ r.Mount("/admin", admin.AdminRoutes(adminHandler, sessionManager, client))
 
 ### 3. Access Admin Panel
 
-Navigate to `http://localhost:8080/admin` (requires staff user).
+Navigate to `http://localhost:8080/admin` (requires `admin.access`; see [RBAC](../../../docs/authorization.md)).
 
 ## File Descriptions
 
@@ -70,7 +70,7 @@ Navigate to `http://localhost:8080/admin` (requires staff user).
 
 ### `admin_routes.go`
 - Route definitions using chi router
-- Applies auth, staff, and audit middleware
+- Applies authentication, workspace access, and audit middleware
 - Workspace CRUD routes under `/t/{resource}`
 - Legacy `/{model}` admin routes redirect into `/t/{resource}`
 
@@ -175,7 +175,7 @@ registry.RegisterModel(admin.ModelRegistration{
 ## Security
 
 - **Requires authentication**: `RequireAuth` middleware
-- **Requires staff status**: `RequireStaff` middleware
+- **Workspace policy**: `admin.access` plus a view grant and per-action write grants. Only superusers can manage roles at `/admin/access`.
 - **Audit logging**: All admin actions are logged
 - **CSRF protection**: `nosurf` middleware on all forms
 

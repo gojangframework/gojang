@@ -1,0 +1,45 @@
+{{define "title"}}Access control · Gojang{{end}}
+{{define "content"}}
+{{$d := .Data.Access}}{{$role := $d.Selected}}
+<section class="access-panel">
+<h1>Access control</h1>
+<nav><a href="/admin/access">New role</a>{{range $d.Roles}}<a href="/admin/access?role={{.ID}}">{{.Name}}</a>{{end}}</nav>
+<div class="access-columns">
+<form method="post" action="/admin/access">
+<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+<h2>{{if $role}}{{$role.Name}}{{else}}New role{{end}}</h2>
+{{if $role}}<input type="hidden" name="role" value="{{$role.ID}}">{{end}}
+<fieldset {{if and $role $role.IsSystem}}disabled{{end}}>
+<label>Name <input name="name" required maxlength="80" value="{{if $role}}{{$role.Name}}{{end}}"></label>
+<label>Description <input name="description" value="{{if $role}}{{$role.Description}}{{end}}"></label>
+{{range $ns,$keys := $d.Actions}}
+<fieldset><legend>{{$ns}}</legend>
+{{range $keys}}<label><input type="checkbox" name="grant" value="{{.}}" {{if index $d.Grants .}}checked{{end}}> {{.}}</label>{{end}}
+</fieldset>{{end}}
+</fieldset>
+{{if and $role $role.IsSystem}}<p>System role. Assign or revoke it under User access.</p>
+{{else if $role}}<button name="action" value="update">Save changes</button> <button name="action" value="delete">Delete unassigned role</button>
+{{else}}<button name="action" value="create">Create role</button>{{end}}
+</form>
+<section>
+<h2>User access</h2>
+<form method="get" action="/admin/access"><label>Account <select name="user" required><option value="">Choose a user</option>
+{{range $d.Users}}<option value="{{.ID}}" {{if and $d.Target (eq .ID $d.Target.ID)}}selected{{end}}>{{.Email}}</option>{{end}}</select></label>
+<button>Review access</button></form>
+{{if $d.Target}}
+<h3>{{$d.Target.Email}}</h3>
+<p>Effective permissions</p><p>{{or $d.Effective "None"}}</p>
+{{range $d.Roles}}
+<form method="post" action="/admin/access">
+<input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+<input type="hidden" name="user" value="{{$d.Target.ID}}">
+<input type="hidden" name="role" value="{{.ID}}">
+<strong>{{.Name}}</strong>
+{{if index $d.Expired .ID}}Expired <button name="action" value="revoke">Remove expired assignment</button>{{else if index $d.Assigned .ID}}<button name="action" value="revoke">Revoke {{.Name}}</button>
+{{else}}<label>Expires at midnight UTC (optional) <input type="date" name="expires"></label>
+<button name="action" value="assign">Assign {{.Name}}</button>{{end}}
+</form>
+{{end}}{{end}}
+</section>
+</div></section>
+{{end}}

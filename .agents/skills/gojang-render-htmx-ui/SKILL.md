@@ -51,3 +51,7 @@ Use this skill to build public server-rendered interfaces and HTMX interactions.
 - Rendering guide: `docs/rendering-primitives-guide.md`
 - Renderer code: `app/gojang/views/renderers/renderer.go`
 - Example CRUD UI: `app/posts/templates/`
+
+## Authorization in 0.7
+
+Use {{if can .Auth "posts.create"}} in public templates. Within ranges use $.Auth. Keep both the route and mutation authorized even when a control is hidden. Test direct requests, partials and read-only views. See `docs/authorization.md`.

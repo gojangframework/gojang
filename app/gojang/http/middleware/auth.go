@@ -4,10 +4,10 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/alexedwards/scs/v2"
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/google/uuid"
-
-	"github.com/alexedwards/scs/v2"
 )
 
 type contextKey string
@@ -39,7 +39,10 @@ func RequireAuth(sm *scs.SessionManager, client *models.Client) func(http.Handle
 			}
 
 			// Load user and add to context
-			user, err := client.User.Get(r.Context(), userID)
+			user := GetUser(r.Context())
+			if user == nil || user.ID != userID {
+				user, err = client.User.Get(r.Context(), userID)
+			}
 			if err != nil || !user.IsActive {
 				sm.Destroy(r.Context())
 				http.Redirect(w, r, "/login", http.StatusSeeOther)
@@ -56,6 +59,14 @@ func RequireAuth(sm *scs.SessionManager, client *models.Client) func(http.Handle
 			}
 
 			ctx := context.WithValue(r.Context(), userContextKey, user)
+			if !authz.From(ctx).Owns(user.ID) {
+				p, err := authz.Resolve(ctx, client, user)
+				if err != nil {
+					http.Error(w, "Cannot load permissions", 500)
+					return
+				}
+				ctx = authz.With(ctx, p)
+			}
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
@@ -70,11 +81,11 @@ func isEmailVerificationPath(path string) bool {
 	}
 }
 
-// RequireStaff middleware ensures user is staff
+// RequireStaff checks workspace access. Use RequirePermission for feature routes.
 func RequireStaff(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user := GetUser(r.Context())
-		if user == nil || !user.IsStaff {
+		if user == nil || !authz.Can(r.Context(), authz.AdminAccess) {
 			http.Redirect(w, r, "/404", http.StatusSeeOther)
 			return
 		}
@@ -94,11 +105,11 @@ func RequireAdmin(next http.Handler) http.Handler {
 	})
 }
 
-// RequireStaffOrAdmin middleware ensures user is either staff or superuser
+// RequireStaffOrAdmin is the legacy user directory gate. Prefer RequirePermission.
 func RequireStaffOrAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user := GetUser(r.Context())
-		if user == nil || (!user.IsStaff && !user.IsSuperuser) {
+		if user == nil || !authz.Can(r.Context(), "users.view") {
 			http.Redirect(w, r, "/404", http.StatusSeeOther)
 			return
 		}
@@ -119,7 +130,12 @@ func LoadUser(sm *scs.SessionManager, client *models.Client) func(http.Handler) 
 					user, err := client.User.Get(r.Context(), userID)
 					if err == nil && user.IsActive {
 						ctx := context.WithValue(r.Context(), userContextKey, user)
-						r = r.WithContext(ctx)
+						p, err := authz.Resolve(ctx, client, user)
+						if err != nil {
+							http.Error(w, "Cannot load permissions", 500)
+							return
+						}
+						r = r.WithContext(authz.With(ctx, p))
 					} else {
 						// Invalid session, destroy it
 						sm.Destroy(r.Context())

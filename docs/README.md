@@ -1,6 +1,8 @@
 # Gojang Documentation
 
-Build and deploy applications with Gojang v0.6.2 and HTMX 4. See the [changelog](../CHANGELOG.md#v062-2026-12-24) for release and upgrade notes.
+[Configure roles, protect routes and upgrade to 0.7](authorization.md)
+
+Build and deploy applications with Gojang v0.7.0 and HTMX 4. See the [changelog](../CHANGELOG.md#v070-2026-12-24) for release and upgrade notes.
 
 ## Core Concepts
 
@@ -134,7 +136,7 @@ Perfect for:
 - User model and password hashing
 - Session-based authentication
 - Login/logout flows
-- Authentication middleware (RequireAuth, RequireStaff)
+- Authentication middleware (RequireAuth, RequirePermission)
 - Authorization patterns
 - Security best practices
 - Testing authentication
@@ -444,7 +446,7 @@ r.Group(func(r chi.Router) {
 })
 ```
 
-### Staff/Admin Only
+### Workspace access
 
 ```go
 r.Group(func(r chi.Router) {

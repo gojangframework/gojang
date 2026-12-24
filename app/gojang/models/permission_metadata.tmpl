@@ -1,0 +1,20 @@
+{{ define "permission_metadata" }}
+{{ template "header" $ }}
+
+// ResourceKeys maps Ent model names to stable permission namespaces.
+func ResourceKeys() map[string]string {
+ return map[string]string{
+ {{range $.Nodes}}{{if not (or (eq .Name "AdminSetting") (eq .Name "Role") (eq .Name "Permission") (eq .Name "UserRole") (eq .Name "RolePermission"))}}
+ "{{.Name}}": "{{ .Name | snake | plural }}",
+ {{end}}{{end}}
+ }
+}
+{{range $.Nodes}}{{if not (or (eq .Name "AdminSetting") (eq .Name "Role") (eq .Name "Permission") (eq .Name "UserRole") (eq .Name "RolePermission"))}}
+const (
+ {{.Name}}View = "{{ .Name | snake | plural }}.view"
+ {{.Name}}CreatePermission = "{{ .Name | snake | plural }}.create"
+ {{.Name}}UpdatePermission = "{{ .Name | snake | plural }}.update"
+ {{.Name}}DeletePermission = "{{ .Name | snake | plural }}.delete"
+)
+{{end}}{{end}}
+{{end}}

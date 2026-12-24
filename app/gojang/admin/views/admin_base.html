@@ -43,7 +43,7 @@
         <h1><a href="/admin">🔧 Admin Panel</a></h1>
         <nav>
             <a href="/dashboard">Public Site</a>
-            {{if .User}}
+            {{if .User}}{{if .User.IsSuperuser}}<a href="/admin/access">Access control</a>{{end}}
                 <span style="opacity: 0.9;">{{.User.Email}}</span>
             {{end}}
         </nav>

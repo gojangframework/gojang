@@ -10,29 +10,28 @@
     <td>
         {{if $user.IsSuperuser}}
             <span class="badge badge-warning">{{t . "superuser"}}</span>
-        {{else if $user.IsStaff}}
-            <span class="badge badge-info">{{t . "staff"}}</span>
+
         {{else}}
             <span class="badge">{{t . "user"}}</span>
         {{end}}
     </td>
     <td>{{$user.CreatedAt.Format "Jan 2, 2006"}}</td>
     <td class="actions">
-        <button 
-            hx-get="/users/{{$user.ID}}/edit" 
-            hx-target="#modal" 
+        {{if can $.Auth "users.update"}}<button
+            hx-get="/users/{{$user.ID}}/edit"
+            hx-target="#modal"
             hx-swap="innerHTML"
             class="btn-sm btn-secondary">
             {{t . "edit"}}
-        </button>
-        <button 
-            hx-delete="/users/{{$user.ID}}" 
+        </button>{{end}}
+        {{if can $.Auth "users.delete"}}<button
+            hx-delete="/users/{{$user.ID}}"
             hx-confirm='{{t . "confirm_delete_user_with_email" $user.Email}}'
-            hx-target="#user-{{$user.ID}}" 
+            hx-target="#user-{{$user.ID}}"
             hx-swap="outerHTML swap:1s"
             class="btn-sm btn-danger">
             {{t . "delete"}}
-        </button>
+        </button>{{end}}
     </td>
 </tr>
 <script>

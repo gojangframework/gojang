@@ -40,10 +40,10 @@ func RegisterModels(registry *Registry) {
 		ModelType:      &models.User{},
 		Icon:           "👤",
 		NamePlural:     "Users",
-		ListFields:     []string{"ID", "Email", "IsActive", "IsStaff", "CreatedAt"},
+		ListFields:     []string{"ID", "Email", "IsActive", "CreatedAt"},
 		SearchFields:   []string{"Email"},
-		HiddenFields:   []string{"PasswordHash"},
-		ReadonlyFields: []string{"ID", "CreatedAt", "UpdatedAt", "LastLogin"},
+		HiddenFields:   []string{"PasswordHash", "IsStaff"},
+		ReadonlyFields: []string{"ID", "CreatedAt", "UpdatedAt", "LastLogin", "IsStaff"},
 
 		// Add virtual Password fields for the form
 		CustomFields: []FieldConfig{

@@ -4,7 +4,7 @@
 <div class="container">
     <div class="page-header">
         <h2>{{t . "posts_heading"}}</h2>
-        {{if .User}}
+        {{if can .Auth "posts.create"}}
         <button id="new-post" type="button" hx-get="/posts/new" hx-target="#modal"
             hx-sync="#modal:replace" hx-swap="innerHTML" class="gj-button">+ {{t . "new_post"}}</button>
         {{end}}

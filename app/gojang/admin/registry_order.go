@@ -30,6 +30,8 @@ func (r *Registry) LoadModelOrder() {
 		return
 	}
 
+	r.orderMu.Lock()
+	defer r.orderMu.Unlock()
 	r.modelKeys = r.normalizedModelOrder(savedOrder)
 }
 
@@ -78,6 +80,8 @@ func (r *Registry) SaveModelOrder(order []string) error {
 	}
 	ctx := context.Background()
 
+	r.orderMu.Lock()
+	defer r.orderMu.Unlock()
 	newKeys := r.normalizedModelOrder(order)
 	orderNames := make([]string, 0, len(newKeys))
 	for _, key := range newKeys {

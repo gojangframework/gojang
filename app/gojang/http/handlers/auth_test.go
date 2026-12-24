@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/db"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
@@ -93,6 +94,9 @@ func newAuthHandlerTestEnv(t *testing.T) (*AuthHandler, *models.Client, *scs.Ses
 		t.Fatal(err)
 	}
 
+	if _, err := authz.Sync(t.Context(), client, false); err != nil {
+		t.Fatal(err)
+	}
 	sessions := scs.New()
 	sessions.Lifetime = time.Hour
 	mailer := &stubAuthEmailSender{}

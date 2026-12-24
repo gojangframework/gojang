@@ -11,6 +11,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/gojangframework/gojang/app/gojang/admin"
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/config"
 	"github.com/gojangframework/gojang/app/gojang/http/handlers"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
@@ -115,6 +116,9 @@ func openAuthorizationClient(t *testing.T, databaseURL string) *models.Client {
 
 func newAuthorizationRouter(t *testing.T, client *models.Client) (http.Handler, *scs.SessionManager) {
 	t.Helper()
+	if _, err := authz.Sync(t.Context(), client, false); err != nil {
+		t.Fatal(err)
+	}
 	sessions := middleware.NewSessionManager(&config.Config{Debug: true, SessionLifetime: time.Hour})
 	publicRenderer, err := renderers.NewRenderer(true, renderers.WithSessionManager(sessions))
 	if err != nil {

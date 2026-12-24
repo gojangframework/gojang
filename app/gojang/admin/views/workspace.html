@@ -15,6 +15,7 @@
             </div>
         </div>
         <nav class="workspace-resource-list">
+            {{if and .User .User.IsSuperuser}}<a class="workspace-resource" href="/admin/access">Access control</a>{{end}}
             {{range $resources}}
             <a href="/admin/t/{{.Name | lower}}" class="workspace-resource {{if eq .Name $config.Name}}active{{end}}">
                 <span class="resource-icon">{{.Icon}}</span>
