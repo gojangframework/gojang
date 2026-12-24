@@ -6,6 +6,8 @@ import (
 	"reflect"
 
 	"entgo.io/ent/dialect/sql"
+	"github.com/gojangframework/gojang/app/gojang/http/usermanagement"
+	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/google/uuid"
 )
 
@@ -160,6 +162,15 @@ func idPredicateForWhere(whereMethod reflect.Value, id uuid.UUID) (reflect.Value
 
 // genericCreate creates a new record using reflection
 func (r *Registry) genericCreate(ctx context.Context, modelName string, data map[string]interface{}) (interface{}, error) {
+	if modelName == "User" {
+		created, err := usermanagement.Create(ctx, r.client, func(create *models.UserCreate) error {
+			return setFieldsOnBuilder(create, data)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return created, nil
+	}
 	// Get the model client using reflection (e.g., r.client.User)
 	clientVal := reflect.ValueOf(r.client).Elem()
 	modelClient := clientVal.FieldByName(modelName)
@@ -208,6 +219,12 @@ func (r *Registry) genericCreate(ctx context.Context, modelName string, data map
 
 // genericUpdate updates a record using reflection
 func (r *Registry) genericUpdate(ctx context.Context, modelName string, id uuid.UUID, data map[string]interface{}) error {
+	if modelName == "User" {
+		_, err := usermanagement.Update(ctx, r.client, id, func(update *models.UserUpdateOne) error {
+			return setFieldsOnBuilder(update, data)
+		})
+		return err
+	}
 	// Get the model client using reflection (e.g., r.client.User)
 	clientVal := reflect.ValueOf(r.client).Elem()
 	modelClient := clientVal.FieldByName(modelName)
@@ -256,6 +273,9 @@ func (r *Registry) genericUpdate(ctx context.Context, modelName string, id uuid.
 
 // genericDelete deletes a record using reflection
 func (r *Registry) genericDelete(ctx context.Context, modelName string, id uuid.UUID) error {
+	if modelName == "User" {
+		return usermanagement.Delete(ctx, r.client, id)
+	}
 	// Get the model client using reflection (e.g., r.client.User)
 	clientVal := reflect.ValueOf(r.client).Elem()
 	modelClient := clientVal.FieldByName(modelName)

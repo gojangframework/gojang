@@ -17,6 +17,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
+	"github.com/gojangframework/gojang/app/gojang/http/usermanagement"
 	"github.com/gojangframework/gojang/app/gojang/models"
 )
 
@@ -180,6 +181,9 @@ func (h *Handler) UpdateCell(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := config.UpdateFunc(r.Context(), id, map[string]interface{}{field.Name: value}); err != nil {
+		if h.renderMutationPolicyError(w, r, err) {
+			return
+		}
 		h.renderCellError(w, r, config, field, id, err.Error())
 		return
 	}
@@ -247,6 +251,9 @@ func (h *Handler) SaveRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := config.UpdateFunc(r.Context(), id, data); err != nil {
+		if h.renderMutationPolicyError(w, r, err) {
+			return
+		}
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
 		h.renderDrawerValidation(w, r, &TemplateData{
@@ -303,6 +310,9 @@ func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := config.CreateFunc(r.Context(), data); err != nil {
+		if h.renderMutationPolicyError(w, r, err) {
+			return
+		}
 		w.Header().Set("HX-Retarget", "#record-drawer")
 		w.Header().Set("HX-Reswap", "innerHTML")
 		h.renderDrawerValidation(w, r, &TemplateData{
@@ -358,10 +368,22 @@ func (h *Handler) DeleteRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := config.DeleteFunc(r.Context(), id); err != nil {
+		if h.renderMutationPolicyError(w, r, err) {
+			return
+		}
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, fmt.Sprintf("Failed to delete %s", config.Name))
 		return
 	}
 	h.renderMutation(w, r)
+}
+
+func (h *Handler) renderMutationPolicyError(w http.ResponseWriter, r *http.Request, err error) bool {
+	status := usermanagement.PolicyStatus(err)
+	if status == 0 {
+		return false
+	}
+	h.Renderer.RenderError(w, r, status, err.Error())
+	return true
 }
 
 // LegacyRedirect redirects old /admin/{model} URLs into the workspace route.

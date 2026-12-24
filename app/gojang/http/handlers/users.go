@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 
+	"github.com/gojangframework/gojang/app/gojang/http/usermanagement"
 	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/google/uuid"
 
@@ -98,15 +99,16 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create user
-	u, err := h.Client.User.Create().
-		SetEmail(form.Email).
-		SetPasswordHash(hash).
-		SetIsActive(form.IsActive).
-		SetIsStaff(form.IsStaff).
-		SetIsSuperuser(form.IsSuperuser).
-		Save(r.Context())
+	u, err := usermanagement.Create(r.Context(), h.Client, func(create *models.UserCreate) error {
+		create.SetEmail(form.Email).
+			SetPasswordHash(hash).
+			SetIsActive(form.IsActive).
+			SetIsStaff(form.IsStaff).
+			SetIsSuperuser(form.IsSuperuser)
+		return nil
+	})
 	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to create user")
+		h.renderMutationError(w, r, err, "Failed to create user")
 		return
 	}
 
@@ -168,26 +170,27 @@ func (h *UserHandler) Update(w http.ResponseWriter, r *http.Request) {
 		IsSuperuser: r.Form.Get("is_superuser") == "true",
 	}
 
-	// Update user
-	updateQuery := h.Client.User.UpdateOneID(id).
-		SetEmail(form.Email).
-		SetIsActive(form.IsActive).
-		SetIsStaff(form.IsStaff).
-		SetIsSuperuser(form.IsSuperuser)
-
-	// Update password if provided
+	var hash string
 	if form.Password != "" {
-		hash, err := utils.HashPassword(form.Password)
+		hash, err = utils.HashPassword(form.Password)
 		if err != nil {
 			h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to hash password")
 			return
 		}
-		updateQuery = updateQuery.SetPasswordHash(hash)
 	}
 
-	u, err := updateQuery.Save(r.Context())
+	u, err := usermanagement.Update(r.Context(), h.Client, id, func(update *models.UserUpdateOne) error {
+		update.SetEmail(form.Email).
+			SetIsActive(form.IsActive).
+			SetIsStaff(form.IsStaff).
+			SetIsSuperuser(form.IsSuperuser)
+		if hash != "" {
+			update.SetPasswordHash(hash)
+		}
+		return nil
+	})
 	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to update user")
+		h.renderMutationError(w, r, err, "Failed to update user")
 		return
 	}
 
@@ -236,12 +239,24 @@ func (h *UserHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.Client.User.DeleteOneID(id).Exec(r.Context())
+	err = usermanagement.Delete(r.Context(), h.Client, id)
 	if err != nil {
-		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to delete user")
+		h.renderMutationError(w, r, err, "Failed to delete user")
 		return
 	}
 
 	// Return empty response (row will be removed by htmx)
 	w.WriteHeader(http.StatusOK)
+}
+
+func (h *UserHandler) renderMutationError(w http.ResponseWriter, r *http.Request, err error, message string) {
+	if status := usermanagement.PolicyStatus(err); status != 0 {
+		h.Renderer.RenderError(w, r, status, err.Error())
+		return
+	}
+	if models.IsNotFound(err) {
+		h.Renderer.RenderError(w, r, http.StatusNotFound, "User not found")
+		return
+	}
+	h.Renderer.RenderError(w, r, http.StatusInternalServerError, message)
 }

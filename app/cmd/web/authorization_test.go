@@ -8,10 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/gojangframework/gojang/app/gojang/admin"
 	"github.com/gojangframework/gojang/app/gojang/config"
+	"github.com/gojangframework/gojang/app/gojang/http/handlers"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
+	"github.com/gojangframework/gojang/app/gojang/http/routes"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/db"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
@@ -21,14 +24,7 @@ import (
 
 func TestRouteAuthorization(t *testing.T) {
 	ctx := t.Context()
-	client, err := db.NewClient("sqlite://" + filepath.ToSlash(filepath.Join(t.TempDir(), "auth.db")))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer client.Close()
-	if err := db.AutoMigrate(ctx, client); err != nil {
-		t.Fatal(err)
-	}
+	client := newAuthorizationClient(t)
 	createUser := func(email string, staff bool) *models.User {
 		t.Helper()
 		user, err := client.User.Create().SetEmail(email).SetPasswordHash("fixture").
@@ -46,39 +42,7 @@ func TestRouteAuthorization(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sessions := middleware.NewSessionManager(&config.Config{Debug: true, SessionLifetime: time.Hour})
-	sessionCookie := func(user *models.User) *http.Cookie {
-		t.Helper()
-		sessionCtx, err := sessions.Load(ctx, "")
-		if err != nil {
-			t.Fatal(err)
-		}
-		sessions.Put(sessionCtx, "user_id", user.ID.String())
-		token, _, err := sessions.Commit(sessionCtx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return &http.Cookie{Name: sessions.Cookie.Name, Value: token}
-	}
-	publicRenderer, err := renderers.NewRenderer(true, renderers.WithSessionManager(sessions))
-	if err != nil {
-		t.Fatal(err)
-	}
-	adminRenderer, err := admin.NewAdminRenderer(true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	registry := admin.NewRegistry(client)
-	admin.RegisterModels(registry)
-	router := chi.NewRouter()
-	router.Use(sessions.LoadAndSave)
-	router.Use(middleware.LoadUser(sessions, client))
-	router.Use(middleware.CSRF)
-	router.Get("/csrf-token", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(nosurf.Token(r)))
-	})
-	router.Mount("/posts", posts.PostRoutes(posts.NewPostHandler(client, publicRenderer), sessions, client))
-	router.Mount("/admin", admin.AdminRoutes(admin.NewHandler(registry, adminRenderer, client), sessions, client))
+	router, sessions := newAuthorizationRouter(t, client)
 
 	adminURL := "/admin/t/post/grid"
 	postURL := "/posts/" + post.ID.String()
@@ -104,19 +68,10 @@ func TestRouteAuthorization(t *testing.T) {
 				request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			}
 			if tc.user != nil {
-				request.AddCookie(sessionCookie(tc.user))
+				request.AddCookie(authorizationCookie(t, sessions, tc.user))
 			}
 			if tc.method != http.MethodGet {
-				csrf := httptest.NewRecorder()
-				router.ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/csrf-token", nil))
-				request.Header.Set("X-CSRF-Token", csrf.Body.String())
-				request.Header.Set("Sec-Fetch-Site", "same-origin")
-				if csrf.Code != http.StatusOK || len(csrf.Body.String()) < 32 || len(csrf.Result().Cookies()) == 0 {
-					t.Fatalf("CSRF setup returned HTTP %d, token length %d and %d cookies", csrf.Code, csrf.Body.Len(), len(csrf.Result().Cookies()))
-				}
-				for _, cookie := range csrf.Result().Cookies() {
-					request.AddCookie(cookie)
-				}
+				addAuthorizationCSRF(t, router, request)
 			}
 			if tc.url == postURL+"/edit" {
 				request.Header.Set("HX-Request", "true")
@@ -137,5 +92,77 @@ func TestRouteAuthorization(t *testing.T) {
 	}
 	if saved.Subject != post.Subject || saved.Body != post.Body {
 		t.Fatal("an unauthorized request changed the post")
+	}
+}
+
+func newAuthorizationClient(t *testing.T) *models.Client {
+	t.Helper()
+	return openAuthorizationClient(t, "sqlite://"+filepath.ToSlash(filepath.Join(t.TempDir(), "auth.db")))
+}
+
+func openAuthorizationClient(t *testing.T, databaseURL string) *models.Client {
+	t.Helper()
+	client, err := db.NewClient(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { client.Close() })
+	if err := db.AutoMigrate(t.Context(), client); err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
+
+func newAuthorizationRouter(t *testing.T, client *models.Client) (http.Handler, *scs.SessionManager) {
+	t.Helper()
+	sessions := middleware.NewSessionManager(&config.Config{Debug: true, SessionLifetime: time.Hour})
+	publicRenderer, err := renderers.NewRenderer(true, renderers.WithSessionManager(sessions))
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminRenderer, err := admin.NewAdminRenderer(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry := admin.NewRegistry(client)
+	admin.RegisterModels(registry)
+	router := chi.NewRouter()
+	router.Use(sessions.LoadAndSave)
+	router.Use(middleware.LoadUser(sessions, client))
+	router.Use(middleware.CSRF)
+	router.Get("/csrf-token", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(nosurf.Token(r)))
+	})
+	router.Mount("/posts", posts.PostRoutes(posts.NewPostHandler(client, publicRenderer), sessions, client))
+	router.Mount("/users", routes.UserRoutes(handlers.NewUserHandler(client, publicRenderer), sessions, client))
+	router.Mount("/admin", admin.AdminRoutes(admin.NewHandler(registry, adminRenderer, client), sessions, client))
+	return router, sessions
+}
+
+func authorizationCookie(t *testing.T, sessions *scs.SessionManager, actor *models.User) *http.Cookie {
+	t.Helper()
+	ctx, err := sessions.Load(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions.Put(ctx, "user_id", actor.ID.String())
+	token, _, err := sessions.Commit(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &http.Cookie{Name: sessions.Cookie.Name, Value: token}
+}
+
+func addAuthorizationCSRF(t *testing.T, router http.Handler, request *http.Request) {
+	t.Helper()
+	csrf := httptest.NewRecorder()
+	router.ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/csrf-token", nil))
+	if csrf.Code != http.StatusOK || csrf.Body.Len() < 32 || len(csrf.Result().Cookies()) == 0 {
+		t.Fatalf("CSRF setup returned HTTP %d, token length %d and %d cookies", csrf.Code, csrf.Body.Len(), len(csrf.Result().Cookies()))
+	}
+	request.Header.Set("X-CSRF-Token", csrf.Body.String())
+	request.Header.Set("Sec-Fetch-Site", "same-origin")
+	for _, cookie := range csrf.Result().Cookies() {
+		request.AddCookie(cookie)
 	}
 }

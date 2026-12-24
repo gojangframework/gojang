@@ -306,4 +306,4 @@ Essential security items for production:
 
 **Last Updated:** 2026-12-06
 
-**Framework Version:** Gojang v0.6.1
+**Framework Version:** Gojang v0.6.2
