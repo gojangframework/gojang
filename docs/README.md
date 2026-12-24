@@ -1,6 +1,6 @@
 # Gojang Documentation
 
-Build and deploy applications with Gojang v0.6.1 and HTMX 4. See the [changelog](../CHANGELOG.md#v061-2026-12-24) for release and upgrade notes.
+Build and deploy applications with Gojang v0.6.2 and HTMX 4. See the [changelog](../CHANGELOG.md#v062-2026-12-24) for release and upgrade notes.
 
 ## Core Concepts
 

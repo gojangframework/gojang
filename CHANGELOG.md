@@ -1,3 +1,12 @@
+## v0.6.2 (2026-12-24)
+
+- Restrict superuser status changes and edits or deletions of superuser accounts to superusers in `/users` and `/admin`, including inline grid edits.
+- Prevent demotion, deactivation, or deletion of the last active superuser, including during concurrent requests. Add regression coverage for both user editors and concurrent deletions on SQLite and PostgreSQL.
+
+### Upgrading from v0.6.1
+
+Deploy the updated binary with your existing database schema.
+
 ## v0.6.1 (2026-12-24)
 
 - Add nine form components for search and data entry: Combobox, Date Picker, Search Input, File Dropzone, Range Slider, Input Group, Tag Input, Rating, and OTP Input.

@@ -3,7 +3,7 @@
 Gojang is a Go web framework for building interactive, server-rendered
 applications with HTMX. It includes reusable public UI components, built-in authentication, and a staff-only admin workspace generated from your Ent models.
 
-[v0.6.1 changelog](CHANGELOG.md#v061-2026-12-24) ·
+[v0.6.2 changelog](CHANGELOG.md#v062-2026-12-24) ·
 [Releases](https://github.com/gojangframework/gojang/releases) ·
 [Release checks](https://github.com/gojangframework/gojang/actions/workflows/test.yml) ·
 [Component gallery](https://gojangframework.github.io/components/) ·

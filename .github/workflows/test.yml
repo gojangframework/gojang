@@ -131,7 +131,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/gojang-previous" v0.5.0
           (cd "$RUNNER_TEMP/gojang-previous" && go build -o "$RUNNER_TEMP/gojang-previous-migrate" ./app/cmd/migrate)
           echo "GOJANG_TEST_PREVIOUS_MIGRATE=$RUNNER_TEMP/gojang-previous-migrate" >> "$GITHUB_ENV"
-      - run: go test -v -run '^TestPostgres' ./app/cmd/migrate ./app/gojang/admin
+      - run: go test -v -run '^TestPostgres' ./app/cmd/migrate ./app/gojang/admin ./app/cmd/web
       - name: Test LATIN1 admin queries
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
