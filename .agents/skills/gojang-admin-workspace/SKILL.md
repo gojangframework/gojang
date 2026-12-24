@@ -59,3 +59,11 @@ Use this skill for the permission-controlled admin panel and generic CRUD worksp
 ## Authorization in 0.7
 
 Filter request-local resource metadata with visibleResource. Check both ends of relations, drawer writes, inline edits, record counts and direct requests. Keep Role, Permission, UserRole and RolePermission internal. Only superusers manage assignments. See `docs/authorization.md`.
+
+
+Access control uses the shared workspace sidebar, `access_queries.go` and
+`views/access*.partial.html`. Preserve the full-page fallback and the
+`access-list` HTMX partial, query filters and deep-linked drawers. Keep
+permission filtering, bulk checkbox controls, and assignment previews
+separate from authorization enforcement. Use the dedicated mutation handler
+rather than generic CRUD.

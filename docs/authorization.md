@@ -9,18 +9,37 @@ separate. Anyone can still read the public post list.
 ## Configure a role
 
 1. Sign in as a verified superuser. Open **Admin → Access control** at
-   `/admin/access`. System roles are read-only. Only superusers can change roles,
-   assign them, revoke them or save the shared workspace order.
-2. Create **Post reviewer** with `admin.access` and `posts.view`. Leave
-   `users.view` unchecked to keep user records and author relations out of the grid.
-3. Under **User access**, select an account, review effective permissions and
-   assign the role. An optional expiration date takes effect at 00:00 UTC.
-4. For strictly read-only access, revoke **Member** and any other role that
-   grants writes. Adding a narrower role never subtracts permissions. Test in
-   another session at `/admin/t/post?view=grid`.
-5. To retire a custom role, revoke its assignments, including expired entries,
-   then delete it. Successful changes emit structured `access.changed` logs.
-   Retain these logs externally if you need a durable history.
+   `/admin/access`. The **Roles** and **User access** tabs share the workspace
+   sidebar. System roles are read-only. Only superusers can change roles, assign
+   them, revoke them or save the shared workspace order.
+2. In **Roles**, select **New role**. Create **Post reviewer** with
+   `admin.access` and `posts.view`. Leave `users.view` unchecked to keep user
+   records and author relations out of the grid. The model matrix supports
+   row/column selection, search and a selected-only filter; hidden selections
+   are retained. Ownership and custom grants are grouped separately. The
+   dependency warning is guidance for the admin workspace; it never adds
+   grants unless you explicitly choose **Add required grants**.
+3. Use **Duplicate** to start a new custom role with an existing role's name,
+   description and grants. An original role's assignments are not copied.
+4. In **User access**, search for an account by email or filter by role/status.
+   Open **Manage access**, select a role and choose **Preview assignment**.
+   Review added and already-effective grants. Confirm with an optional
+   expiration date (00:00 UTC). The preview reflects the current grants; the
+   role's actual grants are evaluated when the assignment is used.
+5. For strictly read-only access, revoke **Member** and any other role that
+   grants writes. Adding a narrower role never subtracts permissions. The
+   effective permission table lists contributing roles; expired assignments
+   do not contribute. Superusers are identified separately. Test in another
+   session at `/admin/t/post?view=grid`.
+6. To retire a custom role, revoke its assignments, including expired entries,
+   then delete it. The Roles table counts all assignments and links to the
+   filtered user table. Successful changes emit structured `access.changed`
+   logs. Retain these logs externally if you need a durable history.
+
+Both lists use server-side search, sorting, and 25-row pagination. The account
+schema has email as its identifier. Role and account details open in responsive
+drawers, with keyboard dismissal and an unsaved-change warning. Direct links
+`/admin/access?role=<id>` and `/admin/access?user=<id>` remain supported.
 
 | Grant | Effect |
 | --- | --- |
@@ -118,4 +137,4 @@ Run `go test -race ./...`, then `npm ci` and `task test-ui` with Playwright
 browsers installed. Set `GOJANG_TEST_POSTGRES_URL` to a disposable database for
 the PostgreSQL tests. Set `GOJANG_TEST_PREVIOUS_MIGRATE` to the previous migration
 binary for the upgrade rehearsal. See `app/cmd/web/rbac_test.go` and
-`tests/ui/rbac.spec.mjs` for direct request and two-session tests.
+`tests/ui/rbac.spec.mjs` for direct request, large directory, partial response, permission editor, and two-session tests.

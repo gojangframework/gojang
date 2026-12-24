@@ -1,0 +1,27 @@
+{{$d := .Data.Access}}{{$q := $d.Query}}
+<div class="access-table-scroll">
+<table class="access-table">
+    <thead><tr>
+        {{$emailSort := "email_desc"}}{{if eq $q.Sort "email_desc"}}{{$emailSort = ""}}{{end}}
+        <th scope="col" {{if eq $q.Sort "email_desc"}}aria-sort="descending"{{else if eq $q.Sort ""}}aria-sort="ascending"{{end}}><a href="{{$q.SortURL $emailSort}}" hx-get="{{$q.SortURL $emailSort}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Account {{if eq $q.Sort "email_desc"}}↓{{else}}↑{{end}}</a></th>
+        <th scope="col">Assigned roles</th>
+        <th scope="col"><a href="{{$q.SortURL "status"}}" hx-get="{{$q.SortURL "status"}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Status ↕</a></th>
+        <th scope="col">Actions</th>
+    </tr></thead>
+    <tbody>
+    {{range $d.UserRows}}{{$u := .User}}
+        <tr>
+            <td><a id="user-{{$u.ID}}" class="access-record-link" href="{{$q.Link "user" $u.ID.String}}">{{$u.Email}}</a></td>
+            <td><div class="access-badges">{{if $u.IsSuperuser}}<span class="access-badge root">Superuser</span>{{end}}
+                {{range .Assignments}}<span class="access-badge {{if .Expired}}expired{{else if .Expiring}}expiring{{else}}custom{{end}}" {{if .Expiry}}title="Expires {{.Expiry}} at 00:00 UTC"{{end}}>{{.Role.Name}}{{if .Expired}} · Expired{{else if .Expiring}} · Expiring{{end}}</span>{{end}}
+                {{if and (not $u.IsSuperuser) (not .Assignments)}}<span class="access-muted">No roles</span>{{end}}
+            </div></td>
+            <td><span class="access-badge {{lower .Status}}">{{.Status}}</span></td>
+            <td><a href="{{$q.Link "user" $u.ID.String}}" class="secondary-button" aria-label="Manage access for {{$u.Email}}">Manage access</a></td>
+        </tr>
+    {{else}}
+        <tr><td colspan="4" class="access-empty">No matching accounts.</td></tr>
+    {{end}}
+    </tbody>
+</table>
+</div>

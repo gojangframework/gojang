@@ -15,79 +15,36 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/models/permission"
 	"github.com/gojangframework/gojang/app/gojang/models/role"
 	"github.com/gojangframework/gojang/app/gojang/models/rolepermission"
-	"github.com/gojangframework/gojang/app/gojang/models/user"
 	"github.com/gojangframework/gojang/app/gojang/models/userrole"
 	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/google/uuid"
 )
 
-type accessData struct {
-	Roles     []*models.Role
-	Users     []*models.User
-	Selected  *models.Role
-	Target    *models.User
-	Grants    map[string]bool
-	Assigned  map[uuid.UUID]bool
-	Expired   map[uuid.UUID]bool
-	Effective string
-	Actions   map[string][]string
-}
-
 func (h *Handler) Access(w http.ResponseWriter, r *http.Request) {
-	data, err := h.accessData(r)
+	target := r.Header.Get("HX-Target")
+	listOnly := r.Header.Get("HX-Request") == "true" && (target == "access-list" || target == "div#access-list")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Add("Vary", "HX-Request, HX-Target")
+	data, err := h.accessData(r, listOnly)
 	if err != nil {
-		http.Error(w, "Could not load access settings", 500)
+		if accessNotFound(err) {
+			h.Renderer.RenderError(w, r, 404, "Role or account not found")
+			return
+		}
+		utils.Errorw("access.load", "error", err)
+		h.Renderer.RenderError(w, r, 500, "Could not load access settings")
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
-	if err := h.Renderer.Render(w, r, "access.html", &TemplateData{Title: "Access control", Data: map[string]any{"Access": data}}); err != nil {
+	name := "access.html"
+	values := map[string]any{"Access": data}
+	if listOnly {
+		name = "access_list.partial.html"
+	} else {
+		values["Resources"] = h.visibleResources(r)
+	}
+	if err := h.Renderer.Render(w, r, name, &TemplateData{Title: "Access control", Data: values}); err != nil {
 		utils.Errorw("access.render", "error", err)
 	}
-}
-
-func (h *Handler) accessData(r *http.Request) (*accessData, error) {
-	ctx := r.Context()
-	d := &accessData{Grants: map[string]bool{}, Assigned: map[uuid.UUID]bool{}, Expired: map[uuid.UUID]bool{}, Actions: map[string][]string{}}
-	for _, k := range authz.Keys() {
-		ns, _, _ := strings.Cut(k, ".")
-		d.Actions[ns] = append(d.Actions[ns], k)
-	}
-	var err error
-	d.Roles, err = h.DB.Role.Query().Order(role.ByName()).WithGrants(func(q *models.RolePermissionQuery) { q.WithPermission() }).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, v := range d.Roles {
-		if r.URL.Query().Get("role") == v.ID.String() {
-			d.Selected = v
-			for _, g := range v.Edges.Grants {
-				d.Grants[g.Edges.Permission.Key] = true
-			}
-		}
-	}
-	d.Users, err = h.DB.User.Query().Select(user.FieldID, user.FieldEmail).Order(user.ByEmail()).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if id, err := uuid.Parse(r.URL.Query().Get("user")); err == nil {
-		d.Target, err = h.DB.User.Query().Where(user.ID(id)).WithRoleAssignments().Only(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, a := range d.Target.Edges.RoleAssignments {
-			if a.ExpiresAt == nil || a.ExpiresAt.After(time.Now()) {
-				d.Assigned[a.RoleID] = true
-			} else {
-				d.Expired[a.RoleID] = true
-			}
-		}
-		p, err := authz.Resolve(ctx, h.DB, d.Target)
-		if err != nil {
-			return nil, err
-		}
-		d.Effective = p.Effective()
-	}
-	return d, nil
 }
 
 var invalidAccess = errors.New("invalid access change")
@@ -97,6 +54,7 @@ func (h *Handler) ChangeAccess(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid form", 400)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	actor := middleware.GetUser(r.Context())
 	tx, err := h.DB.BeginTx(r.Context(), &sql.TxOptions{Isolation: sql.LevelSerializable})
 	if err != nil {
@@ -124,7 +82,21 @@ func (h *Handler) ChangeAccess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	utils.Infow("access.changed", "actor", actor.ID, "action", op, "target", dest, "role", r.PostForm.Get("role"), "grants", r.PostForm["grant"])
-	http.Redirect(w, r, "/admin/access"+dest, http.StatusSeeOther)
+	// Only reconstruct known list filters; never redirect to submitted URLs.
+	q := parseAccessQuery(r.PostForm)
+	if op == "assign" || op == "revoke" {
+		q.Tab = "users"
+	} else {
+		q.Tab = "roles"
+	}
+	next := q.Values()
+	if v, err := url.ParseQuery(strings.TrimPrefix(dest, "?")); err == nil {
+		for k, values := range v {
+			next[k] = values
+		}
+	}
+	next.Set("notice", op)
+	http.Redirect(w, r, "/admin/access?"+next.Encode(), http.StatusSeeOther)
 }
 
 func applyAccess(ctx context.Context, c *models.Client, actor uuid.UUID, f url.Values) (string, error) {

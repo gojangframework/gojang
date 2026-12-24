@@ -1,0 +1,30 @@
+{{$d := .Data.Access}}{{$e := $d.RoleEditor}}{{$q := $d.Query}}
+<dialog open class="access-drawer access-role-drawer" aria-labelledby="access-editor-title" data-access-drawer>
+    <header class="record-drawer-header">
+        <div><span class="drawer-kicker">Roles</span><h2 id="access-editor-title">{{$e.Heading}}</h2></div>
+        <a href="{{$q.URL}}{{if $e.ID}}#role-{{$e.ID}}{{else}}#access-new-role{{end}}" class="drawer-close" data-access-close aria-label="Close role editor">×</a>
+    </header>
+    <form class="access-editor-form" method="post" action="/admin/access" data-access-mutation {{if not $e.System}}data-access-dirty{{end}}>
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        {{template "access_state.partial.html" .}}
+        {{if $e.ID}}<input type="hidden" name="role" value="{{$e.ID}}">{{end}}
+        <div class="access-drawer-body">
+            {{if $d.Notice}}<div class="access-notice" role="status">{{$d.Notice}}</div>{{end}}
+            <div class="access-inline-error" role="alert" hidden></div>
+            {{if $e.System}}<p class="access-info">System roles are read-only. You can duplicate this role or manage assignments in User access.</p>{{end}}
+            <div class="drawer-field">
+                <label for="role-name">Role name</label><input id="role-name" name="name" value="{{$e.Name}}" maxlength="80" required {{if $e.System}}readonly{{end}}>
+            </div>
+            <div class="drawer-field">
+                <label for="role-description">Description</label><textarea id="role-description" name="description" rows="2" {{if $e.System}}readonly{{end}}>{{$e.Description}}</textarea>
+            </div>
+            {{template "access_permissions.partial.html" .}}
+            {{if and $e.ID (not $e.System) (gt $e.AssignmentCount 0)}}<p class="access-info">This role has {{$e.AssignmentCount}} assignment(s). Revoke all assignments, including expired ones, before deleting it.</p>{{end}}
+        </div>
+        <footer class="access-drawer-footer">
+            {{if and $e.ID (not $e.System) (eq $e.AssignmentCount 0)}}<button class="danger-button" type="submit" name="action" value="delete" formnovalidate data-confirm="Delete this role permanently?">Delete role</button>{{end}}
+            <a href="{{$q.URL}}{{if $e.ID}}#role-{{$e.ID}}{{else}}#access-new-role{{end}}" class="secondary-button" data-access-close>{{if $e.System}}Close{{else}}Cancel{{end}}</a>
+            {{if $e.System}}<a class="primary-toolbar-button" href="{{$q.Link "duplicate" $e.ID}}">Duplicate role</a>{{else}}<button type="submit" name="action" value="{{if $e.ID}}update{{else}}create{{end}}" class="primary-toolbar-button">{{if $e.ID}}Save changes{{else}}Create role{{end}}</button>{{end}}
+        </footer>
+    </form>
+</dialog>

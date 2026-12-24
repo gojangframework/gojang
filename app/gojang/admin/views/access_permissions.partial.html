@@ -1,0 +1,33 @@
+{{$d := .Data.Access}}{{$e := $d.RoleEditor}}
+<section class="access-permissions" data-permission-editor>
+    <div class="access-section-title"><h3>Permissions</h3><span class="access-badge custom" data-selected-count aria-live="polite">{{$e.Count}} selected</span></div>
+    <div class="access-permission-tools">
+        <label class="access-filter-search"><span class="access-sr-only">Search permissions</span><input type="search" data-permission-search placeholder="Search permissions…"></label>
+        <label class="access-toggle"><input type="checkbox" data-selected-only> Selected only</label>
+    </div>
+    <section class="access-permission-section">
+        <h4>Workspace</h4>
+        {{range $e.Workspace}}<label class="access-grant" data-grant-item data-search="{{.Key}} {{.Label}}"><input type="checkbox" name="grant" value="{{.Key}}" aria-label="{{.Key}}" {{if .Checked}}checked{{end}} {{if $e.System}}disabled{{end}}><span>{{.Label}}<small>{{.Key}}</small></span></label>{{end}}
+    </section>
+    <section class="access-permission-section">
+        <h4>Model permissions</h4>
+        <div class="access-matrix-wrap">
+        <table class="access-matrix">
+            <thead><tr><th scope="col">Resource</th>{{range $action := (iterate 0 3)}}{{$label := "View"}}{{if eq $action 1}}{{$label = "Create"}}{{else if eq $action 2}}{{$label = "Update"}}{{else if eq $action 3}}{{$label = "Delete"}}{{end}}<th scope="col"><span>{{$label}}</span>{{if not $e.System}}<input type="checkbox" data-select-column="{{$action}}" aria-label="Select all visible {{$label}} permissions">{{end}}</th>{{end}}<th scope="col">All</th></tr></thead>
+            <tbody>{{range $e.Matrix}}<tr data-matrix-row data-search="{{.Resource}} {{range .Cells}}{{.Key}} {{.Label}} {{end}}">
+                <th scope="row">{{.Resource}}</th>
+                {{range $i,$cell := .Cells}}<td><input type="checkbox" name="grant" value="{{$cell.Key}}" data-column="{{$i}}" aria-label="{{$cell.Key}}" title="{{$cell.Label}} ({{$cell.Key}})" {{if $cell.Checked}}checked{{end}} {{if $e.System}}disabled{{end}}></td>{{end}}
+                <td>{{if not $e.System}}<input type="checkbox" data-select-row aria-label="Select all {{.Resource}} permissions">{{else}}—{{end}}</td>
+            </tr>{{end}}</tbody>
+        </table>
+        </div>
+        <div class="access-warning" data-dependency-warning hidden><span data-warning-text></span> {{if not $e.System}}<button type="button" class="secondary-button" data-add-dependencies>Add required grants</button>{{end}}</div>
+    </section>
+    {{if $e.Ownership}}<section class="access-permission-section"><h4>Ownership permissions</h4>
+        {{range $e.Ownership}}<div class="access-permission-group"><h5>{{.Name}}</h5>{{range .Grants}}<label class="access-grant" data-grant-item data-search="{{.Key}} {{.Label}}"><input type="checkbox" name="grant" value="{{.Key}}" aria-label="{{.Key}}" {{if .Checked}}checked{{end}} {{if $e.System}}disabled{{end}}><span>{{.Label}}<small>{{.Key}}</small></span></label>{{end}}</div>{{end}}
+    </section>{{end}}
+    {{if $e.Custom}}<section class="access-permission-section"><h4>Custom permissions</h4>
+        {{range $e.Custom}}<div class="access-permission-group"><h5>{{.Name}}</h5>{{range .Grants}}<label class="access-grant" data-grant-item data-search="{{.Key}} {{.Label}}"><input type="checkbox" name="grant" value="{{.Key}}" aria-label="{{.Key}}" {{if .Checked}}checked{{end}} {{if $e.System}}disabled{{end}}><span>{{.Label}}<small>{{.Key}}</small></span></label>{{end}}</div>{{end}}
+    </section>{{end}}
+    <p class="access-muted" data-permission-empty hidden>No matching permissions.</p>
+</section>

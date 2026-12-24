@@ -13,7 +13,9 @@ applications with HTMX. It includes reusable public UI components, built-in auth
 ## Role-based access in v0.7.0
 
 Open **Admin → Access control** as a superuser to create roles, assign them to
-users and inspect effective permissions. Ent generation creates CRUD permission
+users and inspect effective permissions. The workspace includes searchable role
+and user tables, a CRUD permission matrix, role duplication, assignment previews
+and grant attribution. Ent generation creates CRUD permission
 keys. Assign `admin.access` plus model-specific grants for workspace access.
 Read the [RBAC upgrade guide](docs/authorization.md) before updating an existing
 app. The first sync migrates staff and ordinary users to explicit assignments.
