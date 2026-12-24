@@ -1,0 +1,18 @@
+{{define "gojang/carousel"}}
+<section id="{{.ID}}" class="gj-carousel" aria-label="{{.Label}}" data-gojang-carousel>
+    <div data-carousel-slides aria-live="polite">
+        {{range .Slides}}
+        <figure>
+            {{if .ImageURL}}<img src="{{.ImageURL}}" alt="{{.ImageAlt}}" loading="lazy">{{end}}
+            {{if or .Title .Text}}<figcaption>{{with .Title}}<strong>{{.}}</strong>{{end}}{{with .Text}}<p>{{.}}</p>{{end}}</figcaption>{{end}}
+        </figure>
+        {{end}}
+    </div>
+    {{if .Slides}}
+    <div class="gj-actions" data-carousel-controls hidden>
+        <button type="button" class="gj-button gj-button--secondary" data-carousel-step="-1">{{or .PrevLabel "Previous"}}</button>
+        <button type="button" class="gj-button gj-button--secondary" data-carousel-step="1">{{or .NextLabel "Next"}}</button>
+    </div>
+    {{end}}
+</section>
+{{end}}

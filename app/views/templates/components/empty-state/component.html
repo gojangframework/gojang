@@ -1,0 +1,7 @@
+{{define "gojang/empty-state"}}
+<div class="gj-empty-state">
+    <p class="gj-empty-title"><strong>{{.Title}}</strong></p>
+    {{with .Text}}<p>{{.}}</p>{{end}}
+    {{with .Action}}<a class="gj-button" href="{{.URL}}">{{.Text}}</a>{{end}}
+</div>
+{{end}}

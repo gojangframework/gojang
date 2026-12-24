@@ -1,0 +1,7 @@
+.gj-rating { min-width: 0; margin: 0; padding: 0; border: 0; }
+.gj-rating legend { margin-bottom: .25rem; font-weight: 600; }
+.gj-rating-options { display: flex; flex-wrap: wrap; gap: .375rem; }
+.gj-rating label { display: inline-flex; gap: .25rem; align-items: center; padding: .375rem .5rem; border: 1px solid var(--gj-control-border); border-radius: var(--gj-radius); cursor: pointer; }
+.gj-rating label:has(:checked) { background: var(--gj-blue-soft); border-color: var(--gj-blue); }
+.gj-rating input { margin: 0; accent-color: var(--gj-blue); }
+.gj-rating label:has(:disabled) { opacity: .65; cursor: default; }

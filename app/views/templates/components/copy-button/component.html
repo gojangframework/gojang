@@ -1,0 +1,6 @@
+{{define "gojang/copy-button"}}
+<div class="gj-copy-button" data-success="{{or .SuccessText "Copied"}}" data-failure="{{or .ErrorText "Could not copy"}}">
+    <button type="button" class="gj-button gj-button--secondary" data-gojang-copy="{{.Value}}" hidden>{{.Text}}</button>
+    <span role="status"></span>
+</div>
+{{end}}

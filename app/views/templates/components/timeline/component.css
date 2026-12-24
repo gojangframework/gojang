@@ -1,0 +1,5 @@
+.gj-timeline { margin: 0; padding-inline-start: 1.375rem; }
+.gj-timeline li { padding-inline-start: .375rem; padding-block-end: .875rem; }
+.gj-timeline li::marker { color: var(--gj-blue); }
+.gj-timeline time { display: block; font-size: .875rem; color: var(--gj-muted); }
+.gj-timeline p { margin: .25rem 0 0; }

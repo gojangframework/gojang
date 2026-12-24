@@ -1,0 +1,4 @@
+.gj-description-list { margin: 0; }
+.gj-description-list > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem; padding: .625rem 0; border-bottom: 1px solid var(--gj-border); overflow-wrap: anywhere; }
+.gj-description-list dt { font-weight: 600; }
+.gj-description-list dd { margin: 0; color: var(--gj-muted); }

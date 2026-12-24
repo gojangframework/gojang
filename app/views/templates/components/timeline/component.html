@@ -1,0 +1,11 @@
+{{define "gojang/timeline"}}
+<ol class="gj-timeline"{{with .Label}} aria-label="{{.}}"{{end}}>
+    {{range .Items}}
+    <li>
+        {{if .Time}}<time{{with .DateTime}} datetime="{{.}}"{{end}}>{{.Time}}</time>{{end}}
+        <strong>{{.Title}}</strong>
+        {{with .Text}}<p>{{.}}</p>{{end}}
+    </li>
+    {{end}}
+</ol>
+{{end}}

@@ -1,0 +1,15 @@
+{{define "gojang/popover"}}
+{{template "gojang/popover/start" .}}
+    {{with .Text}}<p>{{.}}</p>{{end}}
+    {{with .Links}}{{template "gojang/list" .}}{{end}}
+{{template "gojang/popover/end" .}}
+{{end}}
+
+{{define "gojang/popover/start"}}
+<button type="button" class="gj-button gj-button--secondary" popovertarget="{{.ID}}">{{.Label}}</button>
+<div id="{{.ID}}" class="gj-popover" popover>
+    {{with .Title}}<strong>{{.}}</strong>{{end}}
+{{end}}
+
+{{define "gojang/popover/end"}}</div>
+{{end}}

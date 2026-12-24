@@ -1,0 +1,10 @@
+{{define "gojang/stats"}}
+<dl class="gj-stats"{{with .Label}} aria-label="{{.}}"{{end}}>
+    {{range .Items}}
+    <div class="gj-stat">
+        <dt>{{.Label}}</dt>
+        <dd>{{.Value}}{{with .Detail}}<small>{{.}}</small>{{end}}</dd>
+    </div>
+    {{end}}
+</dl>
+{{end}}

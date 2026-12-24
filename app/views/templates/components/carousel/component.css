@@ -1,0 +1,5 @@
+.gj-carousel [hidden] { display: none; }
+.gj-carousel figure { margin: 0 0 .75rem; overflow: hidden; border: 1px solid var(--gj-border); border-radius: var(--gj-radius); background: var(--gj-bg); }
+.gj-carousel img { display: block; width: 100%; max-height: 22rem; object-fit: contain; }
+.gj-carousel figcaption { padding: .875rem; }
+.gj-carousel p { margin: .25rem 0 0; color: var(--gj-muted); }

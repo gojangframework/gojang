@@ -1,0 +1,4 @@
+.gj-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; margin: 0; }
+.gj-stat { min-width: 0; overflow-wrap: anywhere; padding: .875rem; border: 1px solid var(--gj-border); border-radius: var(--gj-radius); background: var(--gj-surface); color: var(--gj-muted); }
+.gj-stat dd { margin: .25rem 0 0; color: var(--gj-ink); font-size: 1.5rem; font-weight: 700; }
+.gj-stat small { display: block; font-size: .875rem; font-weight: 400; color: var(--gj-muted); }

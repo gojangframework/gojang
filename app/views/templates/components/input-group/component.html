@@ -1,0 +1,7 @@
+{{define "gojang/input-group"}}
+<div class="gj-input-group">
+    {{with .Prefix}}<span class="gj-input-adornment">{{.}}</span>{{end}}
+    {{template "gojang/text-input" .Field}}
+    {{with .Suffix}}<span class="gj-input-adornment">{{.}}</span>{{end}}
+</div>
+{{end}}

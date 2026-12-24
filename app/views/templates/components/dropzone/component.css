@@ -1,0 +1,2 @@
+.gj-dropzone { padding: .875rem; border: 1px dashed var(--gj-control-border); border-radius: var(--gj-radius); background: var(--gj-bg); }
+.gj-dropzone:focus-within, .gj-dropzone[data-dragging] { border-color: var(--gj-blue); background: var(--gj-blue-soft); }
