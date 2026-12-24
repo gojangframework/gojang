@@ -1,0 +1,4 @@
+.gj-empty-state { padding: 1.5rem 1rem; text-align: center; border: 1px dashed var(--gj-control-border); border-radius: var(--gj-radius); background: var(--gj-bg); color: var(--gj-muted); }
+.gj-empty-state p { margin: 0 0 .625rem; }
+.gj-empty-state p:last-child { margin-bottom: 0; }
+.gj-empty-title { color: var(--gj-ink); }

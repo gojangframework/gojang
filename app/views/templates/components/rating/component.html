@@ -1,0 +1,13 @@
+{{define "gojang/rating"}}
+<fieldset class="gj-rating"{{if .Disabled}} disabled{{end}}>
+    <legend>{{.Label}}</legend>
+    <div class="gj-rating-options">
+        {{range $index, $option := .Options}}
+        <label>
+            <input type="radio" id="{{$.ID}}-{{$index}}" name="{{$.Name}}" value="{{.Value}}"{{if .Selected}} checked{{end}}{{if .Disabled}} disabled{{end}}{{if $.Required}} required{{end}}>
+            <span>{{.Label}}</span>
+        </label>
+        {{end}}
+    </div>
+</fieldset>
+{{end}}

@@ -78,6 +78,7 @@ func main() {
 	router.Use(middleware.LoadUser(sessions, client))
 	router.Use(middleware.CSRF)
 	setupComponentRoutes(router, renderer)
+	setupAddedComponentRoutes(router, renderer)
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	// Reset only this fixture's in-memory posts between browser cases.
 	router.Post("/test/reset", func(w http.ResponseWriter, r *http.Request) {

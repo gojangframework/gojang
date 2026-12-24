@@ -1,0 +1,3 @@
+.gj-range-heading { display: flex; justify-content: space-between; gap: .5rem; }
+.gj-range output { color: var(--gj-muted); font-variant-numeric: tabular-nums; }
+.gj-range input { min-height: 2rem; margin: 0; accent-color: var(--gj-blue); }

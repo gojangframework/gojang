@@ -1,3 +1,14 @@
+## v0.6.1 (2026-12-24)
+
+- Add nine form components for search and data entry: Combobox, Date Picker, Search Input, File Dropzone, Range Slider, Input Group, Tag Input, Rating, and OTP Input.
+- Add Empty State, Stats, Description List, Timeline, and Carousel for displaying data and content.
+- Add Popover, Button Group, Copy Button, and Command Palette for actions and navigation.
+- Add reference documentation, gallery examples, and browser coverage for keyboard interaction, native form values, and HTMX fragment replacement.
+
+### Upgrading from v0.6.0
+
+Deploy the updated binary and its matching templates and component assets together. The HTMX version and database migrations are unchanged.
+
 ## v0.6.0 (2026-12-06)
 
 - Add reusable public UI components for form controls, navigation, content, dialogs, and request feedback. Components use named Go templates, typed view data, plain CSS, and small browser scripts. See the [public component reference](docs/public-components.md).

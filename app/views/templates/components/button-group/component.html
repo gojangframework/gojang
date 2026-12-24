@@ -1,0 +1,5 @@
+{{define "gojang/button-group"}}
+<div class="gj-button-group" role="group" aria-label="{{.Label}}">
+    {{range .Buttons}}{{template "gojang/button" .}}{{end}}
+</div>
+{{end}}

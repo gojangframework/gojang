@@ -1,0 +1,7 @@
+{{define "gojang/otp-input"}}
+<div class="gj-field gj-otp-input">
+    {{template "gojang/field-label" .}}
+    <input class="gj-control" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]+" id="{{.ID}}" name="{{.Name}}"{{if .Disabled}} disabled{{end}}{{if .Required}} required{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}{{.ID}}-help{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}{{with .MaxLength}} maxlength="{{.}}"{{end}}>
+    {{template "gojang/field-description" .}}
+</div>
+{{end}}

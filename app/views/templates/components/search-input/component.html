@@ -1,0 +1,12 @@
+{{define "gojang/search-input"}}
+<div class="gj-field">
+    {{with .Field}}
+    {{template "gojang/field-label" .}}
+    <div class="gj-search-input">
+        <input type="search" class="gj-control" id="{{.ID}}" name="{{.Name}}"{{if .Disabled}} disabled{{end}}{{if .Required}} required{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}{{.ID}}-help{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}} value="{{.Value}}"{{with .Placeholder}} placeholder="{{.}}"{{end}}>
+        {{with $.SubmitLabel}}<button type="submit" class="gj-button"{{if $.Field.Disabled}} disabled{{end}}>{{.}}</button>{{end}}
+    </div>
+    {{template "gojang/field-description" .}}
+    {{end}}
+</div>
+{{end}}

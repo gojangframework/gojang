@@ -1,0 +1,16 @@
+.gj-popover {
+    box-sizing: border-box;
+    width: min(20rem, calc(100vw - 2rem));
+    max-height: min(25rem, calc(100dvh - 2rem));
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid var(--gj-border);
+    border-radius: var(--gj-radius);
+    background: var(--gj-surface);
+    color: var(--gj-ink);
+    box-shadow: var(--gj-shadow);
+}
+.gj-popover p { margin: .25rem 0; }
+@supports (position-area: block-end) {
+    .gj-popover { inset: auto; margin: .375rem; position-area: block-end; position-try-fallbacks: flip-block, flip-inline; }
+}

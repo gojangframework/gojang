@@ -1,0 +1,5 @@
+{{define "gojang/tag-input"}}
+<div class="gj-tag-input" data-gojang-tags data-add-label="{{or .AddLabel "Add tag"}}" data-remove-label="{{or .RemoveLabel "Remove tag"}}">
+    {{template "gojang/textarea" .Field}}
+</div>
+{{end}}

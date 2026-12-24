@@ -1,0 +1,9 @@
+{{define "gojang/date-picker"}}
+<div class="gj-field">
+    {{with .Field}}
+    {{template "gojang/field-label" .}}
+    <input type="date" class="gj-control" id="{{.ID}}" name="{{.Name}}"{{if .Disabled}} disabled{{end}}{{if .Required}} required{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Help .Error}} aria-describedby="{{if .Help}}{{.ID}}-help{{end}}{{if and .Help .Error}} {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}} value="{{.Value}}"{{with $.Min}} min="{{.}}"{{end}}{{with $.Max}} max="{{.}}"{{end}}>
+    {{template "gojang/field-description" .}}
+    {{end}}
+</div>
+{{end}}

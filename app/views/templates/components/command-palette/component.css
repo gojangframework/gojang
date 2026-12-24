@@ -1,0 +1,4 @@
+.gj-command-links { list-style: none; margin: 0; padding: 0; }
+.gj-command-links a { display: block; padding: .375rem .5rem; border-radius: var(--gj-radius); }
+.gj-command-links a:hover, .gj-command-links a:focus-visible { background: var(--gj-blue-soft); }
+.gj-command-palette [data-command-empty] { margin: 0; color: var(--gj-muted); }

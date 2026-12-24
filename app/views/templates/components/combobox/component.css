@@ -1,0 +1,19 @@
+.gj-combobox { position: relative; }
+.gj-combobox-picker { position: relative; }
+.gj-combobox-results {
+    position: absolute;
+    z-index: 2;
+    inset: calc(100% + .25rem) 0 auto;
+    max-height: 14rem;
+    overflow: auto;
+    list-style: none;
+    margin: 0;
+    padding: .25rem;
+    background: var(--gj-surface);
+    border: 1px solid var(--gj-control-border);
+    border-radius: var(--gj-radius);
+    box-shadow: var(--gj-shadow);
+}
+.gj-combobox-results li { padding: .5rem; overflow-wrap: anywhere; }
+.gj-combobox-results [role="option"] { cursor: pointer; }
+.gj-combobox-results [data-active] { background: var(--gj-blue-soft); }

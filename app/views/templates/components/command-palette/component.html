@@ -1,0 +1,16 @@
+{{define "gojang/command-palette"}}
+<button type="button" class="gj-button gj-button--secondary" data-gojang-open="{{.ID}}"{{if .Shortcut}} data-gojang-command-shortcut aria-keyshortcuts="Control+K Meta+K"{{end}}>{{.OpenLabel}}</button>
+<dialog id="{{.ID}}" class="gj-dialog gj-command-palette" data-gojang-overlay aria-labelledby="{{.ID}}-title">
+    {{template "gojang/modal/header" (gojangModalHeading (printf "%s-title" .ID) .Title .CloseLabel)}}
+    <div class="gj-dialog-body gj-stack">
+        <label class="gj-field">
+            <span>{{.SearchLabel}}</span>
+            <input type="search" class="gj-control" data-command-search autofocus>
+        </label>
+        <ul class="gj-command-links">
+            {{range .Links}}<li>{{template "gojang/link" .}}</li>{{end}}
+        </ul>
+        <p role="status" data-command-empty{{if .Links}} hidden{{end}}>{{or .NoResults "No matching commands"}}</p>
+    </div>
+</dialog>
+{{end}}

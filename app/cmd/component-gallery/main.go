@@ -149,7 +149,7 @@ func export(out string) error {
 	if err != nil {
 		return err
 	}
-	sections := gallery()
+	sections := append(gallery(), addedSections()...)
 	request := httptest.NewRequest(http.MethodGet, "/components", nil)
 	for _, group := range sections {
 		for i := range group.Examples {
