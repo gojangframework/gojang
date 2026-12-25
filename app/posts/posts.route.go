@@ -17,8 +17,8 @@ func PostRoutes(handler *PostHandler, sm *scs.SessionManager, client *models.Cli
 	r.Group(func(auth chi.Router) {
 		auth.Use(middleware.RequireAuth(sm, client))
 
-		auth.Get("/new", handler.New)
-		auth.Post("/", handler.Create)
+		auth.With(middleware.RequirePermission("posts.create")).Get("/new", handler.New)
+		auth.With(middleware.RequirePermission("posts.create")).Post("/", handler.Create)
 		auth.Get("/{id}/edit", handler.Edit)            // Handler checks ownership
 		auth.Get("/{id}/delete", handler.DeleteConfirm) // Handler checks ownership
 		auth.Put("/{id}", handler.Update)               // Handler checks ownership

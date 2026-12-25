@@ -12,13 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gojangframework/gojang/app/gojang/utils"
-	"github.com/google/uuid"
-
 	"github.com/go-chi/chi/v5"
 	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/http/usermanagement"
 	"github.com/gojangframework/gojang/app/gojang/models"
+	"github.com/gojangframework/gojang/app/gojang/utils"
+	"github.com/google/uuid"
 )
 
 // Handler handles all admin panel requests
@@ -84,7 +83,7 @@ func NewHandler(registry *Registry, renderer *AdminRenderer, db *models.Client) 
 
 // Dashboard opens the admin workspace at the first available resource.
 func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
-	models := h.Registry.List()
+	models := h.visibleResources(r)
 
 	if len(models) > 0 {
 		if r.Header.Get("HX-Request") == "true" {
@@ -130,7 +129,7 @@ func (h *Handler) Grid(w http.ResponseWriter, r *http.Request) {
 
 // RecordDrawer renders the full record editor drawer.
 func (h *Handler) RecordDrawer(w http.ResponseWriter, r *http.Request) {
-	config, ok := h.publicResourceConfig(w, r)
+	config, ok := h.publicResourceConfig(w, r, "view")
 	if !ok {
 		return
 	}
@@ -203,7 +202,7 @@ func (h *Handler) UpdateCell(w http.ResponseWriter, r *http.Request) {
 
 // SaveRecord updates a record from the drawer and refreshes the grid.
 func (h *Handler) SaveRecord(w http.ResponseWriter, r *http.Request) {
-	config, ok := h.publicResourceConfig(w, r)
+	config, ok := h.publicResourceConfig(w, r, "update")
 	if !ok {
 		return
 	}
@@ -274,7 +273,7 @@ func (h *Handler) SaveRecord(w http.ResponseWriter, r *http.Request) {
 
 // CreateRecord creates a record from the drawer/new-row form and refreshes the grid.
 func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) {
-	config, ok := h.publicResourceConfig(w, r)
+	config, ok := h.publicResourceConfig(w, r, "create")
 	if !ok {
 		return
 	}
@@ -332,7 +331,7 @@ func (h *Handler) CreateRecord(w http.ResponseWriter, r *http.Request) {
 
 // NewRecordDrawer renders an empty drawer for record creation.
 func (h *Handler) NewRecordDrawer(w http.ResponseWriter, r *http.Request) {
-	config, ok := h.publicResourceConfig(w, r)
+	config, ok := h.publicResourceConfig(w, r, "create")
 	if !ok {
 		return
 	}
@@ -349,7 +348,7 @@ func (h *Handler) NewRecordDrawer(w http.ResponseWriter, r *http.Request) {
 
 // DeleteRecord deletes a record and refreshes the grid.
 func (h *Handler) DeleteRecord(w http.ResponseWriter, r *http.Request) {
-	config, ok := h.publicResourceConfig(w, r)
+	config, ok := h.publicResourceConfig(w, r, "delete")
 	if !ok {
 		return
 	}
@@ -413,7 +412,7 @@ func (h *Handler) renderWorkspace(w http.ResponseWriter, r *http.Request, resour
 }
 
 func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resourcePageData, error) {
-	config, err := h.Registry.Get(resourceName)
+	config, err := h.visibleResource(r, resourceName)
 	if err != nil {
 		return nil, err
 	}
@@ -469,7 +468,7 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 		PerPage:        perPage,
 		TotalPages:     totalPages,
 		TotalCount:     totalCount,
-		Resources:      h.Registry.List(),
+		Resources:      h.visibleResources(r),
 		Fields:         fieldsBySelection(allFields, selectedFields),
 		AllFields:      allFields,
 		SelectedFields: selectedFields,
@@ -548,7 +547,7 @@ func (h *Handler) parseRelatedFilter(r *http.Request, targetConfig *ModelConfig)
 	if err != nil {
 		return RelatedFilter{}
 	}
-	sourceConfig, err := h.Registry.Get(sourceResource)
+	sourceConfig, err := h.visibleResource(r, sourceResource)
 	if err != nil || sourceConfig.Internal {
 		return RelatedFilter{}
 	}
@@ -572,11 +571,11 @@ func (h *Handler) parseRelatedFilter(r *http.Request, targetConfig *ModelConfig)
 }
 
 func (h *Handler) relatedQueryContext(r *http.Request, related RelatedFilter) (interface{}, *ModelConfig, error) {
-	sourceConfig, err := h.Registry.Get(related.SourceResource)
+	sourceConfig, err := h.visibleResource(r, related.SourceResource)
 	if err != nil {
 		return nil, nil, err
 	}
-	targetConfig, err := h.Registry.Get(related.SourceField.RelationTarget)
+	targetConfig, err := h.visibleResource(r, related.SourceField.RelationTarget)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -609,10 +608,16 @@ func (h *Handler) relatedQueryFactory(r *http.Request, related RelatedFilter, so
 	}
 }
 
-func (h *Handler) publicResourceConfig(w http.ResponseWriter, r *http.Request) (*ModelConfig, bool) {
-	config, err := h.Registry.Get(chi.URLParam(r, "resource"))
+func (h *Handler) publicResourceConfig(w http.ResponseWriter, r *http.Request, action string) (*ModelConfig, bool) {
+	config, err := h.visibleResource(r, chi.URLParam(r, "resource"))
 	if err != nil || config.Internal {
 		h.Renderer.RenderError(w, r, http.StatusNotFound, "Model not found")
+		return nil, false
+	}
+	allowed := action == "view" || action == "create" && !config.DenyCreate ||
+		action == "update" && !config.DenyUpdate || action == "delete" && !config.DenyDelete
+	if !allowed {
+		http.Error(w, "Forbidden", http.StatusForbidden)
 		return nil, false
 	}
 	return config, true
@@ -947,7 +952,7 @@ func submittedFieldValue(r *http.Request, name string) string {
 }
 
 func (h *Handler) lookupMutationTarget(w http.ResponseWriter, r *http.Request) (*ModelConfig, FieldConfig, uuid.UUID, bool) {
-	config, ok := h.publicResourceConfig(w, r)
+	config, ok := h.publicResourceConfig(w, r, "update")
 	if !ok {
 		return nil, FieldConfig{}, uuid.UUID{}, false
 	}
@@ -1135,6 +1140,7 @@ func (h *Handler) renderMutation(w http.ResponseWriter, r *http.Request) {
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render workspace")
 	}
 }
+
 func (h *Handler) renderDrawerValidation(w http.ResponseWriter, r *http.Request, data *TemplateData) {
 	submitted := make(url.Values)
 	for key, values := range r.PostForm {
@@ -1152,6 +1158,7 @@ func (h *Handler) renderDrawerValidation(w http.ResponseWriter, r *http.Request,
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render editor")
 	}
 }
+
 func (h *Handler) renderCellValidation(w http.ResponseWriter, r *http.Request, data *TemplateData) {
 	data.Data["Submitted"] = r.PostForm
 	if err := htmxresponse.Render(w, http.StatusUnprocessableEntity, func(out http.ResponseWriter) error { return h.Renderer.Render(out, r, "grid_cell.partial.html", data) }); err != nil {

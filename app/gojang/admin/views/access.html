@@ -1,0 +1,27 @@
+{{define "title"}}Access control - Admin Workspace{{end}}
+{{define "head"}}
+<link rel="stylesheet" href="/admin/static/css/access.css">
+<script src="/admin/static/js/access.js" defer></script>
+{{end}}
+{{define "content"}}
+{{$d := .Data.Access}}
+<div class="workspace-shell access-workspace" hx-history="false">
+    {{template "workspace_sidebar.partial.html" .}}
+    <section class="workspace-main">
+        <header class="workspace-toolbar">
+            <div><h1>Access control</h1><p>Manage roles, permissions and user access.</p></div>
+        </header>
+        <nav class="access-tabs" aria-label="Access control sections">
+            <a href="/admin/access?tab=roles" {{if eq $d.Query.Tab "roles"}}class="active" aria-current="page"{{end}}>Roles</a>
+            <a href="/admin/access?tab=users" {{if eq $d.Query.Tab "users"}}class="active" aria-current="page"{{end}}>User access</a>
+        </nav>
+        <div class="access-content">
+            <div id="access-list" hx-sync="this:replace">
+                {{template "access_list.partial.html" .}}
+            </div>
+        </div>
+    </section>
+    {{if $d.RoleEditor}}{{template "access_role_drawer.partial.html" .}}{{end}}
+    {{if $d.UserEditor}}{{template "access_user_drawer.partial.html" .}}{{end}}
+</div>
+{{end}}

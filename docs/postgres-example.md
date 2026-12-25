@@ -1,5 +1,7 @@
 # Deploy and upgrade the built-in Post model
 
+For the current release follow the [0.7 migration and permission sync](authorization.md). The example below uses historical binaries.
+
 For a v0.5.1 installation moving to v0.6.0, use the [PostgreSQL release workflow](./deployment-guide.md#postgresql-release-workflow) and keep the existing migration history. The walkthrough below records the earlier v0.5.0 to v0.5.1 upgrade.
 
 This walkthrough uses the shipped [Post Ent schema](../app/schema/post.go).

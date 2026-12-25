@@ -185,7 +185,7 @@
                 </form>
             </details>
 
-            {{if not $grid.Related.Valid}}
+            {{if and (not $config.DenyCreate) (not $grid.Related.Valid)}}
             <button class="primary-toolbar-button"
                 hx-get="/admin/t/{{$config.Name | lower}}/records/new?{{gridQuery $grid $grid.Page}}"
                 hx-target="#record-drawer"
@@ -267,7 +267,7 @@
                     </td>
                 </tr>
             {{end}}
-            {{if not $grid.Related.Valid}}
+            {{if and (not $config.DenyCreate) (not $grid.Related.Valid)}}
             <tr class="new-record-row">
                 <td class="row-number-col">+</td>
                 <td colspan="{{add (len $fields) 1}}">

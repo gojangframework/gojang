@@ -1,0 +1,33 @@
+{{$d := .Data.Access}}{{$q := $d.Query}}
+{{if $d.Notice}}<div class="access-notice" role="status">{{$d.Notice}}</div>{{end}}
+<div class="access-list-panel">
+    <div class="access-list-heading">
+        <div><h2>{{if eq $q.Tab "roles"}}Roles{{else}}Users{{end}}</h2>
+        <p>{{$d.Total}} {{if eq $q.Tab "roles"}}roles{{else}}accounts{{end}}</p></div>
+        {{if eq $q.Tab "roles"}}<a id="access-new-role" class="primary-toolbar-button" href="{{$q.Link "new" "1"}}">+ New role</a>{{end}}
+    </div>
+    <form class="access-filters" method="get" action="/admin/access"
+          hx-get="/admin/access" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">
+        <input type="hidden" name="tab" value="{{$q.Tab}}">
+        <input type="hidden" name="sort" value="{{$q.Sort}}">
+        <label class="access-filter-search"><span>{{if eq $q.Tab "roles"}}Search roles{{else}}Search users{{end}}</span>
+            <input name="q" type="search" value="{{$q.Search}}" placeholder="{{if eq $q.Tab "roles"}}Role name or description{{else}}Email address{{end}}" maxlength="200"></label>
+        {{if eq $q.Tab "roles"}}
+        <label><span>Role type</span><select name="type"><option value="">All types</option><option value="system" {{if eq $q.Type "system"}}selected{{end}}>System</option><option value="custom" {{if eq $q.Type "custom"}}selected{{end}}>Custom</option></select></label>
+        {{else}}
+        <label><span>Assigned role</span><select name="role_filter"><option value="">All roles</option>{{range $d.RoleOptions}}<option value="{{.ID}}" {{if eq (.ID.String) $q.RoleFilter}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+        <label><span>Account status</span><select name="status"><option value="">All statuses</option><option value="active" {{if eq $q.Status "active"}}selected{{end}}>Active</option><option value="inactive" {{if eq $q.Status "inactive"}}selected{{end}}>Inactive</option><option value="unverified" {{if eq $q.Status "unverified"}}selected{{end}}>Unverified</option><option value="superuser" {{if eq $q.Status "superuser"}}selected{{end}}>Superuser</option></select></label>
+        {{end}}
+        <button type="submit" class="secondary-button">Search</button>
+        {{if or $q.Search $q.Type $q.Status $q.RoleFilter}}<a class="access-clear" href="/admin/access?tab={{$q.Tab}}" hx-get="/admin/access?tab={{$q.Tab}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Clear filters</a>{{end}}
+    </form>
+    {{if eq $q.Tab "roles"}}{{template "access_roles.partial.html" .}}{{else}}{{template "access_users.partial.html" .}}{{end}}
+    <div class="access-pagination">
+        <span>{{if $d.Total}}Showing {{$d.Start}}–{{$d.End}} of {{$d.Total}}{{else}}No results{{end}}</span>
+        <nav aria-label="Pagination">
+            {{if gt $q.Page 1}}<a class="secondary-button" href="{{$q.PageURL (sub $q.Page 1)}}" hx-get="{{$q.PageURL (sub $q.Page 1)}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Previous</a>{{else}}<button class="secondary-button" disabled>Previous</button>{{end}}
+            <span>Page {{$q.Page}} of {{$d.PageCount}}</span>
+            {{if lt $q.Page $d.PageCount}}<a class="secondary-button" href="{{$q.PageURL (add $q.Page 1)}}" hx-get="{{$q.PageURL (add $q.Page 1)}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Next</a>{{else}}<button class="secondary-button" disabled>Next</button>{{end}}
+        </nav>
+    </div>
+</div>

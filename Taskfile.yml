@@ -92,3 +92,13 @@ tasks:
     deps: [build]
     cmds:
       - '{{.BIN}}'
+
+  permissions-list:
+    desc: List registered permissions
+    cmds: [go run ./app/cmd/permissions list]
+  permissions-check:
+    desc: Preview pending RBAC changes and exit 1 for drift
+    cmds: [go run ./app/cmd/permissions check]
+  permissions-sync:
+    desc: Synchronize permissions and bootstrap system roles
+    cmds: [go run ./app/cmd/permissions sync]

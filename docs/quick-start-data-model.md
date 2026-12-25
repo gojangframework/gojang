@@ -1,6 +1,6 @@
 # Quick Start: Adding a Data Model
 
-Build a Product model, a public listing, and HTMX 4 forms for staff.
+Build a Product model, a public listing, and HTMX 4 forms for authorized users.
 
 This guide shows you how to add a simple Product model with 4 properties. Perfect for beginners!
 
@@ -321,16 +321,15 @@ func ProductRoutes(handler *ProductHandler, sm *scs.SessionManager, client *mode
 	// Public routes
 	r.Get("/", handler.Index)
 
-	// Staff manage the shared product catalog.
+	// Run task permissions-sync after generation and migration. Assign product grants.
 	r.Group(func(auth chi.Router) {
 		auth.Use(middleware.RequireAuth(sm, client))
-		auth.Use(middleware.RequireStaff)
 
-		auth.Get("/new", handler.New)
-		auth.Post("/", handler.Create)
-		auth.Get("/{id}/edit", handler.Edit)
-		auth.Put("/{id}", handler.Update)
-		auth.Delete("/{id}", handler.Delete)
+		auth.With(middleware.RequirePermission("products.create")).Get("/new", handler.New)
+		auth.With(middleware.RequirePermission("products.create")).Post("/", handler.Create)
+		auth.With(middleware.RequirePermission("products.update")).Get("/{id}/edit", handler.Edit)
+		auth.With(middleware.RequirePermission("products.update")).Put("/{id}", handler.Update)
+		auth.With(middleware.RequirePermission("products.delete")).Delete("/{id}", handler.Delete)
 	})
 
 	return r
@@ -365,7 +364,7 @@ loads the embedded HTMX 4 scripts and supplies CSRF headers.
 {{define "content"}}
 <div class="page-header">
     <h1>Products</h1>
-    {{if and .User .User.IsStaff}}
+    {{if can .Auth "products.create"}}
     <button id="add-product" type="button" class="gj-button" hx-get="/products/new"
             hx-target="#product-editor-body" hx-swap="innerHTML" hx-sync="#product-editor-body:replace">
         Add Product
@@ -381,7 +380,7 @@ loads the embedded HTMX 4 scripts and supplies CSRF headers.
             <th>Price</th>
             <th>Stock</th>
             <th>Description</th>
-            {{if and .User .User.IsStaff}}<th>Actions</th>{{end}}
+            {{if or (can .Auth "products.update") (can .Auth "products.delete")}}<th>Actions</th>{{end}}
         </tr>
     </thead>
     <tbody>
@@ -391,17 +390,17 @@ loads the embedded HTMX 4 scripts and supplies CSRF headers.
             <td>${{printf "%.2f" .Price}}</td>
             <td>{{.Stock}}</td>
             <td>{{.Description}}</td>
-            {{if and $.User $.User.IsStaff}}
+            {{if or (can $.Auth "products.update") (can $.Auth "products.delete")}}
             <td>
-                <button type="button" class="btn btn-secondary" hx-get="/products/{{.ID}}/edit"
+                {{if can $.Auth "products.update"}}<button type="button" class="btn btn-secondary" hx-get="/products/{{.ID}}/edit"
                         hx-target="#product-editor-body" hx-swap="innerHTML" hx-sync="#product-editor-body:replace">
                     Edit
                 </button>
-                <button type="button" class="btn btn-danger" hx-delete="/products/{{.ID}}"
+                {{end}}{{if can $.Auth "products.delete"}}<button type="button" class="btn btn-danger" hx-delete="/products/{{.ID}}"
                         hx-target="#product-editor-body" hx-sync="this:drop" hx-disable="this"
                         hx-confirm="Delete this product?">
                     Delete
-                </button>
+                </button>{{end}}
             </td>
             {{end}}
         </tr>
@@ -487,7 +486,7 @@ That's it! The admin panel automatically handles CRUD operations at
    - Admin: http://localhost:8080/admin/t/product
 
 3. **Create a product:**
-   - Log in as a verified staff user
+   - Log in as a verified user with product CRUD grants
    - Click "Add Product"
    - Fill the form
    - Click "Save Product"

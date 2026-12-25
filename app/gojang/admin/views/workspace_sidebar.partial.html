@@ -1,0 +1,19 @@
+<aside class="workspace-sidebar">
+    <div class="workspace-brand">
+        <div class="workspace-mark">A</div>
+        <div><strong>Admin</strong><span>Data workspace</span></div>
+    </div>
+    <nav class="workspace-resource-list" aria-label="Admin workspace">
+        {{range .Data.Resources}}
+        <a href="/admin/t/{{.Name | lower}}" class="workspace-resource {{if $.Data.Config}}{{if eq .Name $.Data.Config.Name}}active{{end}}{{end}}"
+           {{if $.Data.Config}}{{if eq .Name $.Data.Config.Name}}aria-current="page"{{end}}{{end}}>
+            <span class="resource-icon">{{.Icon}}</span><span>{{.NamePlural}}</span>
+        </a>
+        {{end}}
+        {{if and .User .User.IsSuperuser}}
+        <a href="/admin/access" class="workspace-resource {{if .Data.Access}}active{{end}}" {{if .Data.Access}}aria-current="page"{{end}}>
+            <span class="resource-icon" aria-hidden="true">⚿</span><span>Access control</span>
+        </a>
+        {{end}}
+    </nav>
+</aside>

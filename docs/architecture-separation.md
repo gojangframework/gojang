@@ -6,7 +6,7 @@ This document explains how the Gojang framework maintains a clean separation bet
 
 Gojang follows a strict architectural separation between:
 - **User Site**: Public-facing pages at `/` routes
-- **Admin Panel**: Staff-only management interface at `/admin` routes
+- **Admin Panel**: Permission-controlled management interface at `/admin` routes
 
 ## Directory Structure
 
@@ -49,7 +49,7 @@ r.Get("/dashboard", pageHandler.Dashboard)
 
 **Admin Routes**:
 ```go
-// Mounted under /admin prefix with auth, staff, and audit middleware.
+// Mounted under /admin prefix with auth, workspace access, and audit middleware.
 r.Mount("/admin", admin.AdminRoutes(adminHandler, sessionManager, client))
 
 // Canonical workspace routes are under /admin/t/{resource}.
@@ -206,7 +206,7 @@ To verify proper separation:
    - `admin_*.html` templates
    - Path checks for `/admin/`
    - AdminRenderer
-   - Staff-specific logic
+   - Role-based access checks
 
 2. **Check admin package** - completely isolated:
    - Own renderer

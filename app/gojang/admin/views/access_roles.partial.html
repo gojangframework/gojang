@@ -1,0 +1,29 @@
+{{$d := .Data.Access}}{{$q := $d.Query}}
+<div class="access-table-scroll">
+<table class="access-table">
+    <thead><tr>
+        {{$nameSort := "name_desc"}}{{if eq $q.Sort "name_desc"}}{{$nameSort = ""}}{{end}}
+        <th scope="col" {{if eq $q.Sort "name_desc"}}aria-sort="descending"{{else if eq $q.Sort ""}}aria-sort="ascending"{{end}}><a href="{{$q.SortURL $nameSort}}" hx-get="{{$q.SortURL $nameSort}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Role {{if eq $q.Sort "name_desc"}}↓{{else}}↑{{end}}</a></th>
+        <th scope="col"><a href="{{$q.SortURL "type"}}" hx-get="{{$q.SortURL "type"}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Type ↕</a></th>
+        {{$userSort := "users_desc"}}{{if eq $q.Sort "users_desc"}}{{$userSort = "users"}}{{end}}
+        <th scope="col" {{if eq $q.Sort "users_desc"}}aria-sort="descending"{{else if eq $q.Sort "users"}}aria-sort="ascending"{{end}}><a href="{{$q.SortURL $userSort}}" hx-get="{{$q.SortURL $userSort}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Assignments ↕</a></th>
+        {{$permSort := "permissions_desc"}}{{if eq $q.Sort "permissions_desc"}}{{$permSort = "permissions"}}{{end}}
+        <th scope="col" {{if eq $q.Sort "permissions_desc"}}aria-sort="descending"{{else if eq $q.Sort "permissions"}}aria-sort="ascending"{{end}}><a href="{{$q.SortURL $permSort}}" hx-get="{{$q.SortURL $permSort}}" hx-target="#access-list" hx-swap="innerHTML" hx-push-url="true">Permissions ↕</a></th>
+        <th scope="col">Actions</th>
+    </tr></thead>
+    <tbody>
+    {{range $d.RoleRows}}{{$r := .Role}}
+        <tr>
+            <td><a id="role-{{$r.ID}}" class="access-record-link" href="{{$q.Link "role" $r.ID.String}}">{{$r.Name}}</a>{{if $r.Description}}<span class="access-description">{{$r.Description}}</span>{{end}}</td>
+            <td><span class="access-badge {{if $r.IsSystem}}system{{else}}custom{{end}}">{{if $r.IsSystem}}System{{else}}Custom{{end}}</span></td>
+            <td><a class="access-count-link" href="/admin/access?tab=users&amp;role_filter={{$r.ID}}">{{.Users}} <span class="access-sr-only">assigned users including expired</span></a></td>
+            <td>{{.Permissions}}</td>
+            <td><div class="access-row-actions"><a href="{{$q.Link "role" $r.ID.String}}" class="secondary-button" aria-label="{{if $r.IsSystem}}View{{else}}Edit{{end}} {{$r.Name}}">{{if $r.IsSystem}}View{{else}}Edit{{end}}</a><a href="{{$q.Link "duplicate" $r.ID.String}}" class="secondary-button" aria-label="Duplicate {{$r.Name}}">Duplicate</a></div></td>
+        </tr>
+    {{else}}
+        <tr><td colspan="5" class="access-empty">No matching roles. Change your filters or create a role.</td></tr>
+    {{end}}
+    </tbody>
+</table>
+</div>
+<p class="access-table-note">Assignment counts include expired assignments. System roles can be assigned or duplicated, but cannot be edited or deleted.</p>

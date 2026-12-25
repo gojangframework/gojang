@@ -262,16 +262,15 @@ func ProductRoutes(handler *ProductHandler, sm *scs.SessionManager, client *mode
 	// Public routes (anyone can view)
 	r.Get("/", handler.Index)
 
-	// Staff manage the shared product catalog.
+	// Run task permissions-sync after generation and migration. Assign product grants.
 	r.Group(func(auth chi.Router) {
 		auth.Use(middleware.RequireAuth(sm, client))
-		auth.Use(middleware.RequireStaff)
 
-		auth.Get("/new", handler.New)
-		auth.Post("/", handler.Create)
-		auth.Get("/{id}/edit", handler.Edit)
-		auth.Put("/{id}", handler.Update)
-		auth.Delete("/{id}", handler.Delete)
+		auth.With(middleware.RequirePermission("products.create")).Get("/new", handler.New)
+		auth.With(middleware.RequirePermission("products.create")).Post("/", handler.Create)
+		auth.With(middleware.RequirePermission("products.update")).Get("/{id}/edit", handler.Edit)
+		auth.With(middleware.RequirePermission("products.update")).Put("/{id}", handler.Update)
+		auth.With(middleware.RequirePermission("products.delete")).Delete("/{id}", handler.Delete)
 	})
 
 	return r
@@ -356,7 +355,7 @@ go run ./app/cmd/web
 
 ### 3. Test CRUD Operations
 
-1. **Create:** Sign in as staff, open `/products`, and click **Add Product**.
+1. **Create:** Sign in with products.create, open `/products`, and click **Add Product**.
 2. **List:** http://localhost:8080/products
 3. **Edit:** Click "Edit" button
 4. **Delete:** Click "Delete" button

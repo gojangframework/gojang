@@ -3,16 +3,14 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/gojangframework/gojang/app/gojang/http/usermanagement"
-	"github.com/gojangframework/gojang/app/gojang/utils"
-	"github.com/google/uuid"
-
 	"github.com/go-chi/chi/v5"
-
+	"github.com/gojangframework/gojang/app/gojang/http/usermanagement"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
+	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
 	"github.com/gojangframework/gojang/app/views/forms"
+	"github.com/google/uuid"
 )
 
 type UserHandler struct {
@@ -65,7 +63,6 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) {
 		Email:       r.Form.Get("email"),
 		Password:    r.Form.Get("password"),
 		IsActive:    r.Form.Get("is_active") == "true",
-		IsStaff:     r.Form.Get("is_staff") == "true",
 		IsSuperuser: r.Form.Get("is_superuser") == "true",
 	}
 
@@ -103,7 +100,6 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) {
 		create.SetEmail(form.Email).
 			SetPasswordHash(hash).
 			SetIsActive(form.IsActive).
-			SetIsStaff(form.IsStaff).
 			SetIsSuperuser(form.IsSuperuser)
 		return nil
 	})
@@ -166,7 +162,6 @@ func (h *UserHandler) Update(w http.ResponseWriter, r *http.Request) {
 		Email:       r.Form.Get("email"),
 		Password:    r.Form.Get("password"),
 		IsActive:    r.Form.Get("is_active") == "true",
-		IsStaff:     r.Form.Get("is_staff") == "true",
 		IsSuperuser: r.Form.Get("is_superuser") == "true",
 	}
 
@@ -182,7 +177,6 @@ func (h *UserHandler) Update(w http.ResponseWriter, r *http.Request) {
 	u, err := usermanagement.Update(r.Context(), h.Client, id, func(update *models.UserUpdateOne) error {
 		update.SetEmail(form.Email).
 			SetIsActive(form.IsActive).
-			SetIsStaff(form.IsStaff).
 			SetIsSuperuser(form.IsSuperuser)
 		if hash != "" {
 			update.SetPasswordHash(hash)

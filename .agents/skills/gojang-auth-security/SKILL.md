@@ -23,7 +23,7 @@ Use this skill for authentication, authorization, and security-sensitive work.
    - `app/views/forms/forms.go`
    - `app/schema/user.go`
 4. Protect private route groups with `middleware.RequireAuth(sm, client)`.
-5. Protect staff-only app routes with both `RequireAuth` and `RequireStaff`.
+5. Protect permission-controlled app routes with both `RequireAuth` and `RequirePermission`.
 6. Use `middleware.GetUser(r.Context())` to read the authenticated user and `middleware.OwnsResource(r, ownerID)` for ownership checks.
 7. Run relevant handler and middleware tests, then all tests:
    - `go test ./app/gojang/http/handlers`
@@ -42,7 +42,7 @@ Use this skill for authentication, authorization, and security-sensitive work.
 - Preserve `middleware.CSRF`, which wraps nosurf. Include hidden tokens in native forms and keep the shared HTMX 4 hook that sets `X-CSRF-Token` from the layout meta tag.
 - Use the shared error target for CSRF 403 and rate-limit 429 responses. Keep `HX-Redirect` for authentication redirects.
 - Reset reCAPTCHA submission state on `htmx:finally:request` so a failed request can be retried.
-- Keep admin mounted under `/admin`; admin routes must remain staff-only and audited.
+- Keep admin mounted under `/admin`; admin routes must remain permission-controlled and audited.
 
 ## Email Verification And Reset
 
@@ -67,7 +67,7 @@ r.Group(func(r chi.Router) {
 ```go
 r.Group(func(r chi.Router) {
     r.Use(middleware.RequireAuth(sm, client))
-    r.Use(middleware.RequireStaff)
+    r.Use(middleware.RequirePermission("reports.view")) // register in app/access first
     r.Get("/staff/reports", handler.Reports)
 })
 ```
@@ -79,3 +79,7 @@ r.Group(func(r chi.Router) {
 - Password utilities: `app/gojang/utils/password.go`
 - Email service: `app/gojang/utils/email.go`
 - Existing protected feature: `app/posts/posts.route.go`
+
+## Authorization in 0.7
+
+Use RequireAuth followed by RequirePermission for the exact registered action. Verify that revoked, unverified, expired and disabled accounts cannot perform writes. Keep both user editors on the shared transactional service. See `docs/authorization.md`.

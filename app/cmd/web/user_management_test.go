@@ -9,8 +9,10 @@ import (
 	"testing"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/db"
+	"github.com/gojangframework/gojang/app/gojang/models/role"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
 	"github.com/google/uuid"
 )
@@ -146,6 +148,10 @@ func TestConcurrentSuperuserDeletions(t *testing.T) {
 }
 
 func TestPostgresConcurrentSuperuserDeletions(t *testing.T) {
+	testConcurrentSuperuserDeletions(t, postgresAuthorizationClient(t))
+}
+
+func postgresAuthorizationClient(t *testing.T) *models.Client {
 	databaseURL := os.Getenv("GOJANG_TEST_POSTGRES_URL")
 	if databaseURL == "" {
 		t.Skip("set GOJANG_TEST_POSTGRES_URL to test PostgreSQL user mutations")
@@ -171,7 +177,7 @@ func TestPostgresConcurrentSuperuserDeletions(t *testing.T) {
 	query := address.Query()
 	query.Set("search_path", schema)
 	address.RawQuery = query.Encode()
-	testConcurrentSuperuserDeletions(t, openAuthorizationClient(t, address.String()))
+	return openAuthorizationClient(t, address.String())
 }
 
 func testConcurrentSuperuserDeletions(t *testing.T, client *models.Client) {
@@ -203,8 +209,13 @@ func testConcurrentSuperuserDeletions(t *testing.T, client *models.Client) {
 
 func addManagedUser(t *testing.T, client *models.Client, email string, active, superuser bool) *models.User {
 	t.Helper()
-	return client.User.Create().SetEmail(email).SetPasswordHash("fixture").SetIsStaff(true).
+	u := client.User.Create().SetEmail(email).SetPasswordHash("fixture").SetIsStaff(true).
 		SetIsActive(active).SetIsSuperuser(superuser).SetIsEmailVerified(true).SaveX(t.Context())
+	if !superuser {
+		r := client.Role.Query().Where(role.Slug(authz.Legacy)).OnlyX(t.Context())
+		client.UserRole.Create().SetRoleID(r.ID).SetUserID(u.ID).SaveX(t.Context())
+	}
+	return u
 }
 
 func assertManagedUserUnchanged(t *testing.T, client *models.Client, original *models.User) {

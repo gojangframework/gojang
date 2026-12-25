@@ -11,12 +11,12 @@
                 <p><strong>{{t . "email"}}:</strong> {{.User.Email}}</p>
                 <p><strong>{{t . "status"}}:</strong> {{if .User.IsActive}}{{t . "active"}}{{else}}{{t . "inactive"}}{{end}}</p>
                 <p><strong>{{t . "role"}}:</strong> 
-                    {{if .User.IsSuperuser}}{{t . "superuser"}}{{else if .User.IsStaff}}{{t . "staff"}}{{else}}{{t . "user"}}{{end}}
+                    {{if .User.IsSuperuser}}{{t . "superuser"}}{{else}}{{t . "user"}}{{end}}
                 </p>
                 <p><strong>{{t . "member_since"}}:</strong> {{.User.CreatedAt.Format "Jan 2, 2006"}}</p>
             </div>
 
-            {{if .User.IsStaff}}
+            {{if can .Auth "admin.access"}}
             <div class="card">
                 <h3>{{t . "admin_quick_links"}}</h3>
                 <ul class="quick-links">

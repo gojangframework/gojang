@@ -6,23 +6,7 @@
 {{$resources := .Data.Resources}}
 
 <div class="workspace-shell">
-    <aside class="workspace-sidebar">
-        <div class="workspace-brand">
-            <div class="workspace-mark">A</div>
-            <div>
-                <strong>Admin</strong>
-                <span>Data workspace</span>
-            </div>
-        </div>
-        <nav class="workspace-resource-list">
-            {{range $resources}}
-            <a href="/admin/t/{{.Name | lower}}" class="workspace-resource {{if eq .Name $config.Name}}active{{end}}">
-                <span class="resource-icon">{{.Icon}}</span>
-                <span>{{.NamePlural}}</span>
-            </a>
-            {{end}}
-        </nav>
-    </aside>
+    {{template "workspace_sidebar.partial.html" .}}
 
     <section class="workspace-main">
         <header class="workspace-toolbar">

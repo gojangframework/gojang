@@ -5,14 +5,15 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
-
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/http/htmxresponse"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
+	"github.com/gojangframework/gojang/app/gojang/models/user"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
 	"github.com/gojangframework/gojang/app/views/forms"
+	"github.com/google/uuid"
 )
 
 type PostHandler struct {
@@ -132,7 +133,7 @@ func (h *PostHandler) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !middleware.OwnsResource(r, p.Edges.Author.ID) {
+	if !authz.From(r.Context()).CanPost("update", p.Edges.Author) {
 		h.Renderer.RenderError(w, r, http.StatusForbidden, "You don't have permission to edit this post")
 		return
 	}
@@ -192,13 +193,17 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !middleware.OwnsResource(r, p.Edges.Author.ID) {
+	if !authz.From(r.Context()).CanPost("update", p.Edges.Author) {
 		h.Renderer.RenderError(w, r, http.StatusForbidden, "You don't have permission to edit this post")
 		return
 	}
 
 	// Update post
-	_, err = h.Client.Post.UpdateOneID(id).
+	update := h.Client.Post.UpdateOneID(id)
+	if !authz.Can(r.Context(), "posts.update") {
+		update.Where(post.HasAuthorWith(user.ID(middleware.GetUser(r.Context()).ID)))
+	}
+	_, err = update.
 		SetSubject(form.Subject).
 		SetBody(form.Body).
 		Save(r.Context())
@@ -241,7 +246,7 @@ func (h *PostHandler) DeleteConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !middleware.OwnsResource(r, p.Edges.Author.ID) {
+	if !authz.From(r.Context()).CanPost("delete", p.Edges.Author) {
 		h.Renderer.RenderError(w, r, http.StatusForbidden, "You don't have permission to delete this post")
 		return
 	}
@@ -275,12 +280,16 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !middleware.OwnsResource(r, p.Edges.Author.ID) {
+	if !authz.From(r.Context()).CanPost("delete", p.Edges.Author) {
 		h.Renderer.RenderError(w, r, http.StatusForbidden, "You don't have permission to delete this post")
 		return
 	}
 
-	err = h.Client.Post.DeleteOneID(id).Exec(r.Context())
+	del := h.Client.Post.DeleteOneID(id)
+	if !authz.Can(r.Context(), "posts.delete") {
+		del.Where(post.HasAuthorWith(user.ID(middleware.GetUser(r.Context()).ID)))
+	}
+	err = del.Exec(r.Context())
 	if err != nil {
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to delete post")
 		return
@@ -314,6 +323,7 @@ func (h *PostHandler) renderValidation(w http.ResponseWriter, r *http.Request, n
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render form")
 	}
 }
+
 func (h *PostHandler) renderUpdatedList(w http.ResponseWriter, r *http.Request, data *renderers.TemplateData) {
 	err := htmxresponse.Render(w, http.StatusOK, func(out http.ResponseWriter) error {
 		fmt.Fprint(out, `<hx-partial hx-target="#posts-list" hx-swap="innerMorph">`)

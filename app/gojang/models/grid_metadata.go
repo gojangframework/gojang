@@ -10,12 +10,32 @@ var storageColumns = map[string]map[string]string{
 		"Key":   "key",
 		"Value": "value",
 	},
+	"Permission": {
+		"ID":       "id",
+		"Key":      "key",
+		"IsActive": "is_active",
+	},
 	"Post": {
 		"ID":        "id",
 		"Subject":   "subject",
 		"Body":      "body",
 		"CreatedAt": "created_at",
 		"UpdatedAt": "updated_at",
+	},
+	"Role": {
+		"ID":          "id",
+		"Name":        "name",
+		"Slug":        "slug",
+		"Description": "description",
+		"IsSystem":    "is_system",
+		"CreatedAt":   "created_at",
+		"UpdatedAt":   "updated_at",
+	},
+	"RolePermission": {
+		"ID":           "id",
+		"RoleID":       "role_id",
+		"PermissionID": "permission_id",
+		"CreatedAt":    "created_at",
 	},
 	"User": {
 		"ID":                      "id",
@@ -32,6 +52,14 @@ var storageColumns = map[string]map[string]string{
 		"CreatedAt":               "created_at",
 		"UpdatedAt":               "updated_at",
 		"LastLogin":               "last_login",
+	},
+	"UserRole": {
+		"ID":         "id",
+		"UserID":     "user_id",
+		"RoleID":     "role_id",
+		"AssignedBy": "assigned_by",
+		"AssignedAt": "assigned_at",
+		"ExpiresAt":  "expires_at",
 	},
 }
 
@@ -51,6 +79,14 @@ func (q *AdminSettingQuery) CountEntities(ctx context.Context) (int, error) {
 
 // CountEntities counts matching entities even when this query projects a
 // subset of fields.
+func (q *PermissionQuery) CountEntities(ctx context.Context) (int, error) {
+	count := q.Clone()
+	count.ctx.Fields = nil
+	return count.Count(ctx)
+}
+
+// CountEntities counts matching entities even when this query projects a
+// subset of fields.
 func (q *PostQuery) CountEntities(ctx context.Context) (int, error) {
 	count := q.Clone()
 	count.ctx.Fields = nil
@@ -59,7 +95,31 @@ func (q *PostQuery) CountEntities(ctx context.Context) (int, error) {
 
 // CountEntities counts matching entities even when this query projects a
 // subset of fields.
+func (q *RoleQuery) CountEntities(ctx context.Context) (int, error) {
+	count := q.Clone()
+	count.ctx.Fields = nil
+	return count.Count(ctx)
+}
+
+// CountEntities counts matching entities even when this query projects a
+// subset of fields.
+func (q *RolePermissionQuery) CountEntities(ctx context.Context) (int, error) {
+	count := q.Clone()
+	count.ctx.Fields = nil
+	return count.Count(ctx)
+}
+
+// CountEntities counts matching entities even when this query projects a
+// subset of fields.
 func (q *UserQuery) CountEntities(ctx context.Context) (int, error) {
+	count := q.Clone()
+	count.ctx.Fields = nil
+	return count.Count(ctx)
+}
+
+// CountEntities counts matching entities even when this query projects a
+// subset of fields.
+func (q *UserRoleQuery) CountEntities(ctx context.Context) (int, error) {
 	count := q.Clone()
 	count.ctx.Fields = nil
 	return count.Count(ctx)

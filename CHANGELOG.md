@@ -1,3 +1,21 @@
+## v0.7.0 (2026-12-24)
+
+- Add database-backed roles, multiple assignments, optional UTC expiration, request-scoped grants, generated Ent CRUD keys and custom actions.
+- Add superuser access controls at `/admin/access` for role editing, assignment, revocation and effective permission review. Keep authorization tables outside generic CRUD.
+- Integrate Access control into the admin workspace with paginated role and user tables, a searchable permission matrix, role duplication, assignment previews, expiration indicators and effective grant sources. Keep the existing database schema.
+- Enforce model and write permissions across admin grids, drawers, inline edits, related resources and both account editors. Keep post lists public and enforce author-only grants in the public editor.
+- Add permission commands, transactional account safeguards, SQLite and PostgreSQL migrations, browser coverage and an authorization skill.
+
+### Upgrading from v0.6.2
+
+**Access behavior changes.** Confirm a verified superuser, back up the database
+and review the [upgrade guide](docs/authorization.md). With versioned SQL, run
+`task migrate`, preview `task permissions-check`, then apply `task permissions-sync`
+and check again before starting the web server. Automatic migration synchronizes
+at startup. Initial sync maps ordinary users to Member and staff to Legacy staff.
+Explicitly assign custom model grants. Replace checks of `IsStaff` in application
+code. Rolling back the new SQL migration drops role data.
+
 ## v0.6.2 (2026-12-24)
 
 - Restrict superuser status changes and edits or deletions of superuser accounts to superusers in `/users` and `/admin`, including inline grid edits.

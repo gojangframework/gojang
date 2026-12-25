@@ -1,14 +1,24 @@
 # Gojang Framework
 
 Gojang is a Go web framework for building interactive, server-rendered
-applications with HTMX. It includes reusable public UI components, built-in authentication, and a staff-only admin workspace generated from your Ent models.
+applications with HTMX. It includes reusable public UI components, built-in authentication, and a permission-controlled admin workspace generated from your Ent models.
 
-[v0.6.2 changelog](CHANGELOG.md#v062-2026-12-24) ·
+[v0.7.0 changelog](CHANGELOG.md#v070-2026-12-24) ·
 [Releases](https://github.com/gojangframework/gojang/releases) ·
 [Release checks](https://github.com/gojangframework/gojang/actions/workflows/test.yml) ·
 [Component gallery](https://gojangframework.github.io/components/) ·
 [HTMX 4 upgrade guide](docs/htmx4-migration.md) ·
 [PostgreSQL deployment](docs/deployment-guide.md#postgresql-release-workflow)
+
+## Role-based access in v0.7.0
+
+Open **Admin → Access control** as a superuser to create roles, assign them to
+users and inspect effective permissions. The workspace includes searchable role
+and user tables, a CRUD permission matrix, role duplication, assignment previews
+and grant attribution. Ent generation creates CRUD permission
+keys. Assign `admin.access` plus model-specific grants for workspace access.
+Read the [RBAC upgrade guide](docs/authorization.md) before updating an existing
+app. The first sync migrates staff and ordinary users to explicit assignments.
 
 ## 🌟 Why Gojang?
 
@@ -49,6 +59,7 @@ applications with HTMX. It includes reusable public UI components, built-in auth
 app/
 ├── cmd/               # Application commands
 │   ├── component-gallery/ # Export rendered examples for the docs site
+│   ├── permissions/
 │   ├── migrate/
 │   ├── seed/
 │   └── web/
@@ -92,7 +103,7 @@ to follow the steps below.
 4. Open http://localhost:8080.
 
 Ent creates the database schema on first run by default. For a new app that uses
-versioned SQL migrations, set `AUTO_MIGRATE=false` in `.env` and run `task migrate`
+versioned SQL migrations, set `AUTO_MIGRATE=false` in `.env` and run `task migrate` followed by `task permissions-sync`
 before starting the web server.
 See the [migration guide](docs/taskfile-guide.md#database-migration-commands).
 
@@ -151,6 +162,9 @@ task build            # Build the application
 task test             # Run tests
 task test-ui          # Run the HTMX browser suite after Playwright setup
 task migrate          # Run database migrations
+task permissions-list # Inspect registered permission keys
+task permissions-check # Preview pending changes
+task permissions-sync # Apply the permission catalog and initial assignments
 task seed             # Seed database with initial data
 task schema-gen       # Generate Ent code after schema changes
 ```

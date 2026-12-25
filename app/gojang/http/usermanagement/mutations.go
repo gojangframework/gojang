@@ -7,14 +7,16 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/http/middleware"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
+	"github.com/gojangframework/gojang/app/gojang/models/userrole"
 	"github.com/google/uuid"
 )
 
 var (
-	errForbidden  = errors.New("only superusers can change superuser status or manage a superuser account")
+	errForbidden  = errors.New("only superusers can manage protected accounts or grant superuser status")
 	errLastActive = errors.New("at least one active superuser is required")
 )
 
@@ -33,7 +35,8 @@ func PolicyStatus(err error) int {
 // Create applies the user-management policy before saving a new user.
 func Create(ctx context.Context, client *models.Client, configure func(*models.UserCreate) error) (*models.User, error) {
 	var created *models.User
-	err := inTransaction(ctx, client, func(users *models.UserClient, actor *models.User) error {
+	err := inTransaction(ctx, client, "users.create", func(c *models.Client, actor *models.User) error {
+		users := c.User
 		create := users.Create()
 		if err := configure(create); err != nil {
 			return err
@@ -43,6 +46,9 @@ func Create(ctx context.Context, client *models.Client, configure func(*models.U
 		}
 		var err error
 		created, err = create.Save(ctx)
+		if err == nil {
+			err = authz.AssignMember(ctx, c, created.ID)
+		}
 		return err
 	})
 	if err != nil {
@@ -54,9 +60,13 @@ func Create(ctx context.Context, client *models.Client, configure func(*models.U
 // Update checks both the persisted user and the fields the editor will change.
 func Update(ctx context.Context, client *models.Client, id uuid.UUID, configure func(*models.UserUpdateOne) error) (*models.User, error) {
 	var updated *models.User
-	err := inTransaction(ctx, client, func(users *models.UserClient, actor *models.User) error {
+	err := inTransaction(ctx, client, "users.update", func(c *models.Client, actor *models.User) error {
+		users := c.User
 		target, err := users.Get(ctx, id)
 		if err != nil {
+			return err
+		}
+		if err := protectAssigned(ctx, c, actor, target); err != nil {
 			return err
 		}
 		update := users.UpdateOneID(id)
@@ -84,15 +94,22 @@ func Update(ctx context.Context, client *models.Client, id uuid.UUID, configure 
 
 // Delete protects superuser accounts and preserves the last active superuser.
 func Delete(ctx context.Context, client *models.Client, id uuid.UUID) error {
-	return inTransaction(ctx, client, func(users *models.UserClient, actor *models.User) error {
+	return inTransaction(ctx, client, "users.delete", func(c *models.Client, actor *models.User) error {
+		users := c.User
 		target, err := users.Get(ctx, id)
 		if err != nil {
+			return err
+		}
+		if err := protectAssigned(ctx, c, actor, target); err != nil {
 			return err
 		}
 		if target.IsSuperuser && !actor.IsSuperuser {
 			return errForbidden
 		}
 		if err := keepActiveSuperuser(ctx, users, target); err != nil {
+			return err
+		}
+		if err := authz.RemoveAssignments(ctx, c, id); err != nil {
 			return err
 		}
 		return users.DeleteOneID(id).Exec(ctx)
@@ -113,7 +130,7 @@ func keepActiveSuperuser(ctx context.Context, users *models.UserClient, target *
 	return nil
 }
 
-func inTransaction(ctx context.Context, client *models.Client, mutate func(*models.UserClient, *models.User) error) error {
+func inTransaction(ctx context.Context, client *models.Client, key string, mutate func(*models.Client, *models.User) error) error {
 	sessionUser := middleware.GetUser(ctx)
 	if sessionUser == nil {
 		return errForbidden
@@ -132,11 +149,32 @@ func inTransaction(ctx context.Context, client *models.Client, mutate func(*mode
 	if err != nil {
 		return err
 	}
-	if !actor.IsActive || !actor.IsEmailVerified || (!actor.IsStaff && !actor.IsSuperuser) {
+	p, err := authz.Resolve(ctx, tx.Client(), actor)
+	if err != nil {
+		return err
+	}
+	if !p.Can(key) || !p.Can("users.view") {
 		return errForbidden
 	}
-	if err := mutate(tx.User, actor); err != nil {
+	if err := mutate(tx.Client(), actor); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+// Delegated editors cannot change credentials or delete accounts with elevated roles.
+func protectAssigned(ctx context.Context, c *models.Client, actor, target *models.User) error {
+	if actor.IsSuperuser || actor.ID == target.ID {
+		return nil
+	}
+	assigned, err := c.UserRole.Query().Where(userrole.UserID(target.ID)).QueryRole().All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, r := range assigned {
+		if r.Slug != authz.Member {
+			return errForbidden
+		}
+	}
+	return nil
 }

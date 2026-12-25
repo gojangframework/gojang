@@ -58,7 +58,7 @@ r.Mount("/admin", admin.AdminRoutes(adminHandler, sessionManager, client))
 
 ### 3. Access Admin Panel
 
-Navigate to `http://localhost:8080/admin` (requires staff user).
+Navigate to `http://localhost:8080/admin` (requires `admin.access`; see [RBAC](../../../docs/authorization.md)).
 
 ## File Descriptions
 
@@ -70,7 +70,7 @@ Navigate to `http://localhost:8080/admin` (requires staff user).
 
 ### `admin_routes.go`
 - Route definitions using chi router
-- Applies auth, staff, and audit middleware
+- Applies authentication, workspace access, and audit middleware
 - Workspace CRUD routes under `/t/{resource}`
 - Legacy `/{model}` admin routes redirect into `/t/{resource}`
 
@@ -175,7 +175,7 @@ registry.RegisterModel(admin.ModelRegistration{
 ## Security
 
 - **Requires authentication**: `RequireAuth` middleware
-- **Requires staff status**: `RequireStaff` middleware
+- **Workspace policy**: `admin.access` plus a view grant and per-action write grants. Only superusers can manage roles at `/admin/access`.
 - **Audit logging**: All admin actions are logged
 - **CSRF protection**: `nosurf` middleware on all forms
 
@@ -185,3 +185,17 @@ registry.RegisterModel(admin.ModelRegistration{
 - `github.com/justinas/nosurf` - CSRF protection
 - Gojang's `http/middleware` - Auth, audit, security
 - Gojang's `models` - Ent database client
+
+
+### Access control workspace
+
+The superuser-only `/admin/access` route provides the Roles and User access
+tabs, with server-side filters and 25-row pagination. `access_queries.go`
+builds request-local list and drawer data; `roles.go` owns the serializable
+mutation transaction. `views/workspace_sidebar.partial.html` is shared with
+the resource workspace. The access list uses HTMX GET partials with the
+`access-list` target; the deep-linked editors use native dialogs and
+progressively enhanced forms. Keep all access queries and mutations behind
+the existing superuser middleware. The role editor uses the generated model
+namespaces and registered permission descriptions; do not hard-code an
+application's permissions into the templates. See [Authorization](../../../docs/authorization.md).

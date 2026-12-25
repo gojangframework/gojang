@@ -15,12 +15,12 @@ func UserRoutes(handler *handlers.UserHandler, sm *scs.SessionManager, client *m
 
 	// All user management routes check permissions in handler
 	r.Get("/", handler.Index)
-	r.Get("/new", handler.New)
-	r.Post("/", handler.Create)
-	r.Get("/{id}/edit", handler.Edit)
-	r.Get("/{id}/delete", handler.DeleteConfirm)
-	r.Put("/{id}", handler.Update)
-	r.Delete("/{id}", handler.Delete)
+	r.With(middleware.RequirePermission("users.create")).Get("/new", handler.New)
+	r.With(middleware.RequirePermission("users.create")).Post("/", handler.Create)
+	r.With(middleware.RequirePermission("users.update")).Get("/{id}/edit", handler.Edit)
+	r.With(middleware.RequirePermission("users.delete")).Get("/{id}/delete", handler.DeleteConfirm)
+	r.With(middleware.RequirePermission("users.update")).Put("/{id}", handler.Update)
+	r.With(middleware.RequirePermission("users.delete")).Delete("/{id}", handler.Delete)
 
 	return r
 }

@@ -1,0 +1,55 @@
+{{$d := .Data.Access}}{{$e := $d.UserEditor}}{{$q := $d.Query}}{{$u := $e.Target}}
+<dialog open class="access-drawer access-user-drawer" aria-labelledby="access-editor-title" data-access-drawer>
+    <header class="record-drawer-header">
+        <div><span class="drawer-kicker">User access</span><h2 id="access-editor-title">Manage access</h2></div>
+        <a href="{{$q.URL}}#user-{{$u.ID}}" class="drawer-close" data-access-close aria-label="Close user access">×</a>
+    </header>
+    <div class="access-drawer-body access-user-body">
+        {{if $d.Notice}}<div class="access-notice" role="status">{{$d.Notice}}</div>{{end}}
+        <div class="access-account-heading"><h3>{{$u.Email}}</h3><div class="access-badges"><span class="access-badge {{lower $e.Status}}">{{$e.Status}}</span>{{if $u.IsSuperuser}}<span class="access-badge root">Superuser</span>{{end}}</div></div>
+        {{if ne $e.Status "Active"}}<p class="access-info">This account cannot exercise permissions until it is active and verified.</p>{{else if $u.IsSuperuser}}<p class="access-info">Superusers have all registered permissions regardless of assigned roles.</p>{{end}}
+        <section class="access-user-section">
+            <h3>Assigned roles <span class="access-muted">({{len $e.Assignments}})</span></h3>
+            {{range $e.Assignments}}
+            <form method="post" action="/admin/access" data-access-mutation class="access-assignment-row">
+                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="user" value="{{$u.ID}}"><input type="hidden" name="role" value="{{.Role.ID}}">
+                {{template "access_state.partial.html" $}}
+                <div><strong>{{.Role.Name}}</strong>{{if .Expiry}}<span class="access-description">Expires {{.Expiry}} at 00:00 UTC</span>{{end}}
+                    {{if .Expired}}<span class="access-badge expired">Expired</span>{{else if .Expiring}}<span class="access-badge expiring">Expiring soon</span>{{end}}</div>
+                <button type="submit" class="danger-button" name="action" value="revoke" aria-label="{{if .Expired}}Remove expired {{.Role.Name}}{{else}}Revoke {{.Role.Name}}{{end}}" data-confirm="Revoke this role assignment?">{{if .Expired}}Remove{{else}}Revoke{{end}}</button>
+                <div class="access-inline-error" role="alert" hidden></div>
+            </form>
+            {{else}}<p class="access-muted">No assigned roles.</p>{{end}}
+        </section>
+        <section class="access-user-section">
+            <h3>Assign role</h3>
+            {{if $e.Available}}
+            <form method="get" action="/admin/access" class="access-preview-form">
+                {{template "access_state.partial.html" .}}<input type="hidden" name="user" value="{{$u.ID}}">
+                <label class="drawer-field"><span>Available role</span><select name="preview" required><option value="">Choose a role</option>{{range $e.Available}}<option value="{{.ID}}" {{if $e.Preview}}{{if eq .ID $e.Preview.Role.ID}}selected{{end}}{{end}}>{{.Name}}</option>{{end}}</select></label>
+                <button class="secondary-button" type="submit">Preview assignment</button>
+            </form>
+            {{else}}<p class="access-muted">All roles already have assignments. Remove expired assignments before reassigning.</p>{{end}}
+            {{if $e.Preview}}{{$p := $e.Preview}}
+            <form method="post" action="/admin/access" data-access-mutation data-access-dirty class="access-preview">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="user" value="{{$u.ID}}"><input type="hidden" name="role" value="{{$p.Role.ID}}">
+                {{template "access_state.partial.html" .}}
+                <h4>{{$p.Role.Name}}</h4>
+                {{if ne $e.Status "Active"}}<p class="access-info">The listed grants will become available only when the account is active and verified.</p>{{end}}
+                <p class="access-muted">{{len $p.Added}} additional grant(s) · {{len $p.Already}} already effective</p>
+                {{if $p.Added}}<ul class="access-preview-grants">{{range $p.Added}}<li>{{.Label}} <small>{{.Key}}</small></li>{{end}}</ul>{{end}}
+                {{if $p.Already}}<details><summary>Already effective ({{len $p.Already}})</summary><ul>{{range $p.Already}}<li>{{.Label}}</li>{{end}}</ul></details>{{end}}
+                <label class="drawer-field"><span>Expiration date (optional, 00:00 UTC)</span><input name="expires" type="date" data-expiration-date></label>
+                <div class="access-inline-error" role="alert" hidden></div>
+                <button type="submit" class="primary-toolbar-button" name="action" value="assign" aria-label="Assign {{$p.Role.Name}}">Confirm assignment</button>
+            </form>{{end}}
+        </section>
+        <section class="access-user-section">
+            <h3>Effective permissions <span class="access-muted">({{len $e.Effective}})</span></h3>
+            {{if $e.Effective}}<table class="access-effective-table"><thead><tr><th scope="col">Permission</th><th scope="col">Granted by</th></tr></thead><tbody>
+                {{range $e.Effective}}<tr><td>{{.Label}}<small>{{.Key}}</small></td><td><div class="access-badges">{{range .Sources}}<span class="access-badge custom">{{.}}</span>{{end}}</div></td></tr>{{end}}
+            </tbody></table>{{else}}<p class="access-muted">No effective permissions.</p>{{end}}
+        </section>
+    </div>
+    <footer class="access-drawer-footer"><a href="{{$q.URL}}#user-{{$u.ID}}" class="secondary-button" data-access-close>Close</a></footer>
+</dialog>

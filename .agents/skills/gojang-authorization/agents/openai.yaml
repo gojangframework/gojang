@@ -1,0 +1,4 @@
+interface:
+  display_name: "Gojang Authorization"
+  short_description: "Manage and verify role-based access in Gojang"
+  default_prompt: "Use $gojang-authorization to implement and test a permission or ownership policy in this application."

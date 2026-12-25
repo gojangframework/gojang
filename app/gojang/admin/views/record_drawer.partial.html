@@ -10,7 +10,7 @@
     <header class="record-drawer-header">
         <div>
             <span class="drawer-kicker">{{$config.Name}}</span>
-            <h2>{{if $isEdit}}Edit record{{else}}Create record{{end}}</h2>
+            <h2>{{if and $isEdit $config.DenyUpdate}}View record{{else if $isEdit}}Edit record{{else}}Create record{{end}}</h2>
         </div>
         <button class="drawer-close" type="button" onclick="closeRecordDrawer()">×</button>
     </header>
@@ -69,7 +69,7 @@
         {{end}}
 
         <footer class="record-form-actions">
-            {{if $isEdit}}
+            {{if and $isEdit (not $config.DenyDelete)}}
             <button class="danger-button"
                     type="button"
                     hx-delete="/admin/t/{{$config.Name | lower}}/records/{{getID $record}}?{{$gridQuery}}"
@@ -79,7 +79,7 @@
                     hx-confirm="Delete this {{$config.Name | lower}}?">Delete</button>
             {{end}}
             <button class="secondary-button" type="button" onclick="closeRecordDrawer()">Cancel</button>
-            <button class="primary-toolbar-button" type="submit">{{if $isEdit}}Save{{else}}Create{{end}}</button>
+            {{if or (not $isEdit) (not $config.DenyUpdate)}}<button class="primary-toolbar-button" type="submit">{{if $isEdit}}Save{{else}}Create{{end}}</button>{{end}}
         </footer>
     </form>
 </aside>

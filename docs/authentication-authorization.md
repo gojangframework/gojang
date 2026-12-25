@@ -62,7 +62,7 @@ func (User) Fields() []ent.Field {
 - `email` - Unique identifier for login
 - `password_hash` - Argon2id password hash (never store plaintext!)
 - `is_active` - Allows disabling accounts without deletion
-- `is_staff` - Admin/staff permission flag
+- `is_staff` - Legacy staff flag used only for first-sync backfill
 - `last_login` - Track user activity
 - `created_at` - Account creation timestamp
 
@@ -126,7 +126,7 @@ Sessions are managed using [alexedwards/scs](https://github.com/alexedwards/scs)
 // app/gojang/http/middleware/session.go
 func NewSessionManager(cfg *config.Config) *scs.SessionManager {
     sessionManager := scs.New()
-    sessionManager.Lifetime = cfg.SessionLifetime  // Default: 24 hours
+    sessionManager.Lifetime = cfg.SessionLifetime  // Default: 12 hours
     sessionManager.Cookie.Name = "session_id"
     sessionManager.Cookie.HttpOnly = true          // Prevent XSS access
     sessionManager.Cookie.Secure = !cfg.Debug      // HTTPS only in production
@@ -154,7 +154,7 @@ sessionManager.Put(ctx, "user_id", userID)
 sessionManager.RenewToken(ctx)
 
 // Retrieve user ID from session
-userID := sessionManager.GetInt(ctx, "user_id")
+userID := sessionManager.GetString(ctx, "user_id")
 
 // Remove session data (logout)
 sessionManager.Destroy(ctx)
@@ -269,39 +269,11 @@ r.Group(func(r chi.Router) {
 })
 ```
 
-### RequireStaff - Admin Authorization
+### Workspace access
 
-Ensures user is staff/admin:
-
-```go
-func RequireStaff(next http.Handler) http.Handler {
-    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-        // Get user from context (RequireAuth must be used first)
-        user := GetUser(r.Context())
-        if user == nil || !user.IsStaff {
-            // Not staff - forbidden
-            http.Error(w, "Forbidden", http.StatusForbidden)
-            return
-        }
-        
-        next.ServeHTTP(w, r)
-    })
-}
-```
-
-**Usage:**
-```go
-// The framework admin panel already chains RequireAuth and RequireStaff.
-r.Mount("/admin", admin.AdminRoutes(adminHandler, sessionManager, dbClient))
-
-// For custom staff-only app features, use a non-admin namespace.
-r.Group(func(r chi.Router) {
-    r.Use(middleware.RequireAuth(sessionManager, dbClient))
-    r.Use(middleware.RequireStaff)
-
-    r.Get("/staff/reports", handler.StaffReports)
-})
-```
+`RequireAuth` verifies the account. The legacy `RequireStaff` middleware checks
+`admin.access`; the workspace then requires per-resource grants. Use
+`RequirePermission` on custom routes. See the [RBAC guide](authorization.md).
 
 ### GetUser - Retrieve Current User
 
@@ -331,7 +303,7 @@ func (h *Handler) MyProfile(w http.ResponseWriter, r *http.Request) {
 ```html
 {{if .User}}
     <p>Welcome, {{.User.Email}}!</p>
-    {{if .User.IsStaff}}
+    {{if can .Auth "admin.access"}}
         <a href="/admin">Admin Panel</a>
     {{end}}
 {{else}}
@@ -376,7 +348,7 @@ r.Group(func(r chi.Router) {
 ```
 
 ### Admin Routes
-Staff/admin permission required:
+Workspace access and per-resource grants required:
 
 ```go
 // Framework admin routes.
@@ -410,126 +382,12 @@ r.Group(func(r chi.Router) {
 
 ---
 
-## Advanced Patterns
+## Application policies
 
-### Custom Permissions
-
-Create your own permission middleware:
-
-```go
-// RequirePermission checks a custom permission
-func RequirePermission(permissionCheck func(*models.User) bool) func(http.Handler) http.Handler {
-    return func(next http.Handler) http.Handler {
-        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-            user := GetUser(r.Context())
-            if user == nil {
-                http.Error(w, "Unauthorized", http.StatusUnauthorized)
-                return
-            }
-            
-            if !permissionCheck(user) {
-                http.Error(w, "Forbidden", http.StatusForbidden)
-                return
-            }
-            
-            next.ServeHTTP(w, r)
-        })
-    }
-}
-
-// Usage
-r.Use(RequirePermission(func(u *models.User) bool {
-    return u.IsStaff && u.Email == "admin@example.com"
-}))
-```
-
-### Resource-Based Authorization
-
-Check if user owns a resource:
-
-```go
-func (h *PostHandler) Edit(w http.ResponseWriter, r *http.Request) {
-    postID, _ := strconv.Atoi(chi.URLParam(r, "id"))
-    user := middleware.GetUser(r.Context())
-    
-    // Load post with author
-    post, err := h.Client.Post.Query().
-        Where(post.IDEQ(postID)).
-        WithAuthor().
-        Only(r.Context())
-    
-    if err != nil {
-        h.Renderer.RenderError(w, r, http.StatusNotFound, "Post not found")
-        return
-    }
-    
-    // Check ownership
-    if post.Edges.Author.ID != user.ID && !user.IsStaff {
-        h.Renderer.RenderError(w, r, http.StatusForbidden, 
-            "You can only edit your own posts")
-        return
-    }
-    
-    // User is authorized - show edit form
-    h.Renderer.Render(w, r, "posts/edit.partial.html", &renderers.TemplateData{
-        Data: map[string]interface{}{"Post": post},
-    })
-}
-```
-
-### Role-Based Access Control (RBAC)
-
-Extend the User model with roles:
-
-```go
-// app/schema/user.go
-func (User) Fields() []ent.Field {
-    return []ent.Field{
-        // ... existing fields ...
-        
-        field.Enum("role").
-            Values("user", "moderator", "admin").
-            Default("user"),
-    }
-}
-```
-
-Create role middleware:
-
-```go
-func RequireRole(roles ...string) func(http.Handler) http.Handler {
-    return func(next http.Handler) http.Handler {
-        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-            user := GetUser(r.Context())
-            if user == nil {
-                http.Error(w, "Unauthorized", http.StatusUnauthorized)
-                return
-            }
-            
-            // Check if user has one of the required roles
-            hasRole := false
-            for _, role := range roles {
-                if user.Role == role {
-                    hasRole = true
-                    break
-                }
-            }
-            
-            if !hasRole {
-                http.Error(w, "Forbidden", http.StatusForbidden)
-                return
-            }
-            
-            next.ServeHTTP(w, r)
-        })
-    }
-}
-
-// Usage
-r.Use(RequireRole("admin", "moderator"))
-```
-
----
+Read [Role-based authorization](authorization.md) for model permissions,
+custom actions, ownership checks, role assignment and the upgrade sequence.
+Use `authz.From(ctx).CanPost("update", post.Edges.Author)` for the example
+post policy after eager-loading the author. Enforce ownership at write time too.
 
 ## Security Best Practices
 
@@ -785,7 +643,7 @@ match, err := utils.CheckPassword(hash, password)
 
 // Session management
 sessionManager.Put(ctx, "user_id", id)
-userID := sessionManager.GetInt(ctx, "user_id")
+userID := sessionManager.GetString(ctx, "user_id")
 sessionManager.RenewToken(ctx)
 sessionManager.Destroy(ctx)
 
@@ -805,7 +663,7 @@ r.Group(func(r chi.Router) {
     r.Get("/protected", handler.Protected)
 })
 
-// Custom staff-only app route
+// Custom route requiring workspace access
 r.Group(func(r chi.Router) {
     r.Use(middleware.RequireAuth(sm, client))
     r.Use(middleware.RequireStaff)

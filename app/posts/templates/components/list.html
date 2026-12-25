@@ -7,13 +7,13 @@
         <span class="date">{{.CreatedAt.Format "Jan 2, 2006 at 3:04 PM"}}</span>
     </div>
     <div class="post-body">{{.Body}}</div>
-    {{if and $.User (or $.User.IsStaff (and .Edges.Author (eq $.User.ID .Edges.Author.ID)))}}
+    {{if $.User}}
     <div class="post-actions gj-actions">
-        <button id="edit-post-{{.ID}}" type="button" hx-get="/posts/{{.ID}}/edit" hx-target="#modal"
+        {{if $.Auth.CanPost "update" .Edges.Author}}<button id="edit-post-{{.ID}}" type="button" hx-get="/posts/{{.ID}}/edit" hx-target="#modal"
             hx-sync="#modal:replace" hx-swap="innerHTML" class="gj-button gj-button--secondary">{{t $ "edit"}}</button>
-        <button id="delete-post-{{.ID}}" type="button" hx-get="/posts/{{.ID}}/delete" hx-target="#modal"
+        {{end}}{{if $.Auth.CanPost "delete" .Edges.Author}}<button id="delete-post-{{.ID}}" type="button" hx-get="/posts/{{.ID}}/delete" hx-target="#modal"
             hx-sync="#modal:replace" hx-swap="innerHTML" class="gj-button gj-button--danger">{{t $ "delete"}}</button>
-    </div>
+    {{end}}</div>
     {{end}}
 </article>
 {{else}}

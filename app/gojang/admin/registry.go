@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"sync"
 
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/google/uuid"
@@ -12,6 +13,7 @@ import (
 
 // Registry holds all registered models
 type Registry struct {
+	orderMu   sync.RWMutex
 	models    map[string]*ModelConfig
 	modelKeys []string // Maintains order of registration
 	client    *models.Client
@@ -245,6 +247,8 @@ func (r *Registry) Get(name string) (*ModelConfig, error) {
 func (r *Registry) List() []*ModelConfig {
 	// Load saved order from database
 	r.LoadModelOrder()
+	r.orderMu.RLock()
+	defer r.orderMu.RUnlock()
 
 	configs := make([]*ModelConfig, 0, len(r.modelKeys))
 	for _, key := range r.modelKeys {
@@ -375,6 +379,10 @@ func appendMissingFields(fields []FieldConfig, additions ...FieldConfig) []Field
 func applyResourceDefaults(config *ModelConfig) {
 	if config == nil {
 		return
+	}
+	switch config.Name {
+	case "Role", "Permission", "RolePermission", "UserRole":
+		config.Internal = true
 	}
 	if config.Name == "AdminSetting" {
 		config.Internal = true

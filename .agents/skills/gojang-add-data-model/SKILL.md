@@ -51,3 +51,7 @@ Use this skill to add an application resource with database-backed behavior.
 - Full guide: `docs/creating-data-models.md`
 - Existing feature: `app/posts/`
 - Admin model overrides: `app/gojang/admin/models.go`
+
+## Authorization in 0.7
+
+Inspect generated ResourceKeys and permission constants. Run permissions-check after migration and review new keys before permissions-sync. New resources receive no ordinary grants. Explicitly migrate renamed keys before retiring the old ones. See `docs/authorization.md`.

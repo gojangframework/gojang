@@ -8,13 +8,13 @@
         <div class="modal-body">
             <p>{{t . "confirm_delete_user_with_email" .Data.User.Email}}</p>
             <p class="text-muted">{{t . "action_cannot_undone"}}</p>
-            
+
             <div class="form-group" style="margin-top: 1.5rem;">
                 <label for="confirm-email">{{t . "type_email_to_confirm" .Data.User.Email}}</label>
-                <input 
-                    type="text" 
-                    id="confirm-email-{{.Data.User.ID}}" 
-                    name="confirm_email" 
+                <input
+                    type="text"
+                    id="confirm-email-{{.Data.User.ID}}"
+                    name="confirm_email"
                     placeholder='{{t . "enter_email_address"}}'
                     oninput="document.getElementById('delete-btn-{{.Data.User.ID}}').disabled = (this.value !== '{{.Data.User.Email}}')"
                     autocomplete="off">
@@ -22,16 +22,16 @@
         </div>
 
         <div class="modal-footer">
-            <button 
-                onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''" 
+            <button
+                onclick="this.closest('.modal-backdrop').parentElement.innerHTML = ''"
                 class="btn btn-secondary">
                 {{t . "cancel"}}
             </button>
-            <button 
+            <button
                 id="delete-btn-{{.Data.User.ID}}"
-                hx-delete="/admin/users/{{.Data.User.ID}}"
+                hx-delete="/users/{{.Data.User.ID}}"
                 hx-headers='{"X-CSRF-Token": "{{.CSRFToken}}"}'
-                hx-target="#user-{{.Data.User.ID}}" 
+                hx-target="#user-{{.Data.User.ID}}"
                 hx-swap="outerHTML swap:1s"
                 onclick="setTimeout(() => this.closest('.modal-backdrop').parentElement.innerHTML = '', 100)"
                 class="btn btn-danger"

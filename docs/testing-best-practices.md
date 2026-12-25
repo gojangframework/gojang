@@ -1,5 +1,7 @@
 # Testing Best Practices
 
+For 0.7 test fixtures, initialize roles with `authz.Sync` after creating the upgrade fixture, or assign roles explicitly. Setting IsStaff alone after sync grants nothing. See [RBAC tests](authorization.md#verify).
+
 This comprehensive guide covers testing strategies, patterns, and best practices for Gojang applications.
 
 ## Overview

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -97,7 +96,7 @@ func testEntGridQueries(t *testing.T, databaseURL string) {
 		t.Fatal(err)
 	}
 	handler := NewHandler(registry, nil, client)
-	req := httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?view=grid&q=100%25_&filter_field=Subject&filter_value=ITEM&sort_field=Subject&sort_dir=desc&per_page=20&page=2", nil)
+	req := workspaceRequest(http.MethodGet, "/admin/t/post/grid?view=grid&q=100%25_&filter_field=Subject&filter_value=ITEM&sort_field=Subject&sort_dir=desc&per_page=20&page=2", nil)
 	queries = nil
 	grid, err := handler.resourcePageData(req, "Post")
 	if err != nil {
@@ -124,7 +123,7 @@ func testEntGridQueries(t *testing.T, databaseURL string) {
 
 	const paddedSubject = "\tpadded\u00a0"
 	client.Post.Create().SetSubject(paddedSubject).SetBody("Whitespace fixture").SetAuthor(user).SaveX(ctx)
-	req = httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?filter_field=Subject&filter_op=equals&filter_value=padded", nil)
+	req = workspaceRequest(http.MethodGet, "/admin/t/post/grid?filter_field=Subject&filter_op=equals&filter_value=padded", nil)
 	grid, err = handler.resourcePageData(req, "Post")
 	if err != nil {
 		t.Fatal(err)
@@ -143,7 +142,7 @@ func testEntGridQueries(t *testing.T, databaseURL string) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	req = httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?sort_field=CreatedAt&sort_dir=desc", nil)
+	req = workspaceRequest(http.MethodGet, "/admin/t/post/grid?sort_field=CreatedAt&sort_dir=desc", nil)
 	grid, err = handler.resourcePageData(req, "Post")
 	if err != nil {
 		t.Fatal(err)
@@ -196,7 +195,7 @@ func testGridTextMatching(t *testing.T, databaseURL string, supportsKelvinSign b
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?"+tc.query.Encode(), nil)
+			req := workspaceRequest(http.MethodGet, "/admin/t/post/grid?"+tc.query.Encode(), nil)
 			grid, err := handler.resourcePageData(req, "Post")
 			if err != nil {
 				t.Fatal(err)
@@ -211,7 +210,7 @@ func testGridTextMatching(t *testing.T, databaseURL string, supportsKelvinSign b
 	}
 
 	t.Run("sort uses lowercase ordering", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/admin/t/post/grid?sort_field=Subject&sort_dir=desc", nil)
+		req := workspaceRequest(http.MethodGet, "/admin/t/post/grid?sort_field=Subject&sort_dir=desc", nil)
 		grid, err := handler.resourcePageData(req, "Post")
 		if err != nil {
 			t.Fatal(err)

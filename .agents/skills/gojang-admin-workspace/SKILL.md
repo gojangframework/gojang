@@ -1,11 +1,11 @@
 ---
 name: gojang-admin-workspace
-description: Work on Gojang's registry-driven admin panel. Use when customizing admin model overrides, fields, hooks, list columns, readonly or hidden fields, admin CRUD behavior, admin workspace templates, or staff-only admin routes under /admin.
+description: Work on Gojang's registry-driven admin panel. Use when customizing admin model overrides, fields, hooks, list columns, readonly or hidden fields, admin CRUD behavior, admin workspace templates, or permission-controlled admin routes under /admin.
 ---
 
 # Gojang Admin Workspace
 
-Use this skill for the staff-only admin panel and generic CRUD workspace.
+Use this skill for the permission-controlled admin panel and generic CRUD workspace.
 
 ## Workflow
 
@@ -28,7 +28,7 @@ Use this skill for the staff-only admin panel and generic CRUD workspace.
 ## Architecture Rules
 
 - Keep admin and public site concerns separate.
-- Admin routes are mounted under `/admin` and protected by auth, staff, and audit middleware.
+- Admin routes are mounted under `/admin` and protected by authentication, workspace permission, and audit middleware.
 - Canonical resource workspaces use `/admin/t/{resource}`.
 - Public handlers must not branch on `/admin` paths or render admin templates.
 - Admin renderer and templates live under `app/gojang/admin/`; public renderer and templates live under `app/gojang/views` and `app/views`.
@@ -55,3 +55,15 @@ Use this skill for the staff-only admin panel and generic CRUD workspace.
 - Registry implementation: `app/gojang/admin/registry.go`
 - Admin handlers: `app/gojang/admin/handler.go`
 - Admin templates: `app/gojang/admin/views/`
+
+## Authorization in 0.7
+
+Filter request-local resource metadata with visibleResource. Check both ends of relations, drawer writes, inline edits, record counts and direct requests. Keep Role, Permission, UserRole and RolePermission internal. Only superusers manage assignments. See `docs/authorization.md`.
+
+
+Access control uses the shared workspace sidebar, `access_queries.go` and
+`views/access*.partial.html`. Preserve the full-page fallback and the
+`access-list` HTMX partial, query filters and deep-linked drawers. Keep
+permission filtering, bulk checkbox controls, and assignment previews
+separate from authorization enforcement. Use the dedicated mutation handler
+rather than generic CRUD.

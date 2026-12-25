@@ -54,7 +54,7 @@
                 {{if .User}}
                     <a href="/dashboard">{{t . "dashboard"}}</a>
                     <a href="/posts">{{t . "nav_posts"}}</a>
-                    {{if .User.IsStaff}}
+                    {{if can .Auth "admin.access"}}
                         <a href="/admin">{{t . "admin"}}</a>
                     {{end}}
                     <form hx-post="/logout" hx-swap="none" style="display: inline;">

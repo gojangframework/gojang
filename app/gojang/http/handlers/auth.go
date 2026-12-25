@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
+	"github.com/gojangframework/gojang/app/gojang/authz"
 	"github.com/gojangframework/gojang/app/gojang/models"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
 	"github.com/gojangframework/gojang/app/gojang/utils"
 	"github.com/gojangframework/gojang/app/gojang/views/renderers"
 	"github.com/gojangframework/gojang/app/views/forms"
 	"github.com/google/uuid"
-
-	"github.com/alexedwards/scs/v2"
 )
 
 type authEmailSender interface {
@@ -175,15 +175,28 @@ func (h *AuthHandler) RegisterPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	u, err := h.Client.User.Create().
+	tx, err := h.Client.Tx(r.Context())
+	if err != nil {
+		http.Error(w, "Registration unavailable", 500)
+		return
+	}
+	defer tx.Rollback()
+	u, err := tx.User.Create().
 		SetEmail(form.Email).
 		SetPasswordHash(hash).
 		Save(r.Context())
+	if err == nil {
+		err = authz.AssignMember(r.Context(), tx.Client(), u.ID)
+	}
+	if err == nil {
+		err = tx.Commit()
+	}
 	if err != nil {
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to create user")
 		return
 	}
 
+	u.Unwrap()
 	h.putUserSession(r, u)
 	if _, err := h.sendVerificationEmail(r, u); err != nil {
 		utils.Warnw("verify_email.initial_send_failed", "user_id", u.ID, "error", err)

@@ -8,15 +8,16 @@ import (
 
 // ModelConfig defines how a model should be displayed and managed in the admin panel
 type ModelConfig struct {
-	Name           string        // Display name (e.g., "User", "Post")
-	NamePlural     string        // Plural name (e.g., "Users", "Posts")
-	Icon           string        // Icon for navigation
-	Fields         []FieldConfig // Auto-discovered fields
-	ListFields     []string      // Fields to show in list view
-	HiddenFields   []string      // Fields to hide
-	ReadonlyFields []string      // Fields that can't be edited
-	Internal       bool          // Hide from generic admin workspace routes
-	QueryModifier  AfterLoadHook // Optional hook to eager-load or adjust Ent queries
+	DenyCreate, DenyUpdate, DenyDelete bool
+	Name                               string        // Display name (e.g., "User", "Post")
+	NamePlural                         string        // Plural name (e.g., "Users", "Posts")
+	Icon                               string        // Icon for navigation
+	Fields                             []FieldConfig // Auto-discovered fields
+	ListFields                         []string      // Fields to show in list view
+	HiddenFields                       []string      // Fields to hide
+	ReadonlyFields                     []string      // Fields that can't be edited
+	Internal                           bool          // Hide from generic admin workspace routes
+	QueryModifier                      AfterLoadHook // Optional hook to eager-load or adjust Ent queries
 
 	searchFields []FieldConfig
 	newGridQuery func(ctx context.Context, modifier AfterLoadHook) (interface{}, error)

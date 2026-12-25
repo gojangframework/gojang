@@ -36,6 +36,13 @@ Run `task --list` to see all available tasks.
 
 ---
 
+## Permission catalog
+
+Run `task permissions-list` to inspect keys. After versioned migrations,
+`task permissions-check` previews changes and exits nonzero on drift or error.
+Review the [upgrade procedure](authorization.md), apply `task permissions-sync`
+and verify with another check before starting web processes.
+
 ## Database Migration Commands
 
 Choose one schema workflow per new database. Use `AUTO_MIGRATE=true` (the default)
@@ -189,7 +196,7 @@ task run
 1. Update `app/schema/`, run `task schema-gen`, and generate a migration pair for each backend your app supports.
 2. Write and review the SQL. Follow the existing initial migration for that dialect, including UUIDs and indexes.
 3. Run `task migrate` against a fresh or already versioned test database. Test `task migrate-down` and then reapply.
-4. Back up the target database before deployment. Apply `task migrate` once before starting the new web processes with `AUTO_MIGRATE=false`.
+4. Back up the target database before deployment. Apply `task migrate` and `task permissions-sync` once before starting the new web processes with `AUTO_MIGRATE=false`.
 
 Keep applied migration files stable. Commit a new pair for each subsequent schema change.
 For SQLite backups you can optionally use the standalone `sqlite3` shell with
