@@ -73,7 +73,9 @@ func csvValue(record interface{}, f FieldConfig) string {
 	return s
 }
 func csvHeaders(w http.ResponseWriter, c *ModelConfig, suffix string) {
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	// Force a download: WebKit may render a CSV POST response inline even
+	// with Content-Disposition: attachment. The filename still identifies CSV.
+	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", strings.ToLower(c.Name)+suffix+".csv"))
 	w.Header().Set("Cache-Control", "no-store")
 }

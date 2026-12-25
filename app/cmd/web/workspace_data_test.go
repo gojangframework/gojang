@@ -67,6 +67,12 @@ func testWorkspaceDataOperations(t *testing.T, c *models.Client) {
 	send(root, "GET", base+"?adv_field=PasswordHash&adv_op=eq&adv_value=x", nil, 404)
 	send(root, "GET", grid, nil, 200)
 	out := send(root, "POST", base+"/export/csv?"+q.Encode(), url.Values{"scope": {"all"}, "columns": {"Subject", "Body"}}, 200)
+	if got := out.Header().Get("Content-Type"); got != "application/octet-stream" {
+		t.Fatalf("expected downloadable media type, got %q", got)
+	}
+	if got := out.Header().Get("Content-Disposition"); got != `attachment; filename="post.csv"` {
+		t.Fatalf("expected CSV attachment, got %q", got)
+	}
 	records, err := csv.NewReader(strings.NewReader(out.Body.String())).ReadAll()
 	if err != nil || len(records) != 2 || records[1][0] != "Alpha" || records[1][1] != "'=SUM(1,2)" {
 		t.Fatalf("unexpected CSV: %v %v", records, err)
