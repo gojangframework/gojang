@@ -1,0 +1,14 @@
+{{define "title"}}Review operation{{end}}
+{{define "content"}}
+<section class="operation-page">
+ <h1>Review {{.Data.Action}}</h1>
+ <p>{{.Data.Count}} records in {{.Data.Config.NamePlural}}. {{if .Data.Field}}Field: {{.Data.Field}}. New value: <strong>{{.Data.Value}}</strong>.{{end}}</p>
+ {{if .Data.Sample}}<h2>First {{len .Data.Sample}} mapped rows</h2><ol>{{range .Data.Sample}}<li>{{range $field,$value := .}}<strong>{{$field}}</strong>: {{$value}} &nbsp;{{end}}</li>{{end}}</ol>{{end}}
+ <p>Confirm to apply this operation in a single transaction. This preview expires after 10 minutes.</p>
+ <form method="post" action="{{workspacePath .Data.Config}}/operations/execute">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="token" value="{{.Data.Token}}">
+  <button class="primary-toolbar-button">Confirm {{.Data.Action}}</button>
+  <a class="secondary-button" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">Cancel</a>
+ </form>
+</section>
+{{end}}

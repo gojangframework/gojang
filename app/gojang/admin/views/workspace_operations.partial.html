@@ -1,0 +1,28 @@
+{{$grid := .Data.Grid}}{{$config := $grid.Config}}{{$path := workspacePath $config}}
+{{if $config.ExportFields}}
+<details id="export-control" class="grid-control-details" name="grid-control">
+ <summary class="toolbar-button">Export CSV</summary>
+ <form class="grid-control-panel" method="post" action="{{$path}}/export/csv?{{gridQuery $grid $grid.Page}}">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <label>Records <select name="scope"><option value="all">All matching records</option><option value="page">Current page</option></select></label>
+  <input type="hidden" name="columns_chosen" value="true">
+  <div class="field-toggle-list">{{range $config.ExportFields}}<label><input type="checkbox" name="columns" value="{{.Name}}" {{if fieldSelected $grid .Name}}checked{{end}}> {{.Label}}</label>{{end}}</div>
+  <label>Headers <select name="headers"><option value="names">Field names</option><option value="labels">Display labels</option></select></label>
+  <label><input type="checkbox" name="bom" value="true"> UTF-8 BOM (Excel)</label>
+  <button class="toolbar-button">Download CSV</button>
+ </form>
+</details>
+{{end}}
+{{if and $config.ImportFields (not $grid.Related.Valid)}}
+<details id="import-control" class="grid-control-details" name="grid-control">
+ <summary class="toolbar-button">Import CSV</summary>
+ <form class="grid-control-panel workspace-import" method="post" enctype="multipart/form-data" action="{{$path}}/import/preview?{{gridQuery $grid $grid.Page}}">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <a href="{{$path}}/import/template" class="secondary-button">Download CSV template</a>
+  <label>CSV file <input type="file" name="file" accept=".csv,text/csv" required></label>
+  <p>Headers match field names or labels automatically. Optionally specify a CSV header for each field.</p>
+  {{range $config.ImportFields}}<label>{{.Label}} <input name="map_{{.Name}}" placeholder="Automatic"></label>{{end}}
+  <button class="toolbar-button">Validate and preview</button>
+ </form>
+</details>
+{{end}}

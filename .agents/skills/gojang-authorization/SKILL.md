@@ -19,3 +19,9 @@ The matrix is built from registered model and custom permissions; filtering
 must preserve hidden checked grants. Preview assignments without mutating
 data, show active grant sources and mark expired assignments separately.
 Run the access workspace and two-session browser tests.
+
+In 0.8, generated resource permissions also cover export, import, bulk_update
+and bulk_delete. Check these separately from ordinary CRUD; never implicitly
+add them to existing roles. Enforce view and ownership for saved views,
+keep AdminSavedView internal, and re-resolve batch grants inside the transaction.
+See `docs/admin-workspace.md`.

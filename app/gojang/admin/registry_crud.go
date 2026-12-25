@@ -12,7 +12,7 @@ import (
 )
 
 func (r *Registry) newModelQuery(ctx context.Context, modelName string, modifier AfterLoadHook) (interface{}, error) {
-	modelClient := reflect.ValueOf(r.client).Elem().FieldByName(modelName)
+	modelClient := reflect.ValueOf(r.clientFor(ctx)).Elem().FieldByName(modelName)
 	if !modelClient.IsValid() {
 		return nil, fmt.Errorf("model %s not found on client", modelName)
 	}
@@ -65,7 +65,7 @@ func (r *Registry) countAll(ctx context.Context, modelName string) (int, error) 
 // queryByID retrieves a single record by ID using reflection
 func (r *Registry) queryByID(ctx context.Context, modelName string, id uuid.UUID, modifier AfterLoadHook) (interface{}, error) {
 	// Get the model client using reflection (e.g., r.client.User)
-	clientVal := reflect.ValueOf(r.client).Elem()
+	clientVal := reflect.ValueOf(r.clientFor(ctx)).Elem()
 	modelClient := clientVal.FieldByName(modelName)
 
 	if !modelClient.IsValid() {
@@ -172,7 +172,7 @@ func (r *Registry) genericCreate(ctx context.Context, modelName string, data map
 		return created, nil
 	}
 	// Get the model client using reflection (e.g., r.client.User)
-	clientVal := reflect.ValueOf(r.client).Elem()
+	clientVal := reflect.ValueOf(r.clientFor(ctx)).Elem()
 	modelClient := clientVal.FieldByName(modelName)
 
 	if !modelClient.IsValid() {
@@ -226,7 +226,7 @@ func (r *Registry) genericUpdate(ctx context.Context, modelName string, id uuid.
 		return err
 	}
 	// Get the model client using reflection (e.g., r.client.User)
-	clientVal := reflect.ValueOf(r.client).Elem()
+	clientVal := reflect.ValueOf(r.clientFor(ctx)).Elem()
 	modelClient := clientVal.FieldByName(modelName)
 
 	if !modelClient.IsValid() {
@@ -277,7 +277,7 @@ func (r *Registry) genericDelete(ctx context.Context, modelName string, id uuid.
 		return usermanagement.Delete(ctx, r.client, id)
 	}
 	// Get the model client using reflection (e.g., r.client.User)
-	clientVal := reflect.ValueOf(r.client).Elem()
+	clientVal := reflect.ValueOf(r.clientFor(ctx)).Elem()
 	modelClient := clientVal.FieldByName(modelName)
 
 	if !modelClient.IsValid() {

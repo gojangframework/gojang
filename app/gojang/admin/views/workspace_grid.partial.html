@@ -63,6 +63,7 @@
                       hx-target="#workspace-grid"
                       hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
+                    {{if $grid.Advanced.Active}}<input type="hidden" name="adv_logic" value="{{$grid.Advanced.Logic}}">{{range $grid.Advanced.Conditions}}<input type="hidden" name="adv_field" value="{{.Field.Name}}"><input type="hidden" name="adv_op" value="{{.Op}}"><input type="hidden" name="adv_value" value="{{.Value}}">{{end}}{{end}}
                     {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
@@ -82,11 +83,12 @@
                     {{end}}
                     <div class="grid-control-heading">Visible fields</div>
                     <div class="field-toggle-list">
-                        {{range $grid.AllFields}}
-                        <label>
+                        {{range fieldChoices $grid}}
+                        <div data-field-choice><label>
                             <input type="checkbox" name="fields" value="{{.Name}}" {{if fieldSelected $grid .Name}}checked{{end}} onchange="this.form.requestSubmit()">
-                            <span>{{.Label}}</span>
-                        </label>
+                            <span>{{.Label}}</span></label>
+                            {{if fieldSelected $grid .Name}}<button type="button" class="toolbar-button" data-column-move="up" aria-label="Move {{.Label}} left">↑</button><button type="button" class="toolbar-button" data-column-move="down" aria-label="Move {{.Label}} right">↓</button>{{end}}
+                        </div>
                         {{end}}
                     </div>
                 </form>
@@ -104,6 +106,7 @@
                       hx-target="#workspace-grid"
                       hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
+                    {{if $grid.Advanced.Active}}<input type="hidden" name="adv_logic" value="{{$grid.Advanced.Logic}}">{{range $grid.Advanced.Conditions}}<input type="hidden" name="adv_field" value="{{.Field.Name}}"><input type="hidden" name="adv_op" value="{{.Op}}"><input type="hidden" name="adv_value" value="{{.Value}}">{{end}}{{end}}
                     {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
@@ -152,6 +155,7 @@
                       hx-target="#workspace-grid"
                       hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
                     <input type="hidden" name="view" value="grid">
+                    {{if $grid.Advanced.Active}}<input type="hidden" name="adv_logic" value="{{$grid.Advanced.Logic}}">{{range $grid.Advanced.Conditions}}<input type="hidden" name="adv_field" value="{{.Field.Name}}"><input type="hidden" name="adv_op" value="{{.Op}}"><input type="hidden" name="adv_value" value="{{.Value}}">{{end}}{{end}}
                     {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
                     <input type="hidden" name="page" value="1">
                     <input type="hidden" name="per_page" value="{{$grid.PerPage}}">
@@ -185,6 +189,9 @@
                 </form>
             </details>
 
+            {{template "workspace_advanced.partial.html" .}}
+            {{template "workspace_saved_views.partial.html" .}}
+            {{template "workspace_operations.partial.html" .}}
             {{if and (not $config.DenyCreate) (not $grid.Related.Valid)}}
             <button class="primary-toolbar-button"
                 hx-get="/admin/t/{{$config.Name | lower}}/records/new?{{gridQuery $grid $grid.Page}}"
@@ -200,6 +207,7 @@
               hx-target="#workspace-grid"
               hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
             <input type="hidden" name="view" value="grid">
+                    {{if $grid.Advanced.Active}}<input type="hidden" name="adv_logic" value="{{$grid.Advanced.Logic}}">{{range $grid.Advanced.Conditions}}<input type="hidden" name="adv_field" value="{{.Field.Name}}"><input type="hidden" name="adv_op" value="{{.Op}}"><input type="hidden" name="adv_value" value="{{.Value}}">{{end}}{{end}}
             {{if $grid.Search}}<input type="hidden" name="q" value="{{$grid.Search}}">{{end}}
             <input type="hidden" name="page" value="1">
             {{if $grid.Related.Valid}}
@@ -227,11 +235,12 @@
     </div>
 </div>
 
+{{template "workspace_batch.partial.html" .}}
 <div class="sheet-scroller">
     <table class="sheet-table">
         <thead>
             <tr>
-                <th class="row-number-col"></th>
+                <th class="row-number-col">{{if $config.CanSelect}}<input type="checkbox" data-select-page aria-label="Select all records on page">{{end}}</th>
                 {{range $fields}}
                 <th style="min-width: {{.Width}}px;">
                     <span class="field-pill">{{.Label}}{{if .System}} <small>locked</small>{{end}}</span>
@@ -244,7 +253,7 @@
             {{if $grid.Records}}
                 {{range $index, $record := $grid.Records}}
                 <tr id="record-{{$config.Name | lower}}-{{getID $record}}">
-                    <td class="row-number-col">{{add (mul (sub $grid.Page 1) $grid.PerPage) (add $index 1)}}</td>
+                    <td class="row-number-col">{{if $config.CanSelect}}<input type="checkbox" name="ids" form="workspace-batch" data-select-record value="{{getID $record}}" aria-label="Select record {{getID $record}}">{{end}}{{add (mul (sub $grid.Page 1) $grid.PerPage) (add $index 1)}}</td>
                     {{range $fields}}
                         {{template "grid_cell.partial.html" (dict "Config" $config "Field" . "Record" $record "Errors" $.Errors "Page" $grid.Page "PerPage" $grid.PerPage "GridQuery" (gridQuery $grid $grid.Page))}}
                     {{end}}
@@ -259,7 +268,7 @@
             {{else}}
                 <tr>
                     <td colspan="{{add (len $fields) 2}}" class="sheet-empty">
-                        {{if or $grid.Search $grid.Filter.Valid}}
+                        {{if or $grid.Search $grid.Filter.Valid $grid.Advanced.Active}}
                         No records match your search or filter.
                         {{else}}
                         No {{$config.NamePlural | lower}} yet.

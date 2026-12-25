@@ -68,6 +68,9 @@ func TestSQLiteRollbackReportsDirtyFirstVersion(t *testing.T) {
 	if err := runMigration(databaseURL, "down"); err != nil {
 		t.Fatal(err)
 	}
+	if err := runMigration(databaseURL, "down"); err != nil {
+		t.Fatal(err)
+	}
 	// The dependent row prevents the baseline rollback from dropping users.
 	if _, err := pool.ExecContext(t.Context(), "CREATE TABLE dependents (user_id uuid REFERENCES users(id))"); err != nil {
 		t.Fatal(err)
@@ -200,7 +203,7 @@ func testMigrationBaseline(t *testing.T, databaseURL string) {
 		var version int
 		var dirty bool
 		err := pool.QueryRowContext(ctx, "SELECT version, dirty FROM schema_migrations").Scan(&version, &dirty)
-		if err != nil || version != 2 || dirty {
+		if err != nil || version != 3 || dirty {
 			t.Fatalf("migration version = %d, dirty = %v, err = %v", version, dirty, err)
 		}
 	}
@@ -241,6 +244,19 @@ func testMigrationBaseline(t *testing.T, databaseURL string) {
 	mustRun("up")
 	assertVersion()
 	assertEntSchema()
+	// Rehearse a 0.7 database upgrade while preserving application records.
+	mustRun("down")
+	var before int
+	if err := pool.QueryRowContext(ctx, "SELECT COUNT(*) FROM posts").Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	mustRun("up")
+	assertVersion()
+	var after int
+	if err := pool.QueryRowContext(ctx, "SELECT COUNT(*) FROM posts").Scan(&after); err != nil || after != before {
+		t.Fatalf("upgrade lost application rows: %d -> %d (%v)", before, after, err)
+	}
+	mustRun("down")
 	mustRun("down")
 	mustRun("down")
 	for _, table := range []string{"posts", "users", "admin_settings"} {

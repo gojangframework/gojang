@@ -306,4 +306,8 @@ Essential security items for production:
 
 **Last Updated:** 2026-12-06
 
-**Framework Version:** Gojang v0.7.0
+**Framework Version:** Gojang v0.8.0
+
+### Workspace data operations
+
+Export, import and batch mutations require explicit operation grants in addition to resource access. CSV text is protected against formula injection; import and bulk writes use bounded previews, single-use confirmations and transactions. See [admin workspace security](admin-workspace.md).

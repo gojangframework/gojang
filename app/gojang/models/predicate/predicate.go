@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// AdminSavedView is the predicate function for adminsavedview builders.
+type AdminSavedView func(*sql.Selector)
+
 // AdminSetting is the predicate function for adminsetting builders.
 type AdminSetting func(*sql.Selector)
 

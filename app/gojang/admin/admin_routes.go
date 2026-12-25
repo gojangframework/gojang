@@ -25,6 +25,12 @@ func AdminRoutes(adminHandler *Handler, sm *scs.SessionManager, client *models.C
 	r.Route("/t/{resource}", func(resource chi.Router) {
 		resource.Get("/", adminHandler.Workspace)
 		resource.Get("/grid", adminHandler.Grid)
+		resource.Post("/views", adminHandler.SaveView)
+		resource.Post("/bulk/preview", adminHandler.BulkPreview)
+		resource.Post("/operations/execute", adminHandler.ExecuteOperation)
+		resource.Post("/export/csv", adminHandler.ExportCSV)
+		resource.Get("/import/template", adminHandler.ImportTemplate)
+		resource.Post("/import/preview", adminHandler.ImportPreview)
 		resource.Get("/records/new", adminHandler.NewRecordDrawer)
 		resource.Post("/records", adminHandler.CreateRecord)
 		resource.Get("/records/{id}", adminHandler.RecordDrawer)

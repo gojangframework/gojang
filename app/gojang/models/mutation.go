@@ -11,6 +11,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/gojangframework/gojang/app/gojang/models/adminsavedview"
 	"github.com/gojangframework/gojang/app/gojang/models/adminsetting"
 	"github.com/gojangframework/gojang/app/gojang/models/permission"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
@@ -31,6 +32,7 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
+	TypeAdminSavedView = "AdminSavedView"
 	TypeAdminSetting   = "AdminSetting"
 	TypePermission     = "Permission"
 	TypePost           = "Post"
@@ -39,6 +41,806 @@ const (
 	TypeUser           = "User"
 	TypeUserRole       = "UserRole"
 )
+
+// AdminSavedViewMutation represents an operation that mutates the AdminSavedView nodes in the graph.
+type AdminSavedViewMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	resource      *string
+	name          *string
+	_config       *string
+	version       *int
+	addversion    *int
+	is_default    *bool
+	created_at    *time.Time
+	updated_at    *time.Time
+	clearedFields map[string]struct{}
+	user          *uuid.UUID
+	cleareduser   bool
+	done          bool
+	oldValue      func(context.Context) (*AdminSavedView, error)
+	predicates    []predicate.AdminSavedView
+}
+
+var _ ent.Mutation = (*AdminSavedViewMutation)(nil)
+
+// adminsavedviewOption allows management of the mutation configuration using functional options.
+type adminsavedviewOption func(*AdminSavedViewMutation)
+
+// newAdminSavedViewMutation creates new mutation for the AdminSavedView entity.
+func newAdminSavedViewMutation(c config, op Op, opts ...adminsavedviewOption) *AdminSavedViewMutation {
+	m := &AdminSavedViewMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAdminSavedView,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAdminSavedViewID sets the ID field of the mutation.
+func withAdminSavedViewID(id uuid.UUID) adminsavedviewOption {
+	return func(m *AdminSavedViewMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AdminSavedView
+		)
+		m.oldValue = func(ctx context.Context) (*AdminSavedView, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AdminSavedView.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAdminSavedView sets the old AdminSavedView of the mutation.
+func withAdminSavedView(node *AdminSavedView) adminsavedviewOption {
+	return func(m *AdminSavedViewMutation) {
+		m.oldValue = func(context.Context) (*AdminSavedView, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AdminSavedViewMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AdminSavedViewMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("models: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AdminSavedView entities.
+func (m *AdminSavedViewMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AdminSavedViewMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AdminSavedViewMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AdminSavedView.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user_id" field.
+func (m *AdminSavedViewMutation) SetUserID(u uuid.UUID) {
+	m.user = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *AdminSavedViewMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *AdminSavedViewMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetResource sets the "resource" field.
+func (m *AdminSavedViewMutation) SetResource(s string) {
+	m.resource = &s
+}
+
+// Resource returns the value of the "resource" field in the mutation.
+func (m *AdminSavedViewMutation) Resource() (r string, exists bool) {
+	v := m.resource
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResource returns the old "resource" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldResource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResource: %w", err)
+	}
+	return oldValue.Resource, nil
+}
+
+// ResetResource resets all changes to the "resource" field.
+func (m *AdminSavedViewMutation) ResetResource() {
+	m.resource = nil
+}
+
+// SetName sets the "name" field.
+func (m *AdminSavedViewMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *AdminSavedViewMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *AdminSavedViewMutation) ResetName() {
+	m.name = nil
+}
+
+// SetConfig sets the "config" field.
+func (m *AdminSavedViewMutation) SetConfig(s string) {
+	m._config = &s
+}
+
+// Config returns the value of the "config" field in the mutation.
+func (m *AdminSavedViewMutation) Config() (r string, exists bool) {
+	v := m._config
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfig returns the old "config" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldConfig(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfig is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfig requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfig: %w", err)
+	}
+	return oldValue.Config, nil
+}
+
+// ResetConfig resets all changes to the "config" field.
+func (m *AdminSavedViewMutation) ResetConfig() {
+	m._config = nil
+}
+
+// SetVersion sets the "version" field.
+func (m *AdminSavedViewMutation) SetVersion(i int) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *AdminSavedViewMutation) Version() (r int, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *AdminSavedViewMutation) AddVersion(i int) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *AdminSavedViewMutation) AddedVersion() (r int, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *AdminSavedViewMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetIsDefault sets the "is_default" field.
+func (m *AdminSavedViewMutation) SetIsDefault(b bool) {
+	m.is_default = &b
+}
+
+// IsDefault returns the value of the "is_default" field in the mutation.
+func (m *AdminSavedViewMutation) IsDefault() (r bool, exists bool) {
+	v := m.is_default
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsDefault returns the old "is_default" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldIsDefault(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsDefault is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsDefault requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsDefault: %w", err)
+	}
+	return oldValue.IsDefault, nil
+}
+
+// ResetIsDefault resets all changes to the "is_default" field.
+func (m *AdminSavedViewMutation) ResetIsDefault() {
+	m.is_default = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AdminSavedViewMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AdminSavedViewMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AdminSavedViewMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *AdminSavedViewMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *AdminSavedViewMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the AdminSavedView entity.
+// If the AdminSavedView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AdminSavedViewMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *AdminSavedViewMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *AdminSavedViewMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[adminsavedview.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *AdminSavedViewMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *AdminSavedViewMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *AdminSavedViewMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the AdminSavedViewMutation builder.
+func (m *AdminSavedViewMutation) Where(ps ...predicate.AdminSavedView) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AdminSavedViewMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AdminSavedViewMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AdminSavedView, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AdminSavedViewMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AdminSavedViewMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AdminSavedView).
+func (m *AdminSavedViewMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AdminSavedViewMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.user != nil {
+		fields = append(fields, adminsavedview.FieldUserID)
+	}
+	if m.resource != nil {
+		fields = append(fields, adminsavedview.FieldResource)
+	}
+	if m.name != nil {
+		fields = append(fields, adminsavedview.FieldName)
+	}
+	if m._config != nil {
+		fields = append(fields, adminsavedview.FieldConfig)
+	}
+	if m.version != nil {
+		fields = append(fields, adminsavedview.FieldVersion)
+	}
+	if m.is_default != nil {
+		fields = append(fields, adminsavedview.FieldIsDefault)
+	}
+	if m.created_at != nil {
+		fields = append(fields, adminsavedview.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, adminsavedview.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AdminSavedViewMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case adminsavedview.FieldUserID:
+		return m.UserID()
+	case adminsavedview.FieldResource:
+		return m.Resource()
+	case adminsavedview.FieldName:
+		return m.Name()
+	case adminsavedview.FieldConfig:
+		return m.Config()
+	case adminsavedview.FieldVersion:
+		return m.Version()
+	case adminsavedview.FieldIsDefault:
+		return m.IsDefault()
+	case adminsavedview.FieldCreatedAt:
+		return m.CreatedAt()
+	case adminsavedview.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AdminSavedViewMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case adminsavedview.FieldUserID:
+		return m.OldUserID(ctx)
+	case adminsavedview.FieldResource:
+		return m.OldResource(ctx)
+	case adminsavedview.FieldName:
+		return m.OldName(ctx)
+	case adminsavedview.FieldConfig:
+		return m.OldConfig(ctx)
+	case adminsavedview.FieldVersion:
+		return m.OldVersion(ctx)
+	case adminsavedview.FieldIsDefault:
+		return m.OldIsDefault(ctx)
+	case adminsavedview.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case adminsavedview.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AdminSavedView field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AdminSavedViewMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case adminsavedview.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case adminsavedview.FieldResource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResource(v)
+		return nil
+	case adminsavedview.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case adminsavedview.FieldConfig:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfig(v)
+		return nil
+	case adminsavedview.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case adminsavedview.FieldIsDefault:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsDefault(v)
+		return nil
+	case adminsavedview.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case adminsavedview.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AdminSavedView field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AdminSavedViewMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, adminsavedview.FieldVersion)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AdminSavedViewMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case adminsavedview.FieldVersion:
+		return m.AddedVersion()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AdminSavedViewMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case adminsavedview.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AdminSavedView numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AdminSavedViewMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AdminSavedViewMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AdminSavedViewMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown AdminSavedView nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AdminSavedViewMutation) ResetField(name string) error {
+	switch name {
+	case adminsavedview.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case adminsavedview.FieldResource:
+		m.ResetResource()
+		return nil
+	case adminsavedview.FieldName:
+		m.ResetName()
+		return nil
+	case adminsavedview.FieldConfig:
+		m.ResetConfig()
+		return nil
+	case adminsavedview.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case adminsavedview.FieldIsDefault:
+		m.ResetIsDefault()
+		return nil
+	case adminsavedview.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case adminsavedview.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AdminSavedView field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AdminSavedViewMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.user != nil {
+		edges = append(edges, adminsavedview.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AdminSavedViewMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case adminsavedview.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AdminSavedViewMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AdminSavedViewMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AdminSavedViewMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareduser {
+		edges = append(edges, adminsavedview.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AdminSavedViewMutation) EdgeCleared(name string) bool {
+	switch name {
+	case adminsavedview.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AdminSavedViewMutation) ClearEdge(name string) error {
+	switch name {
+	case adminsavedview.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown AdminSavedView unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AdminSavedViewMutation) ResetEdge(name string) error {
+	switch name {
+	case adminsavedview.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown AdminSavedView edge %s", name)
+}
 
 // AdminSettingMutation represents an operation that mutates the AdminSetting nodes in the graph.
 type AdminSettingMutation struct {
@@ -2810,6 +3612,9 @@ type UserMutation struct {
 	role_assignments          map[uuid.UUID]struct{}
 	removedrole_assignments   map[uuid.UUID]struct{}
 	clearedrole_assignments   bool
+	admin_saved_views         map[uuid.UUID]struct{}
+	removedadmin_saved_views  map[uuid.UUID]struct{}
+	clearedadmin_saved_views  bool
 	done                      bool
 	oldValue                  func(context.Context) (*User, error)
 	predicates                []predicate.User
@@ -3560,6 +4365,60 @@ func (m *UserMutation) ResetRoleAssignments() {
 	m.removedrole_assignments = nil
 }
 
+// AddAdminSavedViewIDs adds the "admin_saved_views" edge to the AdminSavedView entity by ids.
+func (m *UserMutation) AddAdminSavedViewIDs(ids ...uuid.UUID) {
+	if m.admin_saved_views == nil {
+		m.admin_saved_views = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.admin_saved_views[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAdminSavedViews clears the "admin_saved_views" edge to the AdminSavedView entity.
+func (m *UserMutation) ClearAdminSavedViews() {
+	m.clearedadmin_saved_views = true
+}
+
+// AdminSavedViewsCleared reports if the "admin_saved_views" edge to the AdminSavedView entity was cleared.
+func (m *UserMutation) AdminSavedViewsCleared() bool {
+	return m.clearedadmin_saved_views
+}
+
+// RemoveAdminSavedViewIDs removes the "admin_saved_views" edge to the AdminSavedView entity by IDs.
+func (m *UserMutation) RemoveAdminSavedViewIDs(ids ...uuid.UUID) {
+	if m.removedadmin_saved_views == nil {
+		m.removedadmin_saved_views = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.admin_saved_views, ids[i])
+		m.removedadmin_saved_views[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAdminSavedViews returns the removed IDs of the "admin_saved_views" edge to the AdminSavedView entity.
+func (m *UserMutation) RemovedAdminSavedViewsIDs() (ids []uuid.UUID) {
+	for id := range m.removedadmin_saved_views {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AdminSavedViewsIDs returns the "admin_saved_views" edge IDs in the mutation.
+func (m *UserMutation) AdminSavedViewsIDs() (ids []uuid.UUID) {
+	for id := range m.admin_saved_views {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAdminSavedViews resets all changes to the "admin_saved_views" edge.
+func (m *UserMutation) ResetAdminSavedViews() {
+	m.admin_saved_views = nil
+	m.clearedadmin_saved_views = false
+	m.removedadmin_saved_views = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -3930,12 +4789,15 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.posts != nil {
 		edges = append(edges, user.EdgePosts)
 	}
 	if m.role_assignments != nil {
 		edges = append(edges, user.EdgeRoleAssignments)
+	}
+	if m.admin_saved_views != nil {
+		edges = append(edges, user.EdgeAdminSavedViews)
 	}
 	return edges
 }
@@ -3956,18 +4818,27 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeAdminSavedViews:
+		ids := make([]ent.Value, 0, len(m.admin_saved_views))
+		for id := range m.admin_saved_views {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.removedposts != nil {
 		edges = append(edges, user.EdgePosts)
 	}
 	if m.removedrole_assignments != nil {
 		edges = append(edges, user.EdgeRoleAssignments)
+	}
+	if m.removedadmin_saved_views != nil {
+		edges = append(edges, user.EdgeAdminSavedViews)
 	}
 	return edges
 }
@@ -3988,18 +4859,27 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeAdminSavedViews:
+		ids := make([]ent.Value, 0, len(m.removedadmin_saved_views))
+		for id := range m.removedadmin_saved_views {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedposts {
 		edges = append(edges, user.EdgePosts)
 	}
 	if m.clearedrole_assignments {
 		edges = append(edges, user.EdgeRoleAssignments)
+	}
+	if m.clearedadmin_saved_views {
+		edges = append(edges, user.EdgeAdminSavedViews)
 	}
 	return edges
 }
@@ -4012,6 +4892,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedposts
 	case user.EdgeRoleAssignments:
 		return m.clearedrole_assignments
+	case user.EdgeAdminSavedViews:
+		return m.clearedadmin_saved_views
 	}
 	return false
 }
@@ -4033,6 +4915,9 @@ func (m *UserMutation) ResetEdge(name string) error {
 		return nil
 	case user.EdgeRoleAssignments:
 		m.ResetRoleAssignments()
+		return nil
+	case user.EdgeAdminSavedViews:
+		m.ResetAdminSavedViews()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)

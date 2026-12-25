@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/gojangframework/gojang/app/gojang/models/adminsavedview"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
 	"github.com/gojangframework/gojang/app/gojang/models/predicate"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
@@ -28,6 +29,7 @@ type UserQuery struct {
 	predicates          []predicate.User
 	withPosts           *PostQuery
 	withRoleAssignments *UserRoleQuery
+	withAdminSavedViews *AdminSavedViewQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -101,6 +103,28 @@ func (_q *UserQuery) QueryRoleAssignments() *UserRoleQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(userrole.Table, userrole.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.RoleAssignmentsTable, user.RoleAssignmentsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAdminSavedViews chains the current query on the "admin_saved_views" edge.
+func (_q *UserQuery) QueryAdminSavedViews() *AdminSavedViewQuery {
+	query := (&AdminSavedViewClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(adminsavedview.Table, adminsavedview.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AdminSavedViewsTable, user.AdminSavedViewsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -302,6 +326,7 @@ func (_q *UserQuery) Clone() *UserQuery {
 		predicates:          append([]predicate.User{}, _q.predicates...),
 		withPosts:           _q.withPosts.Clone(),
 		withRoleAssignments: _q.withRoleAssignments.Clone(),
+		withAdminSavedViews: _q.withAdminSavedViews.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -327,6 +352,17 @@ func (_q *UserQuery) WithRoleAssignments(opts ...func(*UserRoleQuery)) *UserQuer
 		opt(query)
 	}
 	_q.withRoleAssignments = query
+	return _q
+}
+
+// WithAdminSavedViews tells the query-builder to eager-load the nodes that are connected to
+// the "admin_saved_views" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithAdminSavedViews(opts ...func(*AdminSavedViewQuery)) *UserQuery {
+	query := (&AdminSavedViewClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAdminSavedViews = query
 	return _q
 }
 
@@ -408,9 +444,10 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withPosts != nil,
 			_q.withRoleAssignments != nil,
+			_q.withAdminSavedViews != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -442,6 +479,13 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := _q.loadRoleAssignments(ctx, query, nodes,
 			func(n *User) { n.Edges.RoleAssignments = []*UserRole{} },
 			func(n *User, e *UserRole) { n.Edges.RoleAssignments = append(n.Edges.RoleAssignments, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAdminSavedViews; query != nil {
+		if err := _q.loadAdminSavedViews(ctx, query, nodes,
+			func(n *User) { n.Edges.AdminSavedViews = []*AdminSavedView{} },
+			func(n *User, e *AdminSavedView) { n.Edges.AdminSavedViews = append(n.Edges.AdminSavedViews, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -494,6 +538,36 @@ func (_q *UserQuery) loadRoleAssignments(ctx context.Context, query *UserRoleQue
 	}
 	query.Where(predicate.UserRole(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.RoleAssignmentsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadAdminSavedViews(ctx context.Context, query *AdminSavedViewQuery, nodes []*User, init func(*User), assign func(*User, *AdminSavedView)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(adminsavedview.FieldUserID)
+	}
+	query.Where(predicate.AdminSavedView(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.AdminSavedViewsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -199,3 +199,13 @@ progressively enhanced forms. Keep all access queries and mutations behind
 the existing superuser middleware. The role editor uses the generated model
 namespaces and registered permission descriptions; do not hard-code an
 application's permissions into the templates. See [Authorization](../../../docs/authorization.md).
+
+## Workspace data management (0.8)
+
+See the [admin workspace guide](../../../docs/admin-workspace.md) for typed
+advanced filters, private saved views, bulk actions, CSV access and rollout.
+`workspace_query.go` validates the shared query criteria. `operations.go`
+applies request-local capabilities and runs transactional actions using the
+existing registry callbacks. `csv.go` supports bounded preview and streamed
+export. `saved_views.go` owns the private, internal Ent model.
+Configure `ModelRegistration.Operations` for approved scalar fields.

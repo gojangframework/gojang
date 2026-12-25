@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/gojangframework/gojang/app/gojang/models/adminsavedview"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
 	"github.com/gojangframework/gojang/app/gojang/models/userrole"
@@ -233,6 +234,21 @@ func (_c *UserCreate) AddRoleAssignments(v ...*UserRole) *UserCreate {
 	return _c.AddRoleAssignmentIDs(ids...)
 }
 
+// AddAdminSavedViewIDs adds the "admin_saved_views" edge to the AdminSavedView entity by IDs.
+func (_c *UserCreate) AddAdminSavedViewIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddAdminSavedViewIDs(ids...)
+	return _c
+}
+
+// AddAdminSavedViews adds the "admin_saved_views" edges to the AdminSavedView entity.
+func (_c *UserCreate) AddAdminSavedViews(v ...*AdminSavedView) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAdminSavedViewIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_c *UserCreate) Mutation() *UserMutation {
 	return _c.mutation
@@ -441,6 +457,22 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(userrole.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AdminSavedViewsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AdminSavedViewsTable,
+			Columns: []string{user.AdminSavedViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(adminsavedview.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

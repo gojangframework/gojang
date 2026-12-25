@@ -1,0 +1,22 @@
+{{$grid := .Data.Grid}}{{$config := $grid.Config}}{{$path := workspacePath $config}}
+{{if $config.CanSelect}}
+<form id="workspace-batch" class="workspace-batch" method="post" action="{{$path}}/bulk/preview?{{gridQuery $grid $grid.Page}}">
+ <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+ <span data-selection-count aria-live="polite">0 selected</span>
+ {{if $config.CanBulk}}
+ <label>Records <select name="bulk_scope" aria-label="Bulk scope"><option value="selected">Selected records</option><option value="all">All {{$grid.TotalCount}} matching records</option></select></label>
+ <label>Action <select name="action" aria-label="Bulk action">
+ {{if $config.BulkFields}}<option value="update">Edit selected</option>{{end}}
+ {{if $config.Operations.BulkDelete}}<option value="delete">Delete selected</option>{{end}}
+ {{range $config.Operations.Actions}}<option value="custom:{{.Name}}">{{.Label}}</option>{{end}}
+ </select></label>
+ {{if $config.BulkFields}}
+ <label data-bulk-update>Field <select name="field">{{range $config.BulkFields}}<option value="{{.Name}}">{{.Label}}</option>{{end}}</select></label>
+ <label data-bulk-update>Value <input name="value" aria-label="Bulk value"></label>
+ {{end}}
+ <button class="toolbar-button" data-selection-action data-bulk-review disabled>Review action</button>
+ {{end}}
+ {{if $config.ExportFields}}<button class="toolbar-button" data-selection-action disabled formaction="{{$path}}/export/csv?{{gridQuery $grid $grid.Page}}" name="scope" value="selected">Export selected</button>{{end}}
+ <button type="button" class="secondary-button" data-clear-selection>Clear selection</button>
+</form>
+{{end}}

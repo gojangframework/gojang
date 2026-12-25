@@ -30,6 +30,7 @@ func (h *Handler) visibleResource(r *http.Request, name string) (*ModelConfig, e
 		}
 		cfg.Fields = append(cfg.Fields, f)
 	}
+	restrictOperations(r.Context(), &cfg)
 	return &cfg, nil
 }
 

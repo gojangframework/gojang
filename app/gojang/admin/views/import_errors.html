@@ -1,0 +1,8 @@
+{{define "title"}}Import validation{{end}}
+{{define "content"}}
+<section class="operation-page"><h1>CSV validation failed</h1><p>No records were created. Correct these errors and upload again. Up to 100 errors are shown.</p>
+ <ol id="import-errors">{{range .Data.Errors}}<li>{{.}}</li>{{end}}</ol>
+ <button class="toolbar-button" type="button" data-download-errors>Download error report</button>
+ <a class="secondary-button" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">Return to grid</a>
+</section>
+{{end}}

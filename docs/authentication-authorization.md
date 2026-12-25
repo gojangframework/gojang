@@ -674,3 +674,7 @@ r.Group(func(r chi.Router) {
 ---
 
 Happy coding securely! 🔐
+
+For admin workspace CSV and bulk operations in 0.8, configure the model's
+capabilities and assign the explicit operation grants as well as normal
+resource permissions. See [the admin workspace guide](admin-workspace.md).

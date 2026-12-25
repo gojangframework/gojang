@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/gojangframework/gojang/app/gojang/models/adminsavedview"
 	"github.com/gojangframework/gojang/app/gojang/models/adminsetting"
 	"github.com/gojangframework/gojang/app/gojang/models/permission"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
@@ -79,6 +80,7 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			adminsavedview.Table: adminsavedview.ValidColumn,
 			adminsetting.Table:   adminsetting.ValidColumn,
 			permission.Table:     permission.ValidColumn,
 			post.Table:           post.ValidColumn,

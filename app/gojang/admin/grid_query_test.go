@@ -57,6 +57,19 @@ func TestPostgresEntGridQueries(t *testing.T) {
 	t.Run("case and whitespace", func(t *testing.T) {
 		testGridTextMatching(t, address.String(), encoding == "UTF8")
 	})
+	t.Run("advanced filters", func(t *testing.T) {
+		// Existing fixture rows are cleared so counts are isolated.
+		c, err := db.NewClient(address.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Post.Delete().Exec(t.Context())
+		c.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		testAdvancedGridFilters(t, address.String())
+	})
 }
 
 func testEntGridQueries(t *testing.T, databaseURL string) {
@@ -256,5 +269,46 @@ func TestEntSensitiveTagHidesFieldInAdmin(t *testing.T) {
 	}{}, AdminOverrides{})
 	if len(fields) != 1 || !fields[0].Sensitive || !fields[0].Hidden || fields[0].Filterable {
 		t.Fatalf("sensitive Ent field was exposed: %+v", fields)
+	}
+}
+
+func TestAdvancedGridFilters(t *testing.T) {
+	testAdvancedGridFilters(t, "sqlite://"+filepath.ToSlash(filepath.Join(t.TempDir(), "advanced.db")))
+}
+func testAdvancedGridFilters(t *testing.T, databaseURL string) {
+	client, err := db.NewClient(databaseURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	ctx := t.Context()
+	if err = db.AutoMigrate(ctx, client); err != nil {
+		t.Fatal(err)
+	}
+	actor := client.User.Create().SetEmail("advanced@example.com").SetPasswordHash("fixture").SaveX(ctx)
+	for _, v := range []struct{ subject, body string }{{"Alpha 100%_", "Keep"}, {"Alpha other", "Discard"}, {"Beta 100%_", "Keep"}} {
+		client.Post.Create().SetSubject(v.subject).SetBody(v.body).SetAuthor(actor).SaveX(ctx)
+	}
+	registry := NewRegistry(client)
+	RegisterModels(registry)
+	handler := NewHandler(registry, nil, client)
+	cases := []struct {
+		logic             string
+		fields, ops, vals []string
+		count             int
+	}{
+		{"and", []string{"Subject", "Body"}, []string{"starts", "eq"}, []string{"ALPHA", "Keep"}, 1},
+		{"or", []string{"Subject", "Body"}, []string{"ends", "eq"}, []string{"100%_", "Discard"}, 3},
+		{"and", []string{"Subject"}, []string{"ends"}, []string{"very long Alpha 100%_"}, 0},
+		{"and", []string{"Subject"}, []string{"in"}, []string{"alpha other, Beta 100%_"}, 2},
+		{"and", []string{"CreatedAt"}, []string{"between"}, []string{"2020-01-01..2090-01-01"}, 3},
+	}
+	for _, tc := range cases {
+		q := url.Values{"adv_logic": {tc.logic}, "adv_field": tc.fields, "adv_op": tc.ops, "adv_value": tc.vals}
+		req := workspaceRequest("GET", "/admin/t/post/grid?"+q.Encode(), nil)
+		g, e := handler.resourcePageData(req, "Post")
+		if e != nil || g.TotalCount != tc.count {
+			t.Fatalf("%v: grid=%v err=%v", tc, g, e)
+		}
 	}
 }

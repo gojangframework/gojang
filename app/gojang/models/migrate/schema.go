@@ -3,11 +3,53 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
 
 var (
+	// AdminSavedViewsColumns holds the columns for the "admin_saved_views" table.
+	AdminSavedViewsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "resource", Type: field.TypeString},
+		{Name: "name", Type: field.TypeString, Size: 100},
+		{Name: "config", Type: field.TypeString, Size: 2147483647},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "is_default", Type: field.TypeBool, Default: false},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// AdminSavedViewsTable holds the schema information for the "admin_saved_views" table.
+	AdminSavedViewsTable = &schema.Table{
+		Name:       "admin_saved_views",
+		Columns:    AdminSavedViewsColumns,
+		PrimaryKey: []*schema.Column{AdminSavedViewsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "admin_saved_views_users_admin_saved_views",
+				Columns:    []*schema.Column{AdminSavedViewsColumns[8]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "adminsavedview_user_id_resource_name",
+				Unique:  true,
+				Columns: []*schema.Column{AdminSavedViewsColumns[8], AdminSavedViewsColumns[1], AdminSavedViewsColumns[2]},
+			},
+			{
+				Name:    "adminsavedview_single_default",
+				Unique:  true,
+				Columns: []*schema.Column{AdminSavedViewsColumns[8], AdminSavedViewsColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "is_default",
+				},
+			},
+		},
+	}
 	// AdminSettingsColumns holds the columns for the "admin_settings" table.
 	AdminSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -190,6 +232,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		AdminSavedViewsTable,
 		AdminSettingsTable,
 		PermissionsTable,
 		PostsTable,
@@ -201,6 +244,7 @@ var (
 )
 
 func init() {
+	AdminSavedViewsTable.ForeignKeys[0].RefTable = UsersTable
 	PostsTable.ForeignKeys[0].RefTable = UsersTable
 	RolePermissionsTable.ForeignKeys[0].RefTable = PermissionsTable
 	RolePermissionsTable.ForeignKeys[1].RefTable = RolesTable

@@ -5,6 +5,7 @@ package models
 import (
 	"time"
 
+	"github.com/gojangframework/gojang/app/gojang/models/adminsavedview"
 	"github.com/gojangframework/gojang/app/gojang/models/adminsetting"
 	"github.com/gojangframework/gojang/app/gojang/models/permission"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
@@ -20,6 +21,52 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	adminsavedviewFields := schema.AdminSavedView{}.Fields()
+	_ = adminsavedviewFields
+	// adminsavedviewDescResource is the schema descriptor for resource field.
+	adminsavedviewDescResource := adminsavedviewFields[2].Descriptor()
+	// adminsavedview.ResourceValidator is a validator for the "resource" field. It is called by the builders before save.
+	adminsavedview.ResourceValidator = adminsavedviewDescResource.Validators[0].(func(string) error)
+	// adminsavedviewDescName is the schema descriptor for name field.
+	adminsavedviewDescName := adminsavedviewFields[3].Descriptor()
+	// adminsavedview.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	adminsavedview.NameValidator = func() func(string) error {
+		validators := adminsavedviewDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// adminsavedviewDescVersion is the schema descriptor for version field.
+	adminsavedviewDescVersion := adminsavedviewFields[5].Descriptor()
+	// adminsavedview.DefaultVersion holds the default value on creation for the version field.
+	adminsavedview.DefaultVersion = adminsavedviewDescVersion.Default.(int)
+	// adminsavedviewDescIsDefault is the schema descriptor for is_default field.
+	adminsavedviewDescIsDefault := adminsavedviewFields[6].Descriptor()
+	// adminsavedview.DefaultIsDefault holds the default value on creation for the is_default field.
+	adminsavedview.DefaultIsDefault = adminsavedviewDescIsDefault.Default.(bool)
+	// adminsavedviewDescCreatedAt is the schema descriptor for created_at field.
+	adminsavedviewDescCreatedAt := adminsavedviewFields[7].Descriptor()
+	// adminsavedview.DefaultCreatedAt holds the default value on creation for the created_at field.
+	adminsavedview.DefaultCreatedAt = adminsavedviewDescCreatedAt.Default.(func() time.Time)
+	// adminsavedviewDescUpdatedAt is the schema descriptor for updated_at field.
+	adminsavedviewDescUpdatedAt := adminsavedviewFields[8].Descriptor()
+	// adminsavedview.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	adminsavedview.DefaultUpdatedAt = adminsavedviewDescUpdatedAt.Default.(func() time.Time)
+	// adminsavedview.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	adminsavedview.UpdateDefaultUpdatedAt = adminsavedviewDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// adminsavedviewDescID is the schema descriptor for id field.
+	adminsavedviewDescID := adminsavedviewFields[0].Descriptor()
+	// adminsavedview.DefaultID holds the default value on creation for the id field.
+	adminsavedview.DefaultID = adminsavedviewDescID.Default.(func() uuid.UUID)
 	adminsettingFields := schema.AdminSetting{}.Fields()
 	_ = adminsettingFields
 	// adminsettingDescKey is the schema descriptor for key field.

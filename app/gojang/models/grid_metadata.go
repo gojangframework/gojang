@@ -5,6 +5,17 @@ package models
 import "context"
 
 var storageColumns = map[string]map[string]string{
+	"AdminSavedView": {
+		"ID":        "id",
+		"UserID":    "user_id",
+		"Resource":  "resource",
+		"Name":      "name",
+		"Config":    "config",
+		"Version":   "version",
+		"IsDefault": "is_default",
+		"CreatedAt": "created_at",
+		"UpdatedAt": "updated_at",
+	},
 	"AdminSetting": {
 		"ID":    "id",
 		"Key":   "key",
@@ -67,6 +78,14 @@ var storageColumns = map[string]map[string]string{
 // An empty result indicates that Ent does not map the field to a column.
 func StorageColumn(model, field string) string {
 	return storageColumns[model][field]
+}
+
+// CountEntities counts matching entities even when this query projects a
+// subset of fields.
+func (q *AdminSavedViewQuery) CountEntities(ctx context.Context) (int, error) {
+	count := q.Clone()
+	count.ctx.Fields = nil
+	return count.Count(ctx)
 }
 
 // CountEntities counts matching entities even when this query projects a

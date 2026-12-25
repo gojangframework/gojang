@@ -55,3 +55,8 @@ Use this skill to build public server-rendered interfaces and HTMX interactions.
 ## Authorization in 0.7
 
 Use {{if can .Auth "posts.create"}} in public templates. Within ranges use $.Auth. Keep both the route and mutation authorized even when a control is hidden. Test direct requests, partials and read-only views. See `docs/authorization.md`.
+
+Admin advanced filter parameters must survive field, page, search, sort,
+and drawer interactions. Keep batch selection tied to the rendered grid and
+use native CSRF-protected forms for CSV and confirmation screens. Test
+`tests/ui/workspace-data.spec.mjs`.

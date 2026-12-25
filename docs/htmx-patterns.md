@@ -168,3 +168,10 @@ authentication redirects, morph identity, counts, request concurrency, duplicate
 submission prevention, and reCAPTCHA recovery across Chromium, Firefox, and
 WebKit. See the migration guide for the pinned upstream checker and its known
 heuristic false positives.
+
+## Admin workspace data operations
+
+Keep the advanced filter state in every grid link/form including drawer
+writes. Grid controls use HTMX partials; saved view mutations, operation
+confirmations, uploads and downloads use native forms with CSRF tokens.
+Selection controls reset on grid navigation. See [admin workspace](admin-workspace.md).

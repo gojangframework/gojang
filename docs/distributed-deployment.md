@@ -867,3 +867,11 @@ With proper configuration, Gojang applications can scale horizontally to handle 
 
 Happy scaling! 🚀
 
+
+## Admin workspace confirmations (0.8)
+
+Bulk action and CSV import previews have single-use, instance-local tokens
+with a ten-minute TTL. If routing between instances, keep the preview and
+confirmation on the same instance. A restart invalidates pending previews;
+users can preview again without replaying committed writes. Saved views
+are stored in the shared database. See [workspace data management](admin-workspace.md).

@@ -25,6 +25,7 @@ type Handler struct {
 	Registry *Registry
 	Renderer *AdminRenderer
 	DB       *models.Client
+	pending  pendingOperations
 }
 
 type resourcePageData struct {
@@ -40,6 +41,8 @@ type resourcePageData struct {
 	AllFields      []FieldConfig
 	SelectedFields map[string]bool
 	Filter         GridFilter
+	Advanced       FilterGroup
+	SavedViews     []*models.AdminSavedView
 	Search         string
 	SearchEnabled  bool
 	Sort           GridSort
@@ -104,6 +107,9 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 
 // Workspace renders the Airtable-style admin workspace for a resource.
 func (h *Handler) Workspace(w http.ResponseWriter, r *http.Request) {
+	if h.loadSavedView(w, r) {
+		return
+	}
 	h.renderWorkspace(w, r, chi.URLParam(r, "resource"))
 }
 
@@ -431,17 +437,10 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 	allFields := allWorkspaceFields(config)
 	defaultFields := workspaceFields(config)
 	selectedFields := parseSelectedGridFields(r.URL.Query()["fields"], allFields, defaultFields)
-	idField, _ := findField(config, "ID")
-	criteria := gridCriteria{
-		idColumn: idField.Column,
-		filter:   parseGridFilter(r, allFields),
-		sort:     parseGridSort(r, allFields),
+	criteria, related, err := h.workspaceCriteria(r, config)
+	if err != nil {
+		return nil, err
 	}
-	if len(config.searchFields) > 0 {
-		criteria.search = strings.TrimSpace(r.URL.Query().Get("q"))
-		criteria.searchFields = config.searchFields
-	}
-	related := h.parseRelatedFilter(r, config)
 
 	records, totalCount, err := h.queryWorkspaceRecords(r, config, criteria, related, perPage, offset)
 	if err != nil {
@@ -469,10 +468,12 @@ func (h *Handler) resourcePageData(r *http.Request, resourceName string) (*resou
 		TotalPages:     totalPages,
 		TotalCount:     totalCount,
 		Resources:      h.visibleResources(r),
-		Fields:         fieldsBySelection(allFields, selectedFields),
+		Fields:         orderedGridFields(allFields, defaultFields, r.URL.Query()["fields"], selectedFields),
 		AllFields:      allFields,
 		SelectedFields: selectedFields,
 		Filter:         criteria.filter,
+		Advanced:       criteria.advanced,
+		SavedViews:     h.listSavedViews(r, config),
 		Search:         criteria.search,
 		SearchEnabled:  len(config.searchFields) > 0,
 		Sort:           criteria.sort,
@@ -685,16 +686,6 @@ func flattenGridParamValues(values []string) []string {
 	return result
 }
 
-func fieldsBySelection(allFields []FieldConfig, selected map[string]bool) []FieldConfig {
-	fields := make([]FieldConfig, 0, len(allFields))
-	for _, field := range allFields {
-		if selected[field.Name] {
-			fields = append(fields, field)
-		}
-	}
-	return fields
-}
-
 func parseGridFilter(r *http.Request, fields []FieldConfig) GridFilter {
 	value := strings.TrimSpace(r.URL.Query().Get("filter_value"))
 	if value == "" {
@@ -902,6 +893,11 @@ func currentGridPerPage(r *http.Request) int {
 func currentGridQuery(r *http.Request) template.URL {
 	source := r.URL.Query()
 	values := url.Values{}
+	for _, key := range []string{"adv_logic", "adv_field", "adv_op", "adv_value"} {
+		if source.Has(key) {
+			values[key] = source[key]
+		}
+	}
 	values.Set("view", workspaceViewGrid)
 	values.Set("page", strconv.Itoa(currentGridPage(r)))
 	values.Set("per_page", strconv.Itoa(currentGridPerPage(r)))
@@ -1164,4 +1160,31 @@ func (h *Handler) renderCellValidation(w http.ResponseWriter, r *http.Request, d
 	if err := htmxresponse.Render(w, http.StatusUnprocessableEntity, func(out http.ResponseWriter) error { return h.Renderer.Render(out, r, "grid_cell.partial.html", data) }); err != nil {
 		h.Renderer.RenderError(w, r, http.StatusInternalServerError, "Failed to render cell")
 	}
+}
+
+// orderedGridFields respects the requested column order while only including
+// allowed selected fields. The configured list order is used by default.
+func orderedGridFields(all, defaults []FieldConfig, raw []string, selected map[string]bool) []FieldConfig {
+	byName := make(map[string]FieldConfig, len(all))
+	for _, f := range all {
+		byName[f.Name] = f
+	}
+	names := flattenGridParamValues(raw)
+	if len(names) == 0 {
+		for _, f := range defaults {
+			names = append(names, f.Name)
+		}
+	}
+	for _, f := range all {
+		names = append(names, f.Name)
+	}
+	out := make([]FieldConfig, 0, len(selected))
+	seen := map[string]bool{}
+	for _, name := range names {
+		if f, ok := byName[name]; ok && selected[name] && !seen[name] {
+			out = append(out, f)
+			seen[name] = true
+		}
+	}
+	return out
 }

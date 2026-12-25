@@ -1,3 +1,20 @@
+## v0.8.0 (2026-12-25)
+
+- Add typed, database-backed advanced filters with AND/OR conditions and preserve grid state across HTMX interactions.
+- Store private saved views, default preferences and versioned configuration in Ent, with SQLite and PostgreSQL migrations.
+- Add explicit and all-matching record selection, transactional bulk update/delete, custom action registration and single-use confirmations.
+- Add permission-controlled streaming CSV export and create-only CSV import with templates, mapping, validation, preview and error reports.
+- Preserve model hooks and query modifiers. Add operation-specific grants, audit summaries, migration tests, server integration tests and browser coverage.
+
+### Upgrading from v0.7.0
+
+Back up your database. For versioned SQL deployments, apply migration 000003
+with `task migrate`, then run `task permissions-check`, `task permissions-sync`
+and check again before starting web. Existing role assignments are unchanged.
+Explicitly grant export, import and bulk permissions to the intended roles.
+Automatic migration creates the saved-view table and synchronizes permissions.
+See the [admin workspace guide](docs/admin-workspace.md). Rollback drops saved views.
+
 ## v0.7.0 (2026-12-24)
 
 - Add database-backed roles, multiple assignments, optional UTC expiration, request-scoped grants, generated Ent CRUD keys and custom actions.

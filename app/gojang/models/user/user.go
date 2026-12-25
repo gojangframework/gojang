@@ -45,6 +45,8 @@ const (
 	EdgePosts = "posts"
 	// EdgeRoleAssignments holds the string denoting the role_assignments edge name in mutations.
 	EdgeRoleAssignments = "role_assignments"
+	// EdgeAdminSavedViews holds the string denoting the admin_saved_views edge name in mutations.
+	EdgeAdminSavedViews = "admin_saved_views"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// PostsTable is the table that holds the posts relation/edge.
@@ -61,6 +63,13 @@ const (
 	RoleAssignmentsInverseTable = "user_roles"
 	// RoleAssignmentsColumn is the table column denoting the role_assignments relation/edge.
 	RoleAssignmentsColumn = "user_id"
+	// AdminSavedViewsTable is the table that holds the admin_saved_views relation/edge.
+	AdminSavedViewsTable = "admin_saved_views"
+	// AdminSavedViewsInverseTable is the table name for the AdminSavedView entity.
+	// It exists in this package in order to avoid circular dependency with the "adminsavedview" package.
+	AdminSavedViewsInverseTable = "admin_saved_views"
+	// AdminSavedViewsColumn is the table column denoting the admin_saved_views relation/edge.
+	AdminSavedViewsColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -212,6 +221,20 @@ func ByRoleAssignments(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newRoleAssignmentsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByAdminSavedViewsCount orders the results by admin_saved_views count.
+func ByAdminSavedViewsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAdminSavedViewsStep(), opts...)
+	}
+}
+
+// ByAdminSavedViews orders the results by admin_saved_views terms.
+func ByAdminSavedViews(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAdminSavedViewsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newPostsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -224,5 +247,12 @@ func newRoleAssignmentsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(RoleAssignmentsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, RoleAssignmentsTable, RoleAssignmentsColumn),
+	)
+}
+func newAdminSavedViewsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AdminSavedViewsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AdminSavedViewsTable, AdminSavedViewsColumn),
 	)
 }

@@ -9,6 +9,18 @@ import (
 	"github.com/gojangframework/gojang/app/gojang/models"
 )
 
+// The AdminSavedViewFunc type is an adapter to allow the use of ordinary
+// function as AdminSavedView mutator.
+type AdminSavedViewFunc func(context.Context, *models.AdminSavedViewMutation) (models.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AdminSavedViewFunc) Mutate(ctx context.Context, m models.Mutation) (models.Value, error) {
+	if mv, ok := m.(*models.AdminSavedViewMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *models.AdminSavedViewMutation", m)
+}
+
 // The AdminSettingFunc type is an adapter to allow the use of ordinary
 // function as AdminSetting mutator.
 type AdminSettingFunc func(context.Context, *models.AdminSettingMutation) (models.Value, error)

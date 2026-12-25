@@ -81,3 +81,8 @@ go run ./app/cmd/seed/main.go
 ## Authorization in 0.7
 
 For versioned deployments run task migrate, review task permissions-check, then run task permissions-sync once and recheck before startup. Verify a known superuser and review the legacy staff backfill. Run tests/ui/rbac.spec.mjs with two sessions. See `docs/authorization.md`.
+
+For 0.8, apply migration 000003 for private saved views and sync the operation
+permissions. Run the workspace data API and browser tests, verify rollback
+on disposable databases, and retain instance routing for previews in
+multi-instance deployments. See `docs/admin-workspace.md`.

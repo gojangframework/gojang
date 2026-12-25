@@ -21,6 +21,7 @@ type ModelRegistration struct {
 	Icon           string
 	NamePlural     string
 	ListFields     []string
+	Operations     WorkspaceOperations
 	SearchFields   []string // Opt-in visible text fields, using Go field names
 	HiddenFields   []string
 	ReadonlyFields []string
@@ -106,11 +107,17 @@ func RegisterModels(registry *Registry) {
 
 	// Register Post model - with author assignment!
 	registry.RegisterModel(ModelRegistration{
-		ModelType:      &models.Post{},
-		Icon:           "📝",
-		NamePlural:     "Posts",
-		ListFields:     []string{"ID", "Subject", "Author", "CreatedAt"},
-		SearchFields:   []string{"Subject", "Body"},
+		ModelType:    &models.Post{},
+		Icon:         "📝",
+		NamePlural:   "Posts",
+		ListFields:   []string{"ID", "Subject", "Author", "CreatedAt"},
+		SearchFields: []string{"Subject", "Body"},
+		Operations: WorkspaceOperations{ExportFields: []string{"ID", "Subject", "Body", "CreatedAt", "UpdatedAt"}, ImportFields: []string{"Subject", "Body"}, BulkEditableFields: []string{"Subject", "Body"}, BulkDelete: true, ValidateImport: func(_ context.Context, data map[string]interface{}) error {
+			if subject, ok := data["Subject"].(string); ok && len(subject) > 255 {
+				return fmt.Errorf("Subject exceeds 255 bytes")
+			}
+			return nil
+		}},
 		ReadonlyFields: []string{"ID", "CreatedAt", "UpdatedAt"},
 
 		// Set the author to the current user on create only.

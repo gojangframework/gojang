@@ -1,0 +1,28 @@
+{{$grid := .Data.Grid}}{{$config := $grid.Config}}{{$path := workspacePath $config}}
+<details id="saved-views-control" class="grid-control-details" name="grid-control">
+ <summary class="toolbar-button">Saved views</summary>
+ <div class="grid-control-panel workspace-view-panel">
+  {{if not $grid.Related.Valid}}
+  <form method="post" action="{{$path}}/views?{{gridQuery $grid 1}}" class="grid-control-row">
+   <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+   <input name="name" placeholder="New view name" aria-label="New view name" maxlength="100" required>
+   <button class="toolbar-button" name="action" value="create">Save current view</button>
+  </form>
+  {{end}}
+  {{range $grid.SavedViews}}
+  <section class="saved-view-row">
+   <a href="{{$path}}?saved_view={{.ID}}"><strong>{{.Name}}</strong>{{if .IsDefault}} · Default{{end}}</a>
+   <form method="post" action="{{$path}}/views?{{gridQuery $grid 1}}" class="grid-control-row">
+    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="id" value="{{.ID}}">
+    <input name="name" aria-label="Rename or duplicate {{.Name}}" maxlength="100" placeholder="New name">
+    <button name="action" value="rename" class="toolbar-button">Rename</button>
+    <button name="action" value="duplicate" class="toolbar-button">Duplicate</button>
+    {{if not $grid.Related.Valid}}<button name="action" value="update" class="toolbar-button">Update from current</button>{{end}}
+    <button name="action" value="default" class="toolbar-button">{{if .IsDefault}}Remove default{{else}}Set default{{end}}</button>
+    <button name="action" value="delete" class="secondary-button" data-confirm-view>Delete</button>
+   </form>
+  </section>
+  {{else}}<p>No saved views yet.</p>{{end}}
+  <a class="secondary-button" href="{{$path}}?view=grid">Reset grid</a>
+ </div>
+</details>
