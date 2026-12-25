@@ -204,6 +204,10 @@ application's permissions into the templates. See [Authorization](../../../docs/
 
 See the [admin workspace guide](../../../docs/admin-workspace.md) for typed
 advanced filters, private saved views, bulk actions, CSV access and rollout.
+Data management panels use the admin-scoped styles, and the contextual batch
+bar reveals actions for a record selection or all matching records. Import
+confirmation renders a scrollable sample table; review, success and validation
+pages share the operation-card layout.
 `workspace_query.go` validates the shared query criteria. `operations.go`
 applies request-local capabilities and runs transactional actions using the
 existing registry callbacks. `csv.go` supports bounded preview and streamed

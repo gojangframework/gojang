@@ -221,7 +221,19 @@ func (h *Handler) operationPreview(w http.ResponseWriter, r *http.Request, c *Mo
 		http.Error(w, err.Error(), 429)
 		return
 	}
-	h.Renderer.Render(w, r, "operation_preview.html", &TemplateData{Title: "Review operation", Data: map[string]interface{}{"Config": c, "Token": token, "Action": op.Action, "Field": op.Field, "Value": op.Value, "Sample": sampleRows(op.Rows), "Count": count, "Query": template.URL(op.Query)}})
+	sample := sampleRows(op.Rows)
+	actionLabel := op.Action
+	for _, a := range c.Operations.Actions {
+		if op.Action == "custom:"+a.Name {
+			actionLabel = a.Label
+			break
+		}
+	}
+	h.Renderer.Render(w, r, "operation_preview.html", &TemplateData{Title: "Review operation", Data: map[string]interface{}{
+		"Config": c, "Token": token, "Action": op.Action, "ActionLabel": actionLabel,
+		"Field": op.Field, "Value": op.Value, "Sample": sample, "SampleFields": previewFields(c, sample),
+		"Count": count, "Query": template.URL(op.Query),
+	}})
 }
 func (h *Handler) bulkAllowed(c *ModelConfig, action, field string) bool {
 	switch action {
@@ -472,3 +484,18 @@ type importRowError struct {
 
 func (e *importRowError) Error() string { return fmt.Sprintf("import row %d: %v", e.row, e.err) }
 func (e *importRowError) Unwrap() error { return e.err }
+
+// previewFields follows the resource's import-field order and includes only
+// fields present in the mapped sample, including false and zero values.
+func previewFields(c *ModelConfig, sample []map[string]interface{}) []FieldConfig {
+	var fields []FieldConfig
+	for _, field := range c.ImportFields() {
+		for _, row := range sample {
+			if _, present := row[field.Name]; present {
+				fields = append(fields, field)
+				break
+			}
+		}
+	}
+	return fields
+}

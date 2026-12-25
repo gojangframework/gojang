@@ -240,7 +240,7 @@
     <table class="sheet-table">
         <thead>
             <tr>
-                <th class="row-number-col">{{if $config.CanSelect}}<input type="checkbox" data-select-page aria-label="Select all records on page">{{end}}</th>
+                <th class="row-number-col{{if $config.CanSelect}} row-selection-col{{end}}">{{if $config.CanSelect}}<input type="checkbox" data-select-page aria-label="Select all records on page">{{end}}</th>
                 {{range $fields}}
                 <th style="min-width: {{.Width}}px;">
                     <span class="field-pill">{{.Label}}{{if .System}} <small>locked</small>{{end}}</span>
@@ -253,7 +253,7 @@
             {{if $grid.Records}}
                 {{range $index, $record := $grid.Records}}
                 <tr id="record-{{$config.Name | lower}}-{{getID $record}}">
-                    <td class="row-number-col">{{if $config.CanSelect}}<input type="checkbox" name="ids" form="workspace-batch" data-select-record value="{{getID $record}}" aria-label="Select record {{getID $record}}">{{end}}{{add (mul (sub $grid.Page 1) $grid.PerPage) (add $index 1)}}</td>
+                    <td class="row-number-col{{if $config.CanSelect}} row-selection-col{{end}}"><div class="workspace-row-selection">{{if $config.CanSelect}}<input type="checkbox" name="ids" form="workspace-batch" data-select-record value="{{getID $record}}" aria-label="Select record {{getID $record}}">{{end}}<span>{{add (mul (sub $grid.Page 1) $grid.PerPage) (add $index 1)}}</span></div></td>
                     {{range $fields}}
                         {{template "grid_cell.partial.html" (dict "Config" $config "Field" . "Record" $record "Errors" $.Errors "Page" $grid.Page "PerPage" $grid.PerPage "GridQuery" (gridQuery $grid $grid.Page))}}
                     {{end}}

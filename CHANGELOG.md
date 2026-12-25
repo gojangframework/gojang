@@ -4,6 +4,7 @@
 - Store private saved views, default preferences and versioned configuration in Ent, with SQLite and PostgreSQL migrations.
 - Add explicit and all-matching record selection, transactional bulk update/delete, custom action registration and single-use confirmations.
 - Add permission-controlled streaming CSV export and create-only CSV import with templates, mapping, validation, preview and error reports.
+- Refine workspace data controls with contextual selection actions, responsive filter and CSV panels, saved-view cards, and tabular operation previews.
 - Preserve model hooks and query modifiers. Add operation-specific grants, audit summaries, migration tests, server integration tests and browser coverage.
 
 ### Upgrading from v0.7.0

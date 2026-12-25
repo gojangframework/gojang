@@ -47,9 +47,11 @@ There are at most 50 saved views per user and resource; each name is unique.
 
 ## Bulk actions
 
-Select individual records or the page checkbox, and choose an action. The
-scope menu also supports all matching records (up to 500). Review the target
-count and action, then confirm. All-matching actions snapshot the exact IDs
+Select individual records or the page checkbox to reveal the action toolbar.
+Selected rows are highlighted. The Records scope menu also supports all matching
+records (up to 500) without selecting individual rows. Choose an action and
+review the target count and details, then confirm. Clear selection resets the
+scope to selected records. Deletion has a distinct destructive confirmation. All-matching actions snapshot the exact IDs
 and reject execution if membership changes. Explicitly selected records
 are reloaded inside the authorized scope before execution.
 
@@ -78,14 +80,17 @@ with an apostrophe. Export is capped at 100,000 rows and uses batches of 500.
 Choose **Import CSV** and download a template. Upload a UTF-8 CSV with
 headers matching field names or display labels, or enter explicit header
 mappings. Unmapped columns are ignored. Required fields must be mapped.
-Optional blank values leave Ent defaults in effect. Preview validates types,
-required fields and any configured preview validator. Download the error
+Optional blank values leave Ent defaults in effect. Preview displays a table of the first five mapped records in resource field
+order and validates types, required fields and any configured preview validator. Download the error
 report if necessary. Confirmation creates records with the same
 `BeforeSave` and `BeforeCreate` hooks as the drawer. Ent constraints and
 mutation hooks are checked during execution. A failed transaction creates
 no records. Version 0.8 supports creation only (no upsert or relationship
 mapping). The maximum upload/request size is 10 MiB and the maximum row
 count is 1,000.
+
+The data management panels adapt to narrow viewports and can be dismissed
+by clicking outside or pressing Escape while focus is inside the panel.
 
 ## Developer configuration
 

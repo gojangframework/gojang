@@ -17,6 +17,9 @@ async function importPosts(page, data) {
   await page.locator('#import-control input[type=file]').setInputFiles({name:'posts.csv',mimeType:'text/csv',buffer:Buffer.from(data)});
   await page.getByRole('button',{name:'Validate and preview'}).click();
   await expect(page.getByRole('heading',{name:'Review import'})).toBeVisible();
+  await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('columnheader',{name:'Subject'})).toBeVisible();
+  await expect(page.getByRole('columnheader',{name:'Body'})).toBeVisible();
   await page.getByRole('button',{name:'Confirm import'}).click();
   await expect(page.getByRole('heading',{name:'Operation complete'})).toBeVisible();
   await page.getByRole('link',{name:'Return to grid'}).click();
@@ -60,6 +63,7 @@ test('imports posts, filters, persists a view, exports and bulk edits/deletes', 
   await page.getByRole('textbox',{name:'Bulk value'}).fill('Changed');
   await page.getByRole('button',{name:'Review action'}).click();
   await expect(page.getByRole('heading',{name:'Review update'})).toBeVisible();
+  await expect(page.locator('.operation-summary')).toContainText('Changed');
   await page.getByRole('button',{name:'Confirm update'}).click();
   await expect(page.getByRole('heading',{name:'Operation complete'})).toBeVisible();
   await page.goto('/admin/t/post?view=grid');
@@ -67,6 +71,8 @@ test('imports posts, filters, persists a view, exports and bulk edits/deletes', 
   await page.getByRole('checkbox',{name:'Select all records on page'}).check();
   await page.locator('#workspace-batch [name=action]').selectOption('delete');
   await page.getByRole('button',{name:'Review action'}).click();
+  await expect(page.locator('.operation-notice-danger')).toContainText('permanently deleted');
+  await expect(page.locator('.operation-summary')).not.toContainText('Field to update');
   await page.getByRole('button',{name:'Confirm delete'}).click();
   await page.getByRole('link',{name:'Return to grid'}).click();
   await expect(page.locator('#workspace-record-count')).toHaveText('0 records');
@@ -80,4 +86,55 @@ test('invalid CSV stays uncommitted and provides a downloadable error report',as
   const promise=page.waitForEvent('download');await page.getByRole('button',{name:'Download error report'}).click();await promise;
   await page.getByRole('link',{name:'Return to grid'}).click();
   await expect(page.locator('#workspace-record-count')).toHaveText('0 records');
+});
+
+test('data management controls respond to selection, keyboard and narrow viewports', async ({page})=>{
+  await importPosts(page,'Subject,Body\nOne,Example\nTwo,Example\nThree,Example\n');
+  const batch=page.locator('#workspace-batch');
+  await expect(batch.locator('[data-selection-count]')).toHaveText('0 selected');
+  await expect(batch.locator('[data-active-selection]')).toBeHidden();
+  await page.locator('[data-select-record]').first().check();
+  await expect(batch.locator('[data-selection-count]')).toHaveText('1 selected');
+  await expect(batch.locator('[data-active-selection]')).toBeVisible();
+  await expect(page.locator('[data-select-page]')).toHaveJSProperty('indeterminate',true);
+  await batch.locator('[data-clear-selection]').click();
+  await expect(batch.locator('[data-active-selection]')).toBeHidden();
+  await batch.locator('[name=bulk_scope]').selectOption('all');
+  await expect(batch.locator('[data-selection-count]')).toHaveText('All 3 matching');
+  await expect(batch.locator('[data-bulk-review]')).toBeEnabled();
+  await expect(batch.getByRole('button',{name:'Export selected'})).toBeDisabled();
+  await batch.locator('[name=action]').selectOption('delete');
+  await expect(batch.locator('[data-bulk-update]').first()).toBeHidden();
+  await batch.locator('[data-clear-selection]').click();
+  await expect(batch.locator('[name=bulk_scope]')).toHaveValue('selected');
+
+  const advanced=page.locator('#advanced-filter-control');
+  await advanced.locator('summary').click();
+  await advanced.getByRole('button',{name:'+ Add condition'}).click();
+  await expect(advanced.locator('[data-condition] [name=adv_field]').last()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(advanced).not.toHaveAttribute('open','');
+  await expect(advanced.locator('summary')).toBeFocused();
+
+  await page.setViewportSize({width:390,height:844});
+  for(const id of ['advanced-filter-control','saved-views-control','export-control','import-control']){
+    const details=page.locator('#'+id);
+    await details.locator('summary').click();
+    const panel=details.locator('.workspace-data-panel');
+    await expect(panel).toBeVisible();
+    const box=await panel.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(391);
+    await details.locator('summary').click();
+  }
+  const importControl=page.locator('#import-control');
+  await importControl.locator('summary').click();
+  await importControl.locator('input[type=file]').setInputFiles({name:'mobile.csv',mimeType:'text/csv',buffer:Buffer.from('Subject,Body\nMobile,Record\n')});
+  await importControl.getByRole('button',{name:'Validate and preview'}).click();
+  await expect(page.getByRole('heading',{name:'Review import'})).toBeVisible();
+  await expect(page.getByRole('table')).toBeVisible();
+  const card=await page.locator('.operation-card').boundingBox();
+  expect(card.x+card.width).toBeLessThanOrEqual(391);
+  await page.getByRole('link',{name:'Cancel'}).click();
+  await expect(page.locator('#workspace-record-count')).toHaveText('3 records');
 });

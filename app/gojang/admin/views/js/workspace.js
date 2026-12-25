@@ -15,14 +15,24 @@
     if (!form) return;
     const rows = [...document.querySelectorAll('[data-select-record]')];
     const count = rows.filter(row => row.checked).length;
-    form.querySelector('[data-selection-count]').textContent = count + ' selected';
-    for (const button of form.querySelectorAll('[data-selection-action]')) button.disabled = count === 0 && !(button.matches("[data-bulk-review]") && form.elements.bulk_scope?.value === "all");
+    const allMatching = form.elements.bulk_scope?.value === 'all';
+    const matchingCount = Number(form.dataset.matchingCount);
+    const active = count > 0 || (allMatching && matchingCount > 0);
+    form.classList.toggle('has-selection', active);
+    form.querySelector('[data-selection-count]').textContent = allMatching ? 'All ' + matchingCount + ' matching' : count + ' selected';
+    form.querySelector('[data-active-selection]').hidden = !active;
+    form.querySelector('[data-selection-hint]').hidden = active;
+    for (const button of form.querySelectorAll('[data-selection-action]')) {
+      button.disabled = button.matches('[data-bulk-review]') && allMatching ? matchingCount === 0 : count === 0;
+    }
     const all = document.querySelector('[data-select-page]');
     if (all) { all.checked = rows.length > 0 && count === rows.length; all.indeterminate = count > 0 && count < rows.length; }
     for (const el of form.querySelectorAll('[data-bulk-update]')) el.hidden = form.elements.action?.value !== 'update';
   }
   function clearSelection() {
     for (const row of document.querySelectorAll('[data-select-record]')) row.checked = false;
+    const scope = document.getElementById('workspace-batch')?.elements.bulk_scope;
+    if (scope) scope.value = 'selected';
     syncSelection();
   }
   document.addEventListener('change', event => {
@@ -36,9 +46,19 @@
     if (!el) return;
     if (el.matches('[data-add-condition]')) {
       const form = el.closest('form'), list = form.querySelector('[data-conditions]');
-      if (list.children.length < 20) { list.append(form.querySelector('template').content.cloneNode(true)); updateOperators(list.lastElementChild); }
+      if (list.children.length < 20) {
+        list.append(form.querySelector('template').content.cloneNode(true));
+        updateOperators(list.lastElementChild);
+        list.lastElementChild.querySelector('[name="adv_field"]').focus();
+      }
     }
-    if (el.matches('[data-remove-condition]')) el.closest('[data-condition]').remove();
+    if (el.matches('[data-remove-condition]')) {
+      const row = el.closest('[data-condition]');
+      const next = row.nextElementSibling || row.previousElementSibling;
+      const add = row.closest('form').querySelector('[data-add-condition]');
+      row.remove();
+      (next?.querySelector('[name="adv_field"]') || add).focus();
+    }
     if (el.matches('[data-column-move]')) {
       const row = el.closest('[data-field-choice]');
       const target = el.dataset.columnMove === 'up' ? row.previousElementSibling : row.nextElementSibling;
@@ -47,12 +67,29 @@
         row.closest('form').requestSubmit();
       }
     }
-    if (el.matches('[data-clear-selection]')) clearSelection();
+    if (el.matches('[data-clear-selection]')) {
+      clearSelection();
+      (document.getElementById('workspace-batch')?.elements.bulk_scope || document.querySelector('[data-select-page]'))?.focus();
+    }
     if (el.matches('[data-confirm-view]') && !window.confirm('Delete this saved view?')) event.preventDefault();
     if (el.matches('[data-download-errors]')) {
       const csv = 'Error\r\n' + [...document.querySelectorAll('#import-errors li')].map(li => '"' + li.textContent.replaceAll('"','""') + '"').join('\r\n');
       const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
       const link = document.createElement('a'); link.href = url; link.download = 'import-errors.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
+    }
+  });
+  document.addEventListener('click', event => {
+    for (const panel of document.querySelectorAll('.workspace-data-control[open]')) {
+      if (!panel.contains(event.target)) panel.open = false;
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !(event.target instanceof Element)) return;
+    const panel = event.target.closest('.workspace-data-control[open]');
+    if (panel) {
+      event.preventDefault();
+      panel.open = false;
+      panel.querySelector('summary').focus();
     }
   });
   function init() { for (const row of document.querySelectorAll('[data-conditions] [data-condition]')) updateOperators(row); clearSelection(); }

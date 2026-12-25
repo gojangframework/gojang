@@ -78,3 +78,9 @@ Configure allowlists through ModelRegistration.Operations and preserve
 mutation hooks with the transaction-bound client. Never enable generic
 User bulk mutations. Use explicit scoped permissions, single-use previews
 and bounded operations. Run workspace-data browser and API tests.
+
+Keep the data-management panels responsive and scoped to admin CSS. Reveal batch
+actions only when records are selected or the all-matching scope is active;
+keep the count, checkbox state and scope synchronized after grid swaps. Render
+CSV previews as field-ordered tables. Preserve accessible labels, keyboard
+dismissal and the native CSRF-protected form contracts.

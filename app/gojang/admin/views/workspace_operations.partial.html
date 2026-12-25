@@ -1,28 +1,48 @@
 {{$grid := .Data.Grid}}{{$config := $grid.Config}}{{$path := workspacePath $config}}
 {{if $config.ExportFields}}
-<details id="export-control" class="grid-control-details" name="grid-control">
- <summary class="toolbar-button">Export CSV</summary>
- <form class="grid-control-panel" method="post" action="{{$path}}/export/csv?{{gridQuery $grid $grid.Page}}">
-  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-  <label>Records <select name="scope"><option value="all">All matching records</option><option value="page">Current page</option></select></label>
-  <input type="hidden" name="columns_chosen" value="true">
-  <div class="field-toggle-list">{{range $config.ExportFields}}<label><input type="checkbox" name="columns" value="{{.Name}}" {{if fieldSelected $grid .Name}}checked{{end}}> {{.Label}}</label>{{end}}</div>
-  <label>Headers <select name="headers"><option value="names">Field names</option><option value="labels">Display labels</option></select></label>
-  <label><input type="checkbox" name="bom" value="true"> UTF-8 BOM (Excel)</label>
-  <button class="toolbar-button">Download CSV</button>
- </form>
+<details id="export-control" class="grid-control-details workspace-data-control" name="grid-control">
+    <summary class="toolbar-button">Export CSV</summary>
+    <form class="grid-control-panel workspace-data-panel workspace-export" method="post" action="{{$path}}/export/csv?{{gridQuery $grid $grid.Page}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <div class="workspace-panel-heading"><h2>Export CSV</h2></div>
+        <label class="workspace-form-field">Records
+            <select name="scope"><option value="all">All matching records</option><option value="page">Current page</option></select>
+        </label>
+        <input type="hidden" name="columns_chosen" value="true">
+        <fieldset class="workspace-fieldset">
+            <legend>Columns to include</legend>
+            <div class="workspace-export-columns">
+                {{range $config.ExportFields}}<label class="workspace-column-choice"><input type="checkbox" name="columns" value="{{.Name}}" {{if fieldSelected $grid .Name}}checked{{end}}> <span>{{.Label}}</span></label>{{end}}
+            </div>
+        </fieldset>
+        <label class="workspace-form-field">Column headers
+            <select name="headers"><option value="names">Field names</option><option value="labels">Display labels</option></select>
+        </label>
+        <label class="workspace-check-field"><input type="checkbox" name="bom" value="true"> UTF-8 BOM (Excel compatibility)</label>
+        <div class="workspace-panel-footer">
+            <button class="toolbar-button workspace-primary-button">Download CSV</button>
+        </div>
+    </form>
 </details>
 {{end}}
 {{if and $config.ImportFields (not $grid.Related.Valid)}}
-<details id="import-control" class="grid-control-details" name="grid-control">
- <summary class="toolbar-button">Import CSV</summary>
- <form class="grid-control-panel workspace-import" method="post" enctype="multipart/form-data" action="{{$path}}/import/preview?{{gridQuery $grid $grid.Page}}">
-  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-  <a href="{{$path}}/import/template" class="secondary-button">Download CSV template</a>
-  <label>CSV file <input type="file" name="file" accept=".csv,text/csv" required></label>
-  <p>Headers match field names or labels automatically. Optionally specify a CSV header for each field.</p>
-  {{range $config.ImportFields}}<label>{{.Label}} <input name="map_{{.Name}}" placeholder="Automatic"></label>{{end}}
-  <button class="toolbar-button">Validate and preview</button>
- </form>
+<details id="import-control" class="grid-control-details workspace-data-control" name="grid-control">
+    <summary class="toolbar-button">Import CSV</summary>
+    <form class="grid-control-panel workspace-data-panel workspace-import" method="post" enctype="multipart/form-data" action="{{$path}}/import/preview?{{gridQuery $grid $grid.Page}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <div class="workspace-panel-heading"><h2>Import CSV</h2><a href="{{$path}}/import/template" class="workspace-text-button">Download CSV template</a></div>
+        <label class="workspace-form-field workspace-file-field">CSV file
+            <input type="file" name="file" accept=".csv,text/csv" required>
+            <small>UTF-8 CSV · Up to 1,000 rows and 10 MiB</small>
+        </label>
+        <fieldset class="workspace-fieldset">
+            <legend>Column mapping</legend>
+            <p class="workspace-muted">Headers match field names or labels automatically. Enter a header to override the mapping.</p>
+            <div class="workspace-mapping-list">
+                {{range $config.ImportFields}}<label class="workspace-form-field"><span>{{.Label}}{{if .Required}} <span class="workspace-required">required</span>{{end}}</span><input name="map_{{.Name}}" placeholder="Automatic"></label>{{end}}
+            </div>
+        </fieldset>
+        <div class="workspace-panel-footer"><button class="toolbar-button workspace-primary-button">Validate and preview</button></div>
+    </form>
 </details>
 {{end}}
