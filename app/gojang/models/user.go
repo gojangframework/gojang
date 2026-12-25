@@ -56,9 +56,11 @@ type UserEdges struct {
 	Posts []*Post `json:"posts,omitempty"`
 	// RoleAssignments holds the value of the role_assignments edge.
 	RoleAssignments []*UserRole `json:"role_assignments,omitempty"`
+	// AdminSavedViews holds the value of the admin_saved_views edge.
+	AdminSavedViews []*AdminSavedView `json:"admin_saved_views,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // PostsOrErr returns the Posts value or an error if the edge
@@ -77,6 +79,15 @@ func (e UserEdges) RoleAssignmentsOrErr() ([]*UserRole, error) {
 		return e.RoleAssignments, nil
 	}
 	return nil, &NotLoadedError{edge: "role_assignments"}
+}
+
+// AdminSavedViewsOrErr returns the AdminSavedViews value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) AdminSavedViewsOrErr() ([]*AdminSavedView, error) {
+	if e.loadedTypes[2] {
+		return e.AdminSavedViews, nil
+	}
+	return nil, &NotLoadedError{edge: "admin_saved_views"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -217,6 +228,11 @@ func (_m *User) QueryPosts() *PostQuery {
 // QueryRoleAssignments queries the "role_assignments" edge of the User entity.
 func (_m *User) QueryRoleAssignments() *UserRoleQuery {
 	return NewUserClient(_m.config).QueryRoleAssignments(_m)
+}
+
+// QueryAdminSavedViews queries the "admin_saved_views" edge of the User entity.
+func (_m *User) QueryAdminSavedViews() *AdminSavedViewQuery {
+	return NewUserClient(_m.config).QueryAdminSavedViews(_m)
 }
 
 // Update returns a builder for updating this User.

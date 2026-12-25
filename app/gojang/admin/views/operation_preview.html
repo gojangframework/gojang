@@ -1,0 +1,40 @@
+{{define "title"}}Review operation{{end}}
+{{define "content"}}
+<section class="operation-page" aria-labelledby="operation-heading">
+    <a class="operation-back-link" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">← Back to {{.Data.Config.NamePlural}}</a>
+    <div class="operation-card">
+        <header class="operation-card-header">
+            <h1 id="operation-heading">Review {{.Data.ActionLabel}}</h1>
+            <p>Review the details before confirming this operation.</p>
+        </header>
+        <dl class="operation-summary">
+            <div><dt>Resource</dt><dd>{{.Data.Config.NamePlural}}</dd></div>
+            <div><dt>Records affected</dt><dd class="operation-count">{{.Data.Count}}</dd></div>
+            {{if and (eq .Data.Action "update") .Data.Field}}<div><dt>Field to update</dt><dd>{{.Data.Field}}</dd></div><div><dt>New value</dt><dd>{{if .Data.Value}}{{.Data.Value}}{{else}}<span class="workspace-muted">(empty)</span>{{end}}</dd></div>{{end}}
+        </dl>
+        {{if .Data.Sample}}
+        <section class="operation-sample" aria-labelledby="sample-heading">
+            <div class="operation-section-heading">
+                <h2 id="sample-heading">Mapped records</h2>
+                <span class="workspace-muted">Showing {{len .Data.Sample}} of {{.Data.Count}}</span>
+            </div>
+            <div class="operation-table-scroll" tabindex="0" role="region" aria-label="Mapped record preview">
+                <table class="operation-table">
+                    <thead><tr><th scope="col">Row</th>{{range .Data.SampleFields}}<th scope="col">{{.Label}}</th>{{end}}</tr></thead>
+                    <tbody>{{range $index,$row := .Data.Sample}}<tr><th scope="row">{{add $index 1}}</th>{{range $.Data.SampleFields}}<td>{{index $row .Name}}</td>{{end}}</tr>{{end}}</tbody>
+                </table>
+            </div>
+        </section>
+        {{end}}
+        <div class="operation-notice{{if eq .Data.Action "delete"}} operation-notice-danger{{end}}">
+            {{if eq .Data.Action "delete"}}<strong>These records will be permanently deleted.</strong>{{else}}<strong>No changes have been made yet.</strong>{{end}}
+            <p>Confirmation applies the operation in a single transaction. This preview expires after 10 minutes.</p>
+        </div>
+        <form class="operation-card-footer" method="post" action="{{workspacePath .Data.Config}}/operations/execute">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="token" value="{{.Data.Token}}">
+            <a class="secondary-button" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">Cancel</a>
+            <button class="toolbar-button {{if eq .Data.Action "delete"}}workspace-danger-button{{else}}workspace-primary-button{{end}}">Confirm {{.Data.ActionLabel}}</button>
+        </form>
+    </div>
+</section>
+{{end}}

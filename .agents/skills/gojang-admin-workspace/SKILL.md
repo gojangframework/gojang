@@ -67,3 +67,20 @@ Access control uses the shared workspace sidebar, `access_queries.go` and
 permission filtering, bulk checkbox controls, and assignment previews
 separate from authorization enforcement. Use the dedicated mutation handler
 rather than generic CRUD.
+
+## Workspace data management in 0.8
+
+Read `docs/admin-workspace.md` before changing advanced filters, saved views,
+bulk actions or CSV operations. Use the shared workspace criteria and
+parameterized Ent predicates. Reject unsupported or ambiguous filters for
+data-wide operations. Keep AdminSavedView internal and owner-scoped.
+Configure allowlists through ModelRegistration.Operations and preserve
+mutation hooks with the transaction-bound client. Never enable generic
+User bulk mutations. Use explicit scoped permissions, single-use previews
+and bounded operations. Run workspace-data browser and API tests.
+
+Keep the data-management panels responsive and scoped to admin CSS. Reveal batch
+actions only when records are selected or the all-matching scope is active;
+keep the count, checkbox state and scope synchronized after grid swaps. Render
+CSV previews as field-ordered tables. Preserve accessible labels, keyboard
+dismissal and the native CSRF-protected form contracts.

@@ -83,3 +83,8 @@ r.Group(func(r chi.Router) {
 ## Authorization in 0.7
 
 Use RequireAuth followed by RequirePermission for the exact registered action. Verify that revoked, unverified, expired and disabled accounts cannot perform writes. Keep both user editors on the shared transactional service. See `docs/authorization.md`.
+
+The 0.8 admin workspace adds separate operation grants, server-side CSV
+field allowlists, formula protection, and bounded single-use previews.
+Apply upload body limits before CSRF form parsing and preserve the protected
+account mutation service. See `docs/admin-workspace.md`.

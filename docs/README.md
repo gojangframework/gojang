@@ -2,7 +2,9 @@
 
 [Configure roles, protect routes and upgrade to 0.7](authorization.md)
 
-Build and deploy applications with Gojang v0.7.0 and HTMX 4. See the [changelog](../CHANGELOG.md#v070-2026-12-24) for release and upgrade notes.
+[Admin workspace data management](admin-workspace.md)
+
+Build and deploy applications with Gojang v0.8.0 and HTMX 4. See the [changelog](../CHANGELOG.md#v080-2026-12-25) for release and upgrade notes.
 
 ## Core Concepts
 

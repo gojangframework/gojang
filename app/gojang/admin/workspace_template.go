@@ -12,25 +12,30 @@ import (
 
 func workspaceTemplateFuncs() template.FuncMap {
 	return template.FuncMap{
-		"workspaceFields":         workspaceFields,
-		"drawerFields":            drawerFields,
-		"cellValue":               cellValue,
-		"inputValue":              inputValue,
-		"boolValue":               boolValue,
-		"boolCreateValue":         boolCreateValue,
-		"canInlineEdit":           canInlineEdit,
-		"canEditRecordField":      canEditRecordField,
-		"fieldReadonlyForRecord":  fieldReadonlyForRecord,
-		"inputType":               inputType,
-		"gridQuery":               gridQuery,
-		"gridQueryValues":         gridQueryValues,
-		"gridQueryWithoutSearch":  gridQueryWithoutSearch,
-		"gridQueryWithoutFilter":  gridQueryWithoutFilter,
-		"gridQueryWithoutRelated": gridQueryWithoutRelated,
-		"fieldSelected":           fieldSelected,
-		"relationURL":             relationURL,
-		"relationSummary":         relationSummary,
-		"dict":                    dict,
+		"workspacePath":            workspacePath,
+		"advancedOperators":        advancedOperators,
+		"gridQueryWithoutAdvanced": gridQueryWithoutAdvanced,
+		"advancedField":            advancedField,
+		"workspaceFields":          workspaceFields,
+		"drawerFields":             drawerFields,
+		"cellValue":                cellValue,
+		"inputValue":               inputValue,
+		"boolValue":                boolValue,
+		"boolCreateValue":          boolCreateValue,
+		"canInlineEdit":            canInlineEdit,
+		"canEditRecordField":       canEditRecordField,
+		"fieldReadonlyForRecord":   fieldReadonlyForRecord,
+		"inputType":                inputType,
+		"gridQuery":                gridQuery,
+		"gridQueryValues":          gridQueryValues,
+		"gridQueryWithoutSearch":   gridQueryWithoutSearch,
+		"gridQueryWithoutFilter":   gridQueryWithoutFilter,
+		"gridQueryWithoutRelated":  gridQueryWithoutRelated,
+		"fieldChoices":             fieldChoices,
+		"fieldSelected":            fieldSelected,
+		"relationURL":              relationURL,
+		"relationSummary":          relationSummary,
+		"dict":                     dict,
 	}
 }
 
@@ -119,6 +124,7 @@ func gridQueryValues(grid *resourcePageData, page int) url.Values {
 	if grid.Search != "" {
 		values.Set("q", grid.Search)
 	}
+	grid.Advanced.values(values)
 	if grid.Filter.Valid {
 		values.Set("filter_field", grid.Filter.Field.Name)
 		values.Set("filter_op", grid.Filter.Op)
@@ -322,4 +328,35 @@ func rawFieldValue(obj interface{}, fieldName string) interface{} {
 		}
 	}
 	return nil
+}
+
+func gridQueryWithoutAdvanced(grid *resourcePageData) template.URL {
+	values := gridQueryValues(grid, 1)
+	for _, key := range []string{"adv_logic", "adv_field", "adv_op", "adv_value"} {
+		values.Del(key)
+	}
+	return template.URL(values.Encode())
+}
+
+type advancedOperator struct{ Value, Label, Types string }
+
+func advancedOperators() []advancedOperator {
+	return []advancedOperator{
+		{"eq", "Equals", "all"}, {"ne", "Does not equal", "all"},
+		{"contains", "Contains", "string text email select"}, {"not_contains", "Does not contain", "string text email select"},
+		{"starts", "Starts with", "string text email select"}, {"ends", "Ends with", "string text email select"},
+		{"gt", "Greater than / after", "int float time"}, {"gte", "At least / on or after", "int float time"},
+		{"lt", "Less than / before", "int float time"}, {"lte", "At most / on or before", "int float time"},
+		{"between", "Between (lower..upper)", "int float time"}, {"in", "Is one of (comma separated)", "all"}, {"on", "On date (YYYY-MM-DD)", "time"}, {"empty", "Is empty", "all"}, {"not_empty", "Is not empty", "all"},
+	}
+}
+
+func fieldChoices(grid *resourcePageData) []FieldConfig {
+	fields := append([]FieldConfig(nil), grid.Fields...)
+	for _, f := range grid.AllFields {
+		if !grid.SelectedFields[f.Name] {
+			fields = append(fields, f)
+		}
+	}
+	return fields
 }

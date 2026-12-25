@@ -3,14 +3,21 @@
 Gojang is a Go web framework for building interactive, server-rendered
 applications with HTMX. It includes reusable public UI components, built-in authentication, and a permission-controlled admin workspace generated from your Ent models.
 
-[v0.7.0 changelog](CHANGELOG.md#v070-2026-12-24) ·
+[v0.8.0 changelog](CHANGELOG.md#v080-2026-12-25) ·
 [Releases](https://github.com/gojangframework/gojang/releases) ·
 [Release checks](https://github.com/gojangframework/gojang/actions/workflows/test.yml) ·
 [Component gallery](https://gojangframework.github.io/components/) ·
 [HTMX 4 upgrade guide](docs/htmx4-migration.md) ·
 [PostgreSQL deployment](docs/deployment-guide.md#postgresql-release-workflow)
 
-## Role-based access in v0.7.0
+## Admin workspace in v0.8.0
+
+Build richer management interfaces directly from Ent models with typed advanced
+filters, private saved views, opt-in bulk actions and permission-controlled CSV
+import/export. See the [admin workspace guide](docs/admin-workspace.md) for
+configuration, limits and upgrade steps.
+
+## Role-based access
 
 Open **Admin → Access control** as a superuser to create roles, assign them to
 users and inspect effective permissions. The workspace includes searchable role
@@ -35,7 +42,7 @@ app. The first sync migrates staff and ordinary users to explicit assignments.
 
 - 🔐 **Authentication & Authorization** - Built-in user system with sessions
 - 👥 **User Management** - Complete user CRUD with permissions
-- 🎛️ **Auto-Generated Admin Panel** - Automatic CRUD interface for any model
+- 🎛️ **Auto-Generated Admin Panel** - Automatic CRUD, advanced filters, private saved views, and optional CSV and bulk operations
 - 📊 **Type-Safe ORM** - Powered by Ent with reflection-based queries
 - 🎨 **HTML Templates** - Go templates with layouts and partials
 - ⚡ **HTMX 4 Integration** - Dynamic interactions without heavy JavaScript

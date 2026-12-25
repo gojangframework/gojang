@@ -1307,3 +1307,11 @@ psql -U gojang gojang < backup.sql
 ---
 
 Happy deploying! 🚀
+
+### Upgrading the workspace to 0.8
+
+Apply the saved-view migration and permission synchronization before starting
+the updated binary. Review the [workspace upgrade guide](admin-workspace.md#upgrade-and-verify)
+for permission assignment and rollback. Bulk and import preview tokens are
+instance-local. Use sticky routing for a multi-instance deployment or repeat
+a preview on the instance serving confirmation.

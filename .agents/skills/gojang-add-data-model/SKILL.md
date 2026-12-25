@@ -55,3 +55,8 @@ Use this skill to add an application resource with database-backed behavior.
 ## Authorization in 0.7
 
 Inspect generated ResourceKeys and permission constants. Run permissions-check after migration and review new keys before permissions-sync. New resources receive no ordinary grants. Explicitly migrate renamed keys before retiring the old ones. See `docs/authorization.md`.
+
+In 0.8, optionally configure ModelRegistration.Operations to allow specific
+CSV and bulk capabilities. Generated resources get operation permission keys,
+but configuration and explicit role grants are both required. Preserve hooks
+and review `docs/admin-workspace.md`.

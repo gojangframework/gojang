@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -64,6 +65,7 @@ func (User) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("posts", Post.Type),
 		edge.To("role_assignments", UserRole.Type),
+		edge.To("admin_saved_views", AdminSavedView.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

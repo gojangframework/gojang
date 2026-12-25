@@ -4,12 +4,12 @@
 // ResourceKeys maps Ent model names to stable permission namespaces.
 func ResourceKeys() map[string]string {
  return map[string]string{
- {{range $.Nodes}}{{if not (or (eq .Name "AdminSetting") (eq .Name "Role") (eq .Name "Permission") (eq .Name "UserRole") (eq .Name "RolePermission"))}}
+ {{range $.Nodes}}{{if not (or (eq .Name "AdminSetting") (eq .Name "AdminSavedView") (eq .Name "Role") (eq .Name "Permission") (eq .Name "UserRole") (eq .Name "RolePermission"))}}
  "{{.Name}}": "{{ .Name | snake | plural }}",
  {{end}}{{end}}
  }
 }
-{{range $.Nodes}}{{if not (or (eq .Name "AdminSetting") (eq .Name "Role") (eq .Name "Permission") (eq .Name "UserRole") (eq .Name "RolePermission"))}}
+{{range $.Nodes}}{{if not (or (eq .Name "AdminSetting") (eq .Name "AdminSavedView") (eq .Name "Role") (eq .Name "Permission") (eq .Name "UserRole") (eq .Name "RolePermission"))}}
 const (
  {{.Name}}View = "{{ .Name | snake | plural }}.view"
  {{.Name}}CreatePermission = "{{ .Name | snake | plural }}.create"

@@ -138,3 +138,13 @@ browsers installed. Set `GOJANG_TEST_POSTGRES_URL` to a disposable database for
 the PostgreSQL tests. Set `GOJANG_TEST_PREVIOUS_MIGRATE` to the previous migration
 binary for the upgrade rehearsal. See `app/cmd/web/rbac_test.go` and
 `tests/ui/rbac.spec.mjs` for direct request, large directory, partial response, permission editor, and two-session tests.
+
+## Workspace data operations in 0.8
+
+Generated model keys also include `export`, `import`, `bulk_update` and
+`bulk_delete`. They are independent of the standard CRUD grants. They
+require workspace access and view permission; import requires create,
+bulk update requires update, and bulk delete requires delete. Model
+registration must also opt into the operation. Existing roles do not gain
+these permissions during sync. Saved views are owner-scoped and do not
+grant access. See [workspace data management](admin-workspace.md).

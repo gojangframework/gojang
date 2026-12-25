@@ -1296,3 +1296,11 @@ if !condition {
 ---
 
 Happy testing! 🧪
+
+## Admin data management
+
+`app/cmd/web/workspace_data_test.go` exercises ownership, operation-specific
+RBAC, query/export agreement, confirmation binding and replay, changed
+matching sets, and import hooks against SQLite and optional PostgreSQL.
+`tests/ui/workspace-data.spec.mjs` covers the browser import, advanced
+filter, saved view, CSV download and bulk update/delete workflow.

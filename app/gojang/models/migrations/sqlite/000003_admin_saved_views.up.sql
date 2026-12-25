@@ -1,0 +1,3 @@
+CREATE TABLE admin_saved_views (id uuid NOT NULL PRIMARY KEY, user_id uuid NOT NULL, resource text NOT NULL, name text NOT NULL, config text NOT NULL, version integer NOT NULL DEFAULT 1, is_default bool NOT NULL DEFAULT false, created_at datetime NOT NULL, updated_at datetime NOT NULL, CONSTRAINT admin_saved_views_users_admin_saved_views FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE);
+CREATE UNIQUE INDEX adminsavedview_user_id_resource_name ON admin_saved_views(user_id, resource, name);
+CREATE UNIQUE INDEX adminsavedview_single_default ON admin_saved_views(user_id, resource) WHERE is_default;

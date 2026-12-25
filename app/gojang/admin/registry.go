@@ -175,6 +175,7 @@ func (r *Registry) RegisterModel(reg ModelRegistration) error {
 		ReadonlyFields: readonlyFields,
 		QueryModifier:  reg.QueryModifier,
 		searchFields:   searchFields,
+		Operations:     reg.Operations,
 		newGridQuery: func(ctx context.Context, modifier AfterLoadHook) (interface{}, error) {
 			return r.newModelQuery(ctx, modelName, modifier)
 		},
@@ -228,6 +229,9 @@ func (r *Registry) RegisterModel(reg ModelRegistration) error {
 		},
 	}
 	applyResourceDefaults(config)
+	if err := validateOperations(config); err != nil {
+		return err
+	}
 
 	r.register(config)
 	return nil
@@ -381,7 +385,7 @@ func applyResourceDefaults(config *ModelConfig) {
 		return
 	}
 	switch config.Name {
-	case "Role", "Permission", "RolePermission", "UserRole":
+	case "AdminSavedView", "Role", "Permission", "RolePermission", "UserRole":
 		config.Internal = true
 	}
 	if config.Name == "AdminSetting" {

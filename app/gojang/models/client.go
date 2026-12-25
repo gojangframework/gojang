@@ -16,6 +16,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/gojangframework/gojang/app/gojang/models/adminsavedview"
 	"github.com/gojangframework/gojang/app/gojang/models/adminsetting"
 	"github.com/gojangframework/gojang/app/gojang/models/permission"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
@@ -30,6 +31,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// AdminSavedView is the client for interacting with the AdminSavedView builders.
+	AdminSavedView *AdminSavedViewClient
 	// AdminSetting is the client for interacting with the AdminSetting builders.
 	AdminSetting *AdminSettingClient
 	// Permission is the client for interacting with the Permission builders.
@@ -55,6 +58,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.AdminSavedView = NewAdminSavedViewClient(c.config)
 	c.AdminSetting = NewAdminSettingClient(c.config)
 	c.Permission = NewPermissionClient(c.config)
 	c.Post = NewPostClient(c.config)
@@ -154,6 +158,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	return &Tx{
 		ctx:            ctx,
 		config:         cfg,
+		AdminSavedView: NewAdminSavedViewClient(cfg),
 		AdminSetting:   NewAdminSettingClient(cfg),
 		Permission:     NewPermissionClient(cfg),
 		Post:           NewPostClient(cfg),
@@ -180,6 +185,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	return &Tx{
 		ctx:            ctx,
 		config:         cfg,
+		AdminSavedView: NewAdminSavedViewClient(cfg),
 		AdminSetting:   NewAdminSettingClient(cfg),
 		Permission:     NewPermissionClient(cfg),
 		Post:           NewPostClient(cfg),
@@ -193,7 +199,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		AdminSetting.
+//		AdminSavedView.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -216,8 +222,8 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AdminSetting, c.Permission, c.Post, c.Role, c.RolePermission, c.User,
-		c.UserRole,
+		c.AdminSavedView, c.AdminSetting, c.Permission, c.Post, c.Role,
+		c.RolePermission, c.User, c.UserRole,
 	} {
 		n.Use(hooks...)
 	}
@@ -227,8 +233,8 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AdminSetting, c.Permission, c.Post, c.Role, c.RolePermission, c.User,
-		c.UserRole,
+		c.AdminSavedView, c.AdminSetting, c.Permission, c.Post, c.Role,
+		c.RolePermission, c.User, c.UserRole,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -237,6 +243,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *AdminSavedViewMutation:
+		return c.AdminSavedView.mutate(ctx, m)
 	case *AdminSettingMutation:
 		return c.AdminSetting.mutate(ctx, m)
 	case *PermissionMutation:
@@ -253,6 +261,155 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.UserRole.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("models: unknown mutation type %T", m)
+	}
+}
+
+// AdminSavedViewClient is a client for the AdminSavedView schema.
+type AdminSavedViewClient struct {
+	config
+}
+
+// NewAdminSavedViewClient returns a client for the AdminSavedView from the given config.
+func NewAdminSavedViewClient(c config) *AdminSavedViewClient {
+	return &AdminSavedViewClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `adminsavedview.Hooks(f(g(h())))`.
+func (c *AdminSavedViewClient) Use(hooks ...Hook) {
+	c.hooks.AdminSavedView = append(c.hooks.AdminSavedView, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `adminsavedview.Intercept(f(g(h())))`.
+func (c *AdminSavedViewClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AdminSavedView = append(c.inters.AdminSavedView, interceptors...)
+}
+
+// Create returns a builder for creating a AdminSavedView entity.
+func (c *AdminSavedViewClient) Create() *AdminSavedViewCreate {
+	mutation := newAdminSavedViewMutation(c.config, OpCreate)
+	return &AdminSavedViewCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AdminSavedView entities.
+func (c *AdminSavedViewClient) CreateBulk(builders ...*AdminSavedViewCreate) *AdminSavedViewCreateBulk {
+	return &AdminSavedViewCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AdminSavedViewClient) MapCreateBulk(slice any, setFunc func(*AdminSavedViewCreate, int)) *AdminSavedViewCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AdminSavedViewCreateBulk{err: fmt.Errorf("calling to AdminSavedViewClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AdminSavedViewCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AdminSavedViewCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AdminSavedView.
+func (c *AdminSavedViewClient) Update() *AdminSavedViewUpdate {
+	mutation := newAdminSavedViewMutation(c.config, OpUpdate)
+	return &AdminSavedViewUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AdminSavedViewClient) UpdateOne(_m *AdminSavedView) *AdminSavedViewUpdateOne {
+	mutation := newAdminSavedViewMutation(c.config, OpUpdateOne, withAdminSavedView(_m))
+	return &AdminSavedViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AdminSavedViewClient) UpdateOneID(id uuid.UUID) *AdminSavedViewUpdateOne {
+	mutation := newAdminSavedViewMutation(c.config, OpUpdateOne, withAdminSavedViewID(id))
+	return &AdminSavedViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AdminSavedView.
+func (c *AdminSavedViewClient) Delete() *AdminSavedViewDelete {
+	mutation := newAdminSavedViewMutation(c.config, OpDelete)
+	return &AdminSavedViewDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AdminSavedViewClient) DeleteOne(_m *AdminSavedView) *AdminSavedViewDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AdminSavedViewClient) DeleteOneID(id uuid.UUID) *AdminSavedViewDeleteOne {
+	builder := c.Delete().Where(adminsavedview.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AdminSavedViewDeleteOne{builder}
+}
+
+// Query returns a query builder for AdminSavedView.
+func (c *AdminSavedViewClient) Query() *AdminSavedViewQuery {
+	return &AdminSavedViewQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAdminSavedView},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AdminSavedView entity by its id.
+func (c *AdminSavedViewClient) Get(ctx context.Context, id uuid.UUID) (*AdminSavedView, error) {
+	return c.Query().Where(adminsavedview.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AdminSavedViewClient) GetX(ctx context.Context, id uuid.UUID) *AdminSavedView {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a AdminSavedView.
+func (c *AdminSavedViewClient) QueryUser(_m *AdminSavedView) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(adminsavedview.Table, adminsavedview.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, adminsavedview.UserTable, adminsavedview.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AdminSavedViewClient) Hooks() []Hook {
+	return c.hooks.AdminSavedView
+}
+
+// Interceptors returns the client interceptors.
+func (c *AdminSavedViewClient) Interceptors() []Interceptor {
+	return c.inters.AdminSavedView
+}
+
+func (c *AdminSavedViewClient) mutate(ctx context.Context, m *AdminSavedViewMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AdminSavedViewCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AdminSavedViewUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AdminSavedViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AdminSavedViewDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("models: unknown AdminSavedView mutation op: %q", m.Op())
 	}
 }
 
@@ -1157,6 +1314,22 @@ func (c *UserClient) QueryRoleAssignments(_m *User) *UserRoleQuery {
 	return query
 }
 
+// QueryAdminSavedViews queries the admin_saved_views edge of a User.
+func (c *UserClient) QueryAdminSavedViews(_m *User) *AdminSavedViewQuery {
+	query := (&AdminSavedViewClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(adminsavedview.Table, adminsavedview.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AdminSavedViewsTable, user.AdminSavedViewsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	return c.hooks.User
@@ -1350,10 +1523,11 @@ func (c *UserRoleClient) mutate(ctx context.Context, m *UserRoleMutation) (Value
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AdminSetting, Permission, Post, Role, RolePermission, User, UserRole []ent.Hook
+		AdminSavedView, AdminSetting, Permission, Post, Role, RolePermission, User,
+		UserRole []ent.Hook
 	}
 	inters struct {
-		AdminSetting, Permission, Post, Role, RolePermission, User,
+		AdminSavedView, AdminSetting, Permission, Post, Role, RolePermission, User,
 		UserRole []ent.Interceptor
 	}
 )

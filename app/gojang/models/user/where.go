@@ -717,6 +717,29 @@ func HasRoleAssignmentsWith(preds ...predicate.UserRole) predicate.User {
 	})
 }
 
+// HasAdminSavedViews applies the HasEdge predicate on the "admin_saved_views" edge.
+func HasAdminSavedViews() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, AdminSavedViewsTable, AdminSavedViewsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAdminSavedViewsWith applies the HasEdge predicate on the "admin_saved_views" edge with a given conditions (other predicates).
+func HasAdminSavedViewsWith(preds ...predicate.AdminSavedView) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newAdminSavedViewsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

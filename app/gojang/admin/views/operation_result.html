@@ -1,0 +1,18 @@
+{{define "title"}}Operation complete{{end}}
+{{define "content"}}
+<section class="operation-page" aria-labelledby="operation-heading">
+    <a class="operation-back-link" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">← Back to {{.Data.Config.NamePlural}}</a>
+    <div class="operation-card">
+        <header class="operation-card-header operation-result-heading">
+            <span class="operation-status-icon operation-success-icon" aria-hidden="true">✓</span>
+            <div><h1 id="operation-heading">Operation complete</h1><p>All records were processed successfully.</p></div>
+        </header>
+        <dl class="operation-summary">
+            <div><dt>Resource</dt><dd>{{.Data.Config.NamePlural}}</dd></div>
+            <div><dt>Records processed</dt><dd class="operation-count">{{.Data.Count}}</dd></div>
+            <div><dt>Failed records</dt><dd>0</dd></div>
+        </dl>
+        <div class="operation-card-footer"><a class="toolbar-button workspace-primary-button" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">Return to grid</a></div>
+    </div>
+</section>
+{{end}}

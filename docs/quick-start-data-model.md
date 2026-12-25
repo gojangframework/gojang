@@ -545,3 +545,9 @@ go generate ./app/gojang/models
 ---
 
 **Need help?** See the [full documentation](./creating-data-models.md) or [README](./README.md).
+
+### Enable workspace data operations
+
+For generated resources, advanced filters and private saved views are
+available in the grid. Opt in to CSV and bulk operations with
+`ModelRegistration.Operations`. See [the admin workspace guide](admin-workspace.md).

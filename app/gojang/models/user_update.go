@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/gojangframework/gojang/app/gojang/models/adminsavedview"
 	"github.com/gojangframework/gojang/app/gojang/models/post"
 	"github.com/gojangframework/gojang/app/gojang/models/predicate"
 	"github.com/gojangframework/gojang/app/gojang/models/user"
@@ -251,6 +252,21 @@ func (_u *UserUpdate) AddRoleAssignments(v ...*UserRole) *UserUpdate {
 	return _u.AddRoleAssignmentIDs(ids...)
 }
 
+// AddAdminSavedViewIDs adds the "admin_saved_views" edge to the AdminSavedView entity by IDs.
+func (_u *UserUpdate) AddAdminSavedViewIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddAdminSavedViewIDs(ids...)
+	return _u
+}
+
+// AddAdminSavedViews adds the "admin_saved_views" edges to the AdminSavedView entity.
+func (_u *UserUpdate) AddAdminSavedViews(v ...*AdminSavedView) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAdminSavedViewIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -296,6 +312,27 @@ func (_u *UserUpdate) RemoveRoleAssignments(v ...*UserRole) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRoleAssignmentIDs(ids...)
+}
+
+// ClearAdminSavedViews clears all "admin_saved_views" edges to the AdminSavedView entity.
+func (_u *UserUpdate) ClearAdminSavedViews() *UserUpdate {
+	_u.mutation.ClearAdminSavedViews()
+	return _u
+}
+
+// RemoveAdminSavedViewIDs removes the "admin_saved_views" edge to AdminSavedView entities by IDs.
+func (_u *UserUpdate) RemoveAdminSavedViewIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveAdminSavedViewIDs(ids...)
+	return _u
+}
+
+// RemoveAdminSavedViews removes "admin_saved_views" edges to AdminSavedView entities.
+func (_u *UserUpdate) RemoveAdminSavedViews(v ...*AdminSavedView) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAdminSavedViewIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -490,6 +527,51 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(userrole.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AdminSavedViewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AdminSavedViewsTable,
+			Columns: []string{user.AdminSavedViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(adminsavedview.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAdminSavedViewsIDs(); len(nodes) > 0 && !_u.mutation.AdminSavedViewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AdminSavedViewsTable,
+			Columns: []string{user.AdminSavedViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(adminsavedview.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AdminSavedViewsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AdminSavedViewsTable,
+			Columns: []string{user.AdminSavedViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(adminsavedview.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -737,6 +819,21 @@ func (_u *UserUpdateOne) AddRoleAssignments(v ...*UserRole) *UserUpdateOne {
 	return _u.AddRoleAssignmentIDs(ids...)
 }
 
+// AddAdminSavedViewIDs adds the "admin_saved_views" edge to the AdminSavedView entity by IDs.
+func (_u *UserUpdateOne) AddAdminSavedViewIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddAdminSavedViewIDs(ids...)
+	return _u
+}
+
+// AddAdminSavedViews adds the "admin_saved_views" edges to the AdminSavedView entity.
+func (_u *UserUpdateOne) AddAdminSavedViews(v ...*AdminSavedView) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAdminSavedViewIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -782,6 +879,27 @@ func (_u *UserUpdateOne) RemoveRoleAssignments(v ...*UserRole) *UserUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRoleAssignmentIDs(ids...)
+}
+
+// ClearAdminSavedViews clears all "admin_saved_views" edges to the AdminSavedView entity.
+func (_u *UserUpdateOne) ClearAdminSavedViews() *UserUpdateOne {
+	_u.mutation.ClearAdminSavedViews()
+	return _u
+}
+
+// RemoveAdminSavedViewIDs removes the "admin_saved_views" edge to AdminSavedView entities by IDs.
+func (_u *UserUpdateOne) RemoveAdminSavedViewIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveAdminSavedViewIDs(ids...)
+	return _u
+}
+
+// RemoveAdminSavedViews removes "admin_saved_views" edges to AdminSavedView entities.
+func (_u *UserUpdateOne) RemoveAdminSavedViews(v ...*AdminSavedView) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAdminSavedViewIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -1006,6 +1124,51 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(userrole.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AdminSavedViewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AdminSavedViewsTable,
+			Columns: []string{user.AdminSavedViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(adminsavedview.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAdminSavedViewsIDs(); len(nodes) > 0 && !_u.mutation.AdminSavedViewsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AdminSavedViewsTable,
+			Columns: []string{user.AdminSavedViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(adminsavedview.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AdminSavedViewsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AdminSavedViewsTable,
+			Columns: []string{user.AdminSavedViewsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(adminsavedview.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

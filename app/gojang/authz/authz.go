@@ -27,7 +27,7 @@ var validKey = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`)
 
 func init() {
 	for _, ns := range resources {
-		for _, action := range []string{"view", "create", "update", "delete"} {
+		for _, action := range []string{"view", "create", "update", "delete", "export", "import", "bulk_update", "bulk_delete"} {
 			Register(ns+"."+action, action+" "+ns)
 		}
 	}

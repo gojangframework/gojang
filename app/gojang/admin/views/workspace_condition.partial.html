@@ -1,0 +1,18 @@
+{{$condition := .Condition}}
+<div class="workspace-condition" data-condition>
+    <label class="workspace-form-field">Field
+        <select name="adv_field" aria-label="Condition field">
+            <option value="">Choose field</option>
+            {{range .Grid.AllFields}}{{if advancedField .}}<option value="{{.Name}}" data-type="{{if eq .Name "ID"}}uuid{{else}}{{.Type}}{{end}}" {{if $condition}}{{if eq $condition.Field.Name .Name}}selected{{end}}{{end}}>{{.Label}}</option>{{end}}{{end}}
+        </select>
+    </label>
+    <label class="workspace-form-field">Operator
+        <select name="adv_op" aria-label="Condition operator">
+            {{range advancedOperators}}<option value="{{.Value}}" data-types="{{.Types}}" {{if $condition}}{{if eq $condition.Op .Value}}selected{{end}}{{end}}>{{.Label}}</option>{{end}}
+        </select>
+    </label>
+    <label class="workspace-form-field">Value
+        <input name="adv_value" aria-label="Condition value" placeholder="Enter value" value="{{if $condition}}{{$condition.Value}}{{end}}">
+    </label>
+    <button type="button" class="workspace-icon-button" data-remove-condition aria-label="Remove condition" title="Remove condition">×</button>
+</div>

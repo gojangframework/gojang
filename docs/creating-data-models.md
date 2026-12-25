@@ -530,3 +530,9 @@ Check for:
 | ~~10. Registry~~ | ~~`app/gojang/admin/registry.go`~~ | ~~Add case statements~~ ✅ **Removed!** |
 
 ---
+
+### Enable workspace data operations
+
+For generated resources, advanced filters and private saved views are
+available in the grid. Opt in to CSV and bulk operations with
+`ModelRegistration.Operations`. See [the admin workspace guide](admin-workspace.md).

@@ -227,3 +227,8 @@ a database is marked dirty, inspect and repair the schema before using the CLI's
 ---
 
 For more information about Task, visit [taskfile.dev](https://taskfile.dev/).
+
+For a 0.7 to 0.8 versioned upgrade, `task migrate` applies migration 000003
+for private saved views. Review `task permissions-check`, apply
+`task permissions-sync`, and check again before starting the server.
+See [workspace upgrade notes](admin-workspace.md#upgrade-and-verify).

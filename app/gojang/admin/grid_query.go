@@ -14,6 +14,8 @@ import (
 )
 
 type gridCriteria struct {
+	advanced     FilterGroup
+	selectedIDs  []uuid.UUID
 	idColumn     string
 	filter       GridFilter
 	sort         GridSort
@@ -34,8 +36,24 @@ func queryGridPage(ctx context.Context, name string, newQuery func() (interface{
 		if err != nil {
 			return nil, err
 		}
+		if len(criteria.selectedIDs) > 0 {
+			values := make([]interface{}, 0, len(criteria.selectedIDs))
+			for _, id := range criteria.selectedIDs {
+				values = append(values, id)
+			}
+			query, err = callQueryWhere(query, func(s *entsql.Selector) { s.Where(entsql.In(s.C(criteria.idColumn), values...)) }, name)
+			if err != nil {
+				return nil, err
+			}
+		}
 		if sqlFilter {
 			query, err = callQueryWhere(query, filter, name)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if criteria.advanced.Active() {
+			query, err = callQueryWhere(query, criteria.advanced.predicate, name)
 			if err != nil {
 				return nil, err
 			}
@@ -56,7 +74,7 @@ func queryGridPage(ctx context.Context, name string, newQuery func() (interface{
 	if err != nil {
 		return nil, 0, err
 	}
-	if sqlSort || criteria.search != "" {
+	if sqlSort || criteria.search != "" || criteria.idColumn != "" {
 		sortState := criteria.sort
 		sortState.Valid = sqlSort
 		pageQuery, err = callQueryOrder(pageQuery, gridOrder(sortState, criteria.idColumn, related), name)

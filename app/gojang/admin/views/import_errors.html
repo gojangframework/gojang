@@ -1,0 +1,21 @@
+{{define "title"}}Import validation{{end}}
+{{define "content"}}
+<section class="operation-page" aria-labelledby="operation-heading">
+    <a class="operation-back-link" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">← Back to {{.Data.Config.NamePlural}}</a>
+    <div class="operation-card">
+        <header class="operation-card-header operation-result-heading">
+            <span class="operation-status-icon operation-error-icon" aria-hidden="true">!</span>
+            <div><h1 id="operation-heading">CSV validation failed</h1><p>No records were created. Correct these errors and upload again.</p></div>
+        </header>
+        <section class="operation-validation">
+            <div class="operation-section-heading"><h2>Validation errors</h2><span class="workspace-status-badge operation-error-badge">{{len .Data.Errors}} shown</span></div>
+            <ol id="import-errors" class="operation-error-list">{{range .Data.Errors}}<li>{{.}}</li>{{end}}</ol>
+            <p class="workspace-muted">Up to 100 errors are shown.</p>
+        </section>
+        <div class="operation-card-footer">
+            <button class="toolbar-button" type="button" data-download-errors>Download error report</button>
+            <a class="toolbar-button workspace-primary-button" href="{{workspacePath .Data.Config}}?{{.Data.Query}}">Return to grid</a>
+        </div>
+    </div>
+</section>
+{{end}}

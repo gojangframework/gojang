@@ -83,3 +83,7 @@ can leave the version marked dirty, which blocks subsequent runs until repaired.
 
 See the [Taskfile guide](../../../docs/taskfile-guide.md#database-migration-commands)
 for standalone CLI installation and troubleshooting.
+
+For v0.8, migration 000003 adds private saved views with owner cascade
+deletion and per-resource name/default constraints. Run permission sync
+after upgrading. Rolling back migration 000003 removes saved views only.

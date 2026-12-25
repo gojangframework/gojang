@@ -19,6 +19,7 @@ type ModelConfig struct {
 	Internal                           bool          // Hide from generic admin workspace routes
 	QueryModifier                      AfterLoadHook // Optional hook to eager-load or adjust Ent queries
 
+	Operations   WorkspaceOperations
 	searchFields []FieldConfig
 	newGridQuery func(ctx context.Context, modifier AfterLoadHook) (interface{}, error)
 

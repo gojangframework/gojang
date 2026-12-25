@@ -1,0 +1,21 @@
+{{$grid := .Data.Grid}}{{$config := $grid.Config}}
+<details id="advanced-filter-control" class="grid-control-details workspace-data-control" name="grid-control">
+    <summary class="toolbar-button {{if $grid.Advanced.Active}}has-active-filter{{end}}">Advanced filters{{if $grid.Advanced.Active}} <span class="workspace-count-badge">{{len $grid.Advanced.Conditions}}</span>{{end}}</summary>
+    <form class="grid-control-panel workspace-data-panel workspace-advanced" method="get" action="/admin/t/{{$config.Name | lower}}" hx-get="/admin/t/{{$config.Name | lower}}/grid" hx-target="#workspace-grid" hx-swap="innerMorph" hx-sync="#workspace-grid:replace">
+        {{range $name,$values := gridQueryValues $grid 1}}{{if and (ne $name "adv_logic") (ne $name "adv_field") (ne $name "adv_op") (ne $name "adv_value")}}{{range $values}}<input type="hidden" name="{{$name}}" value="{{.}}">{{end}}{{end}}{{end}}
+        <div class="workspace-panel-heading">
+            <h2>Advanced filters</h2>
+            <label class="workspace-inline-field">Match <select name="adv_logic"><option value="and" {{if eq $grid.Advanced.Logic "and"}}selected{{end}}>All conditions (AND)</option><option value="or" {{if eq $grid.Advanced.Logic "or"}}selected{{end}}>Any condition (OR)</option></select></label>
+        </div>
+        <div class="workspace-condition-list" data-conditions>
+            {{range $grid.Advanced.Conditions}}{{template "workspace_condition.partial.html" (dict "Grid" $grid "Condition" .)}}{{else}}{{template "workspace_condition.partial.html" (dict "Grid" $grid "Condition" nil)}}{{end}}
+        </div>
+        <template data-condition-template>{{template "workspace_condition.partial.html" (dict "Grid" $grid "Condition" nil)}}</template>
+        <button type="button" data-add-condition class="workspace-text-button">+ Add condition</button>
+        <div class="workspace-panel-footer">
+            <a class="workspace-text-button" href="/admin/t/{{$config.Name | lower}}?{{gridQueryWithoutAdvanced $grid}}"
+               hx-get="/admin/t/{{$config.Name | lower}}/grid?{{gridQueryWithoutAdvanced $grid}}" hx-target="#workspace-grid" hx-swap="innerMorph" hx-sync="#workspace-grid:replace">Clear advanced filters</a>
+            <button type="submit" class="toolbar-button workspace-primary-button">Apply filters</button>
+        </div>
+    </form>
+</details>
